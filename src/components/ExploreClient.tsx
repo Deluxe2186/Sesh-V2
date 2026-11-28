@@ -231,7 +231,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
               </Button>
             </div>
           ) : (
-            filtered.map((spot) => {
+            filtered.map((spot, idx) => {
               const isHighlighted = selectedId === spot.id || hoveredId === spot.id;
               return (
                 <Link
@@ -242,7 +242,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
                   onFocus={() => setHoveredId(spot.id)}
                   onBlur={() => setHoveredId(null)}
                   onClick={() => setSelectedId(spot.id)}
-                  className={`block rounded-[12px] border bg-surface p-3 transition-colors hover:border-accent ${
+                  style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}
+                  className={`press animate-slide-up block rounded-[12px] border bg-surface p-3 [animation-fill-mode:both] hover:border-accent ${
                     isHighlighted ? 'border-accent ring-1 ring-accent' : ''
                   }`}
                 >
@@ -279,8 +280,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
                       <div className="mt-2 flex items-center gap-1.5 text-xs">
                         {liveCountFor(spot.id) > 0 ? (
                           <>
-                            <span className="h-2 w-2 rounded-full bg-[var(--live)]" />
-                            <span className="font-semibold text-[var(--live)]">
+                            <span className="live-dot h-2 w-2 bg-live" />
+                            <span key={liveCountFor(spot.id)} className="count-pop font-semibold text-live">
                               {liveCountFor(spot.id)} skating now
                             </span>
                           </>

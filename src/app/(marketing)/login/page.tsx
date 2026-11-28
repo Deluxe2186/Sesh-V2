@@ -65,7 +65,7 @@ export default function LoginPage() {
 
             <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
               {errors.form && (
-                <div className="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-3 text-sm text-foreground">
+                <div className="rounded-[12px] border border-warning/40 bg-warning/10 px-4 py-3 text-sm text-foreground">
                   {errors.form}
                 </div>
               )}

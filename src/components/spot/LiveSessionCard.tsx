@@ -81,7 +81,7 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
     <div className="rounded-[16px] border bg-surface p-6">
       {/* Count */}
       <div className="flex items-end gap-3">
-        <span className="text-5xl font-bold leading-none font-display">
+        <span key={count} className="count-pop text-5xl font-bold leading-none font-display">
           {count}
         </span>
         <span className="pb-1 text-sm font-medium text-muted">skating now</span>

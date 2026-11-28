@@ -53,7 +53,9 @@ export default function MobileSessionBar({ spotId }: { spotId: string }) {
               count > 0 ? 'bg-live' : 'bg-muted'
             }`}
           />
-          <span className="font-semibold">{count}</span>
+          <span key={count} className="count-pop font-semibold">
+            {count}
+          </span>
           <span className="truncate text-muted">skating now</span>
         </div>
         {ghost ? (

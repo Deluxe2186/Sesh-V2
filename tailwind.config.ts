@@ -32,6 +32,11 @@ const config: Config = {
         [
           'background',
           'surface',
+          'surface-elevated',
+          'accent-soft',
+          'live-soft',
+          'warning-soft',
+          'danger-soft',
           'foreground',
           'muted',
           'muted-foreground',

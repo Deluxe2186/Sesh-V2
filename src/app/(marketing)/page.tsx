@@ -1,6 +1,6 @@
 'use client';
 
-import { ChevronDown, MapPin, Users, Skull, Sparkles, Shield, Check } from 'lucide-react';
+import { MapPin, Users, Sparkles, Shield, Check } from 'lucide-react';
 import Link from 'next/link';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
@@ -35,10 +35,11 @@ const STEPS = [
   },
 ];
 
+// Real numbers from our survey of 30 Lagos skaters (20 to 25 November 2026)
 const TRUST_SIGNALS = [
-  { label: 'Active skaters', value: '2,800+' },
-  { label: 'Verified spots', value: '47' },
-  { label: 'Weekly sessions', value: '120+' },
+  { label: 'would use Sesh', value: '79%' },
+  { label: 'have found an empty spot or a bad session', value: '83%' },
+  { label: 'Lagos skaters surveyed', value: '30' },
 ];
 
 export default function LandingPage() {
@@ -50,19 +51,19 @@ export default function LandingPage() {
         {/* Hero - text left, map right on desktop; stacked on mobile */}
         <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-12 px-6 py-16 md:flex-row md:items-center md:py-24">
           <div className="flex-1 max-w-xl text-center md:text-left">
-            <p className="text-sm font-medium text-muted tracking-wide">
+            <p className="hero-in text-sm font-medium text-muted tracking-wide" style={{ ["--i" as string]: 0 }}>
               Live in Lagos
             </p>
-            <h1 className="mt-4 text-4xl font-bold leading-[110%] font-display md:text-5xl lg:text-6xl">
+            <h1 className="hero-in mt-4 text-4xl font-bold leading-[110%] font-display md:text-5xl lg:text-6xl" style={{ ["--i" as string]: 1 }}>
               Know where the session is before you leave home.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-[160%] text-muted mx-auto md:mx-0">
+            <p className="hero-in mt-6 max-w-xl text-lg leading-[160%] text-muted mx-auto md:mx-0" style={{ ["--i" as string]: 2 }}>
               Real-time skater counts on every verified spot across Lagos.
               No more showing up to empty plazas. No more missed sessions.
             </p>
 
             {/* Trust signals - minimal, inline */}
-            <div className="mt-8 flex flex-wrap items-center gap-4 text-sm text-muted justify-center md:justify-start" role="list" aria-label="Trust signals">
+            <div className="hero-in mt-8 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted justify-center md:justify-start" role="list" aria-label="Survey results" style={{ ["--i" as string]: 3 }}>
               {TRUST_SIGNALS.map((signal, i) => (
                 <span key={i} className="flex items-center gap-1.5" role="listitem">
                   <span className="font-semibold">{signal.value}</span>
@@ -72,7 +73,7 @@ export default function LandingPage() {
             </div>
 
             {/* Primary CTA */}
-            <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start">
+            <div className="hero-in mt-10 flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start" style={{ ["--i" as string]: 4 }}>
               <Link href="/explore">
                 <Button size="lg" className="rounded-full px-8 text-base min-h-[48px] w-full sm:w-auto" aria-label="Open the live map to see active spots">
                   Open the map
@@ -91,14 +92,14 @@ export default function LandingPage() {
           </div>
 
           {/* App preview card - the hero image, shown on all screens */}
-          <div className="w-full max-w-md mx-auto md:max-w-lg flex-shrink-0">
+          <div className="hero-in w-full max-w-md mx-auto md:max-w-lg flex-shrink-0" style={{ ["--i" as string]: 3 }}>
             <div className="relative overflow-hidden rounded-[16px] border bg-surface p-4 shadow-[0_4px_24px_rgba(0,0,0,0.08)]">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-sm font-semibold font-display">
                   Lagos · Live map
                 </span>
-                <span className="rounded-full bg-[var(--live)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--live)]">
-                  8 spots active
+                <span className="rounded-full bg-live/10 px-2.5 py-1 text-xs font-semibold text-live">
+                  Example view
                 </span>
               </div>
               <div
@@ -125,8 +126,8 @@ export default function LandingPage() {
                 {DOT_POSITIONS.map((pos, i) => (
                   <span
                     key={i}
-                    className="absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-accent animate-pulse"
-                    style={pos}
+                    className="live-dot absolute h-3.5 w-3.5 border-2 border-white bg-accent"
+                    style={{ ...pos, animationDelay: `${i * 300}ms` }}
                   />
                 ))}
                 {/* Floating live card */}
@@ -176,7 +177,7 @@ export default function LandingPage() {
             {STEPS.map((step, index) => (
               <article
                 key={step.title}
-                className="flex flex-col md:flex-row md:items-start gap-6 md:gap-8 p-0"
+                className="group flex flex-col md:flex-row md:items-start gap-6 md:gap-8 p-0"
               >
                 {/* Number - subtle, not a badge */}
                 <span className="flex-shrink-0 w-8 text-right text-2xl font-bold font-display text-foreground/30 md:w-10" aria-hidden="true">
@@ -184,7 +185,7 @@ export default function LandingPage() {
                 </span>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-3 mb-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-foreground/5 text-foreground" aria-hidden="true">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-foreground/5 text-foreground transition-all duration-200 group-hover:-rotate-6 group-hover:scale-110 group-hover:bg-accent group-hover:text-accent-foreground" aria-hidden="true">
                       <step.icon className="h-5 w-5" />
                     </div>
                     <h3 className="text-lg font-semibold font-display">
