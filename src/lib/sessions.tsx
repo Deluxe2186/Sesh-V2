@@ -126,6 +126,83 @@ function mapSupabaseSessions(
   return map;
 }
 
+/**
+ * The DB only accepts handles matching: ^[a-z0-9_]{3,30}$
+ * (constraint profiles_handle_format). Hyphens, dots, spaces, caps are NOT allowed.
+ */
+function toValidHandle(raw: string | undefined | null, fallbackSeed: string): string {
+  let h = (raw ?? '').toLowerCase().replace(/[^a-z0-9_]/g, '');
+  if (h.length < 3) {
+    const seed = fallbackSeed.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 8);
+    h = `user_${seed || 'x'}`;
+  }
+  return h.slice(0, 30);
+}
+
+function withRandomSuffix(base: string): string {
+  const suffix = Math.random().toString(36).slice(2, 8).replace(/[^a-z0-9]/g, 'x');
+  // base (max 23) + "_" + 6 chars = max 30
+  return `${base.slice(0, 23)}_${suffix}`;
+}
+
+/**
+ * Makes sure a row exists in `profiles` for this user (sessions.user_id references it).
+ * Tries the user's handle first, then handle + random suffix if the handle is taken.
+ */
+async function ensureProfile(
+  supabase: ReturnType<typeof getSupabase>,
+  user: { id: string; name: string; handle: string }
+): Promise<void> {
+  const { data: existing } = await supabase
+    .from('profiles')
+    .select('id')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (existing) return;
+
+  const baseHandle = toValidHandle(user.handle, user.id);
+  const candidates = [
+    baseHandle,
+    withRandomSuffix(baseHandle),
+    withRandomSuffix(baseHandle),
+    withRandomSuffix(baseHandle),
+  ];
+
+  let lastMessage = '';
+  for (const handle of candidates) {
+    const { error } = await supabase.from('profiles').insert({
+      id: user.id,
+      name: user.name || handle,
+      handle,
+      share_location: false,
+      onboarding_completed: false,
+    });
+
+    if (!error) return;
+
+    lastMessage = error.message;
+    console.error('Failed to create profile:', error.message, error.details, error.hint);
+
+    if (error.code === '23505') {
+      // Unique violation. Either the profile now exists (created by the trigger or
+      // another request), or this handle is taken. Check, then try the next handle.
+      const { data: nowExists } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .maybeSingle();
+      if (nowExists) return;
+      continue;
+    }
+
+    // Any other error (RLS, bad column, etc.) will not be fixed by changing the handle.
+    break;
+  }
+
+  throw new Error(`Failed to create user profile: ${lastMessage}`);
+}
+
 export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [sessions, setSessions] = useState<Record<string, LiveSession>>({});
   const [ready, setReady] = useState(false);
@@ -252,61 +329,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       const supabase = getSupabase();
 
       // Ensure profile exists (handle case where trigger didn't run)
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('id', user.id)
-        .single();
-
-      if (!profile) {
-        // Create profile if missing - include onboarding_completed since column was added in migration 0005
-        const { error: profileError } = await supabase
-          .from('profiles')
-          .insert({
-            id: user.id,
-            name: user.name,
-            handle: user.handle,
-            share_location: false,
-            onboarding_completed: false,
-          });
-        // If profile creation fails (e.g., handle conflict), try to get existing profile
-        if (profileError) {
-          console.error('Failed to create profile:', profileError.message, profileError.details, profileError.hint);
-
-          // If it's a handle conflict, the profile for this user.id might not exist yet
-          // (another user has the same handle). Try to fetch by user.id using maybeSingle
-          // to handle 0 or multiple rows gracefully.
-          const { data: retryProfile, error: retryError } = await supabase
-            .from('profiles')
-            .select('id')
-            .eq('id', user.id)
-            .maybeSingle();
-
-          if (retryError) {
-            throw new Error(`Failed to create or find user profile: ${profileError.message} (retry error: ${retryError.message})`);
-          }
-
-          if (!retryProfile) {
-            // Profile still doesn't exist - this could be a handle conflict where
-            // another user has the same handle. We need a unique handle.
-            // Generate a unique handle by appending a random suffix
-            const uniqueHandle = `${user.handle}-${Math.random().toString(36).slice(2, 8)}`;
-            const { error: retryInsertError } = await supabase
-              .from('profiles')
-              .insert({
-                id: user.id,
-                name: user.name,
-                handle: uniqueHandle,
-                share_location: false,
-                onboarding_completed: false,
-              });
-
-            if (retryInsertError) {
-              throw new Error(`Failed to create user profile with unique handle: ${retryInsertError.message}`);
-            }
-          }
-        }
-      }
+      await ensureProfile(supabase, user);
 
       // Check if user already has an active session at this spot
       const { data: existing } = await supabase
