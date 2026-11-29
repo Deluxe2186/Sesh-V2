@@ -1,8 +1,8 @@
 'use client';
 
-import { Check, MapPin, X, Zap } from 'lucide-react';
+import { Check, MapPin, X, Zap, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import SpotMapClient from '@/components/SpotMapClient';
@@ -150,6 +150,7 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick }: {
 
 export default function ExploreClient({ spots }: { spots: Spot[] }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { sessions, startSession } = useSessions();
   const { settings } = useSettings();
   const { user } = useAuth();
@@ -164,6 +165,9 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
   const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionSpot, setSessionSpot] = useState<string>(spots[0]?.id ?? '');
   const [starting, setStarting] = useState(false);
+
+  // Get search query from URL
+  const searchQuery = searchParams.get('q')?.toLowerCase().trim() ?? '';
 
   useEffect(() => {
     const t = setTimeout(() => setLoading(false), 350);
@@ -194,6 +198,15 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
 
   const filtered = useMemo(() => {
     let result = spots;
+
+    // Filter by search query (name or area)
+    if (searchQuery) {
+      result = result.filter((spot) =>
+        spot.name.toLowerCase().includes(searchQuery) ||
+        spot.area.toLowerCase().includes(searchQuery)
+      );
+    }
+
     const showAll = activePills.has('all') || activePills.size === 0;
     if (!showAll) {
       result = result.filter((spot) => {
@@ -208,7 +221,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       (a, b) => liveCountFor(b.id) - liveCountFor(a.id)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spots, activePills, sessions]);
+  }, [spots, activePills, sessions, searchQuery]);
 
   // Map markers use the same live counts as the list, so both always agree.
   const mapSpots = useMemo(
@@ -280,6 +293,24 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             />
           ))}
         </div>
+
+        {/* Search indicator */}
+        {searchQuery && (
+          <div className="flex items-center gap-2 animate-fade-in-up">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-sm font-medium text-accent">
+              <Search className="h-3 w-3" />
+              Searching for &ldquo;{searchQuery}&rdquo;
+              <button
+                type="button"
+                onClick={() => router.push('/explore')}
+                className="ml-1 rounded-full p-0.5 hover:bg-accent/20 transition-colors"
+                aria-label="Clear search"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          </div>
+        )}
 
         <div className="flex flex-col gap-3 pb-4 animate-stagger-fade-in">
           {loading ? (

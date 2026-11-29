@@ -16,9 +16,11 @@ interface SpotMapProps {
   height?: string;
   showLocateMe?: boolean;
   onLocateMe?: (lat: number, lng: number) => void;
+  showCompass?: boolean;
 }
 
 const LAGOS_CENTER: [number, number] = [6.5244, 3.3792];
+const DEFAULT_ZOOM = 11;
 
 export default function SpotMap({
   spots,
@@ -31,6 +33,7 @@ export default function SpotMap({
   height = '100%',
   showLocateMe = true,
   onLocateMe,
+  showCompass = true,
 }: SpotMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -61,8 +64,11 @@ export default function SpotMap({
 
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
-      zoom: 11,
-      scrollWheelZoom: false,
+      zoom: DEFAULT_ZOOM,
+      scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
+      touchZoom: true, // Enable pinch-to-zoom on mobile
+      zoomControl: true, // Keep default zoom buttons
+      tap: true, // Enable tap handling
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -95,6 +101,17 @@ export default function SpotMap({
       popupsRef.current = {};
     };
   }, []);
+
+  // Function to reset map to show all spots
+  const resetToAllSpots = () => {
+    const map = mapRef.current;
+    if (!map || spots.length === 0) return;
+
+    const bounds = L.latLngBounds(
+      spots.map((spot) => [spot.lat, spot.lng] as [number, number])
+    );
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: DEFAULT_ZOOM });
+  };
 
   useEffect(() => {
     const map = mapRef.current;
@@ -239,6 +256,20 @@ export default function SpotMap({
     >
       <div ref={containerRef} className="h-full w-full" />
       {showLocateMe && <MapLocationControl map={mapRef.current} onLocateMe={onLocateMe} />}
+      {showCompass && containerReady && spots.length > 0 && (
+        <button
+          type="button"
+          onClick={resetToAllSpots}
+          className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+          aria-label="Reset view to show all spots"
+          title="Show all spots"
+        >
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }

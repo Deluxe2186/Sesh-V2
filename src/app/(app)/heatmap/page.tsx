@@ -205,18 +205,7 @@ export default function HeatmapPage() {
             height="100%"
           />
 
-          {/* Keep the legend opposite the recenter control. */}
-          <div className="absolute bottom-4 left-4 z-20 rounded-lg border bg-background/95 p-3 shadow-lg backdrop-blur">
-            <p className="text-xs font-medium mb-2">Activity Level</p>
-            <div className="flex items-center gap-2">
-              <div className="h-4 w-20 rounded bg-gradient-to-r from-yellow-300 via-orange-300 to-orange-600" />
-              <div className="flex gap-4 text-xs text-muted">
-                <span>Quiet</span>
-                <span>Busy</span>
-              </div>
-            </div>
-          </div>
-        </div>
+                  </div>
 
         {/* Top Spots This Week */}
         <div className="space-y-4">

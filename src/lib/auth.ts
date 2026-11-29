@@ -13,6 +13,7 @@ export interface SeshUser {
   shareLocation: boolean;
   stance?: Stance;
   level?: Level;
+  onboardingCompleted?: boolean;
 }
 
 export interface SignUpInput {
@@ -56,10 +57,11 @@ function mapSupabaseUser(user: { id: string; email?: string | null; user_metadat
     shareLocation: (user.user_metadata?.shareLocation as boolean) ?? false,
     stance: user.user_metadata?.stance as Stance | undefined,
     level: user.user_metadata?.level as Level | undefined,
+    onboardingCompleted: (user.user_metadata?.onboardingCompleted as boolean) ?? false,
   };
 }
 
-export async function signUp(input: SignUpInput): Promise<SeshUser> {
+export async function signUp(input: SignUpInput): Promise<SeshUser | null> {
   const supabase = getSupabase();
   const handle = sanitizeHandle(input.handle);
   const email = input.email.trim().toLowerCase();
@@ -72,6 +74,7 @@ export async function signUp(input: SignUpInput): Promise<SeshUser> {
         name: input.name.trim(),
         handle,
         shareLocation: input.shareLocation,
+        onboardingCompleted: false, // New users need onboarding
       },
     },
   });
@@ -88,16 +91,23 @@ export async function signUp(input: SignUpInput): Promise<SeshUser> {
   if (!data.user) throw new Error('Sign up failed');
 
   // If email confirmation is required, signUp won't create a session.
-  // Auto sign-in to establish the session immediately.
-  const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-    email,
-    password: input.password,
-  });
+  // Check if user has confirmed email - if not, they need to confirm before signing in.
+  if (data.user.email_confirmed_at) {
+    // Email already confirmed (or confirmation disabled), sign in immediately
+    const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
+      email,
+      password: input.password,
+    });
 
-  if (signInError) throw new Error(signInError.message);
-  if (!signInData.user) throw new Error('Sign in after sign up failed');
+    if (signInError) throw new Error(signInError.message);
+    if (!signInData.user) throw new Error('Sign in after sign up failed');
 
-  return mapSupabaseUser(signInData.user);
+    return mapSupabaseUser(signInData.user);
+  } else {
+    // Email confirmation required - user needs to check their inbox
+    // Return null to indicate signup succeeded but needs confirmation
+    return null;
+  }
 }
 
 export async function logIn(email: string, password: string): Promise<SeshUser> {
@@ -133,4 +143,59 @@ export async function getUser(): Promise<SeshUser | null> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) return null;
   return mapSupabaseUser(session.user);
+}
+
+/**
+ * Update user profile in Supabase (stance, level, name, etc.)
+ */
+export async function updateProfile(
+  updates: {
+    name?: string;
+    stance?: 'Regular' | 'Goofy';
+    level?: 'Beginner' | 'Intermediate' | 'Advanced';
+    preferred_obstacles?: string[];
+    share_location?: boolean;
+    onboardingCompleted?: boolean;
+  }
+): Promise<{ success: boolean; error?: string }> {
+  const supabase = getSupabase();
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (!user) return { success: false, error: 'Must be logged in' };
+
+  // Update profiles table
+  const { error } = await supabase
+    .from('profiles')
+    .update(updates)
+    .eq('id', user.id);
+
+  if (error) return { success: false, error: error.message };
+
+  // Also update auth user_metadata so middleware sees updated values
+  // Map profile fields to user_metadata keys
+  const metadataUpdates: Record<string, unknown> = {};
+  if (updates.name !== undefined) metadataUpdates.name = updates.name;
+  if (updates.stance !== undefined) metadataUpdates.stance = updates.stance;
+  if (updates.level !== undefined) metadataUpdates.level = updates.level;
+  if (updates.share_location !== undefined) metadataUpdates.shareLocation = updates.share_location;
+  if (updates.onboardingCompleted !== undefined) metadataUpdates.onboardingCompleted = updates.onboardingCompleted;
+  // preferred_obstacles is not stored in user_metadata
+
+  if (Object.keys(metadataUpdates).length > 0) {
+    const { data: updateData, error: metadataError } = await supabase.auth.updateUser({
+      data: metadataUpdates,
+    });
+    if (metadataError) {
+      // Don't fail the whole request if metadata update fails, just log it
+      console.warn('Failed to update user metadata:', metadataError.message);
+    } else if (updateData.session) {
+      // Session was refreshed with new metadata - the cookie will be updated automatically
+      // by the supabase-js client
+    }
+  }
+
+  return { success: true };
 }

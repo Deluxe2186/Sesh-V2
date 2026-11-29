@@ -1,9 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
-import { LogOut, Search, WifiOff, X } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { LogOut, Search, WifiOff, X, ChevronLeft, ChevronRight, LayoutDashboard, Flame, Plus, Settings, User } from 'lucide-react';
+import { useRef, useState, useEffect } from 'react';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
@@ -18,22 +18,26 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 
 const NAV_ITEMS = [
-  { href: '/explore', label: 'Explore' },
-  { href: '/heatmap', label: 'Heatmap' },
-  { href: '/add-spot', label: 'Add a spot' },
-  { href: '/profile', label: 'Profile' },
-  { href: '/settings', label: 'Settings' },
+  { href: '/explore', label: 'Explore', icon: LayoutDashboard },
+  { href: '/heatmap', label: 'Heatmap', icon: Flame },
+  { href: '/add-spot', label: 'Add a spot', icon: Plus },
+  { href: '/profile', label: 'Profile', icon: User },
+  { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user, logOut } = useAuth();
   const { settings } = useSettings();
   const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const displayName = user?.name ?? 'Guest';
   const handle = user?.handle ?? 'guest';
@@ -44,6 +48,57 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     .slice(0, 2)
     .toUpperCase();
 
+  // Guard: redirect to onboarding if signed in but missing stance/level
+  // (except on onboarding page itself, login, signup, and marketing pages)
+  useEffect(() => {
+    const isAuthPage = pathname === '/login' || pathname === '/signup';
+    const isOnboardingPage = pathname === '/onboarding';
+    const isMarketingPage = pathname === '/';
+    const isAppPage = pathname.startsWith('/explore') ||
+                       pathname.startsWith('/heatmap') ||
+                       pathname.startsWith('/add-spot') ||
+                       pathname.startsWith('/profile') ||
+                       pathname.startsWith('/settings') ||
+                       pathname.startsWith('/spot/');
+
+    if (user && !isAuthPage && !isOnboardingPage && !isMarketingPage && isAppPage) {
+      if (!user.onboardingCompleted) {
+        // Check if onboarding was skipped
+        const skipped = typeof window !== 'undefined' && localStorage.getItem('sesh-onboarding-skipped') === 'true';
+        if (!skipped) {
+          router.push('/onboarding');
+        }
+      }
+    }
+  }, [user, pathname, router]);
+
+  // Initialize search query from URL params
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q) setSearchQuery(q);
+  }, [searchParams]);
+
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    const query = searchQuery.trim();
+    if (query) {
+      router.push(`/explore?q=${encodeURIComponent(query)}`);
+    } else {
+      router.push('/explore');
+    }
+    setSearchOpen(false);
+  }
+
+  function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setSearchQuery(e.target.value);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      handleSearch(e as unknown as React.FormEvent);
+    }
+  }
+
   async function handleLogOut() {
     await logOut();
     router.push('/login');
@@ -51,41 +106,78 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh]">
-      <aside className="fixed inset-y-0 left-0 hidden w-[240px] flex-col lg:flex border-r bg-surface px-4 py-6 z-50">
-        <Link href="/explore" className="mb-8 px-2 text-2xl font-bold font-display">
-          sesh<span className="text-accent">.</span>
+      {/* Collapsible Sidebar */}
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 border-r bg-surface px-4 py-6 transition-all duration-300 ease-in-out',
+          sidebarCollapsed ? 'w-16 lg:w-16' : 'w-[240px] lg:flex'
+        )}
+      >
+        <Link
+          href="/"
+          className={cn(
+            'mb-8 px-2 text-2xl font-bold font-display transition-all duration-300',
+            sidebarCollapsed && 'justify-center px-0'
+          )}
+          aria-label="Sesh home"
+        >
+          <span className={cn('text-accent', sidebarCollapsed && 'hidden')}>sesh</span>
+          <span className="text-accent">.</span>
         </Link>
-        <nav className="flex flex-col gap-1">
+        <nav className="flex flex-col gap-1" role="navigation" aria-label="Main navigation">
           {NAV_ITEMS.map((item) => {
             const active = pathname.startsWith(item.href);
+            const Icon = item.icon;
             return (
               <Link
                 key={item.href}
                 href={item.href}
                 prefetch={false}
-                className={`rounded-full px-4 py-2 text-sm font-medium ${
+                className={cn(
+                  'flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium transition-all duration-300',
                   active
                     ? 'bg-accent text-accent-foreground'
-                    : 'text-muted hover:bg-background hover:text-foreground'
-                }`}
+                    : 'text-muted hover:bg-background hover:text-foreground',
+                  sidebarCollapsed && 'justify-center px-0'
+                )}
+                aria-current={active ? 'page' : undefined}
+                aria-label={sidebarCollapsed ? item.label : undefined}
               >
-                {item.label}
+                <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                <span className={cn('transition-all duration-300', sidebarCollapsed && 'hidden')}>
+                  {item.label}
+                </span>
               </Link>
             );
           })}
         </nav>
+        {/* Collapse/Expand toggle button */}
+        <button
+          type="button"
+          onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+          className={cn(
+            'absolute right-[-12px] top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-surface border border-border shadow-lg transition-all duration-300 hover:bg-surface-elevated',
+            sidebarCollapsed && 'rotate-180'
+          )}
+          aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          aria-expanded={!sidebarCollapsed}
+        >
+          <ChevronLeft className="h-4 w-4 text-muted" />
+        </button>
       </aside>
 
       <div
-        className={`flex min-w-0 flex-1 flex-col lg:ml-[240px] ${
+        className={cn(
+          'flex min-w-0 flex-1 flex-col transition-all duration-300',
+          sidebarCollapsed ? 'lg:ml-[64px]' : 'lg:ml-[240px]',
           pathname === '/explore' ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
-        }`}
+        )}
       >
         <header className="sticky top-0 z-[60] flex items-center gap-2 border-b bg-background px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] lg:gap-4 lg:px-6 lg:pt-3">
           {/* Mobile: logo, expanding search */}
           {!searchOpen && (
             <Link
-              href="/explore"
+              href="/"
               prefetch={false}
               className="text-xl font-bold font-display lg:hidden"
             >
@@ -93,7 +185,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
             </Link>
           )}
           {searchOpen && (
-            <div className="relative flex-1 lg:hidden">
+            <form onSubmit={handleSearch} className="relative flex-1 lg:hidden">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
               <input
                 ref={searchRef}
@@ -101,10 +193,12 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
                 autoFocus
                 aria-label="Search spots in Lagos"
                 placeholder="Search spots in Lagos"
-                onFocus={() => router.push('/explore')}
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onKeyDown={handleKeyDown}
                 className="h-11 w-full rounded-full border bg-surface pl-10 pr-4 text-base outline-none focus:border-accent"
               />
-            </div>
+            </form>
           )}
           <button
             type="button"
@@ -120,16 +214,18 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           </button>
 
           {/* Desktop search */}
-          <div className="relative hidden w-full max-w-md lg:block">
+          <form onSubmit={handleSearch} className="relative hidden w-full max-w-md lg:block">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="search"
               aria-label="Search spots in Lagos"
               placeholder="Search spots in Lagos"
-              onFocus={() => router.push('/explore')}
+              value={searchQuery}
+              onChange={handleSearchChange}
+              onKeyDown={handleKeyDown}
               className="h-10 w-full rounded-full border bg-surface pl-10 pr-4 text-sm outline-none focus:border-accent"
             />
-          </div>
+          </form>
           <div className={`items-center gap-2 lg:ml-auto lg:flex lg:gap-3 ${searchOpen ? 'hidden' : 'ml-auto flex'}`}>
             {settings.lowDataMode && (
               <Badge variant="secondary" className="gap-1 text-xs">

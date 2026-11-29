@@ -104,7 +104,7 @@ select
         'path', sm.path,
         'size_bytes', sm.size_bytes,
         'duration_s', sm.duration_s,
-        'public_url', 'https://' || current_setting('app.external_url', true) || '/storage/v1/object/public/' || sm.bucket_id || '/' || sm.name
+        'public_url', 'https://' || current_setting('app.external_url', true) || '/storage/v1/object/public/spot-media/' || sm.path
       )
     ) filter (where sm.id is not null),
     '[]'::jsonb

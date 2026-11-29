@@ -3,8 +3,34 @@
 import Link from 'next/link';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { Button } from '@/components/ui/button';
+import { useAuth } from '@/components/AuthProvider';
+import { useEffect, useState } from 'react';
 
 export default function MarketingNav() {
+  const { user, ready } = useAuth();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  // During SSR and before auth is ready, show only logo
+  if (!ready || !mounted) {
+    return (
+      <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur animate-fade-in-down">
+        <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
+          <Link href="/" className="text-2xl font-bold font-display press-scale transition-colors duration-fast hover:text-accent" aria-label="Sesh home">
+            sesh<span className="text-accent">.</span>
+          </Link>
+        </div>
+      </header>
+    );
+  }
+
+  // After hydration, show appropriate state based on user
+  // Show login/get started when user is null (not logged in)
+  const isLoggedIn = !!user;
+
   return (
     <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur animate-fade-in-down">
       <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
@@ -29,12 +55,25 @@ export default function MarketingNav() {
           <div className="hidden sm:block">
             <ThemeQuickToggle />
           </div>
-          <Link href="/login">
-            <Button variant="ghost" className="rounded-full press-scale">Log in</Button>
-          </Link>
-          <Link href="/signup">
-            <Button className="rounded-full press-scale">Get started</Button>
-          </Link>
+          {isLoggedIn ? (
+            <Link href="/explore" className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground press-scale" title={`@${user.handle}`}>
+              {user.name
+                .split(' ')
+                .map((part) => part[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase()}
+            </Link>
+          ) : (
+            <>
+              <Link href="/login">
+                <Button variant="ghost" className="rounded-full press-scale">Log in</Button>
+              </Link>
+              <Link href="/signup">
+                <Button className="rounded-full press-scale">Get started</Button>
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </header>

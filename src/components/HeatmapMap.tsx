@@ -8,7 +8,6 @@ import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/lib/settings';
-import { useSessions } from '@/lib/sessions';
 
 const LAGOS_CENTER: [number, number] = [6.5244, 3.3792];
 
@@ -20,7 +19,10 @@ interface HeatmapMapProps {
   focusRequest?: { id: string; request: number } | null;
   onSpotClick: (id: string) => void;
   height?: string;
+  showCompass?: boolean;
 }
+
+const DEFAULT_ZOOM = 11;
 
 export default function HeatmapMap({
   spots,
@@ -30,16 +32,15 @@ export default function HeatmapMap({
   focusRequest = null,
   onSpotClick,
   height = '100%',
+  showCompass = true,
 }: HeatmapMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const circlesRef = useRef<Record<string, L.Circle>>({});
-  const markersRef = useRef<Record<string, L.Marker>>({});
+  const circlesRef = useRef<Record<string, L.CircleMarker>>({});
   const onSpotClickRef = useRef(onSpotClick);
   const [mapReady, setMapReady] = useState(false);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { settings } = useSettings();
-  const { sessions } = useSessions();
   const lowDataMode = settings.lowDataMode;
 
   // Calculate circle radius and opacity based on weeklyVisits
@@ -56,32 +57,18 @@ export default function HeatmapMap({
     return `rgb(${r}, ${g}, ${b})`;
   }, [maxWeeklyVisits]);
 
+  // Pixel radius for CircleMarker (stays constant at all zoom levels)
   const getRadius = useCallback((visits: number) => {
     const ratio = visits / maxWeeklyVisits;
-    // Radius between 150m and 1500m
-    return 150 + ratio * 1350;
+    // Pixel radius between 12 and 45 (larger for visibility at all zoom levels)
+    return 12 + ratio * 33;
   }, [maxWeeklyVisits]);
 
   const getOpacity = useCallback((visits: number) => {
     const ratio = visits / maxWeeklyVisits;
-    // Opacity between 0.15 and 0.6
-    return 0.15 + ratio * 0.45;
+    // Opacity between 0.35 and 0.8 (more visible)
+    return 0.35 + ratio * 0.45;
   }, [maxWeeklyVisits]);
-
-  const buildMarkerIcon = useCallback((spot: Spot, isSelected: boolean, isHovered: boolean) => {
-    const liveCount = sessions[spot.id]?.members.length ?? 0;
-    const isLive = liveCount > 0;
-    const size = isSelected ? 36 : isHovered ? 34 : 26;
-    const background = isSelected ? '#FF5A1F' : isLive ? '#FFFFFF' : '#9A9AA2';
-    const color = isSelected || !isLive ? '#FFFFFF' : '#FF5A1F';
-    const border = isHovered ? '3px solid #FF5A1F' : '2px solid #FFFFFF';
-    return L.divIcon({
-      className: 'sesh-marker',
-      html: `<span style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-weight:700;line-height:1;width:${size}px;height:${size}px;background:${background};color:${color};border:${border};box-shadow:0 1px 3px rgba(0,0,0,0.25);">${liveCount}</span>`,
-      iconSize: [size, size],
-      iconAnchor: [size / 2, size / 2],
-    });
-  }, [sessions]);
 
   useEffect(() => {
     onSpotClickRef.current = onSpotClick;
@@ -93,8 +80,11 @@ export default function HeatmapMap({
 
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
-      zoom: 11,
-      scrollWheelZoom: false,
+      zoom: DEFAULT_ZOOM,
+      scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
+      touchZoom: true, // Enable pinch-to-zoom on mobile
+      zoomControl: true, // Keep default zoom buttons
+      tap: true, // Enable tap handling
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -110,9 +100,19 @@ export default function HeatmapMap({
       map.remove();
       mapRef.current = null;
       circlesRef.current = {};
-      markersRef.current = {};
     };
   }, []);
+
+  // Function to reset map to show all spots
+  const resetToAllSpots = () => {
+    const map = mapRef.current;
+    if (!map || spots.length === 0) return;
+
+    const bounds = L.latLngBounds(
+      spots.map((spot) => [spot.lat, spot.lng] as [number, number])
+    );
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: DEFAULT_ZOOM });
+  };
 
   // Update circles when spots, timeOfDay, or isWeekend changes
   useEffect(() => {
@@ -124,14 +124,11 @@ export default function HeatmapMap({
       if (!spots.some((s) => s.id === id)) {
         circlesRef.current[id].remove();
         delete circlesRef.current[id];
-        markersRef.current[id]?.remove();
-        delete markersRef.current[id];
       }
     });
 
     // Add or refresh circles for current spots
     spots.forEach((spot) => {
-      const existing = circlesRef.current[spot.id];
       const isSelected = spot.id === selectedSpotId;
 
       // Use busyByTime for the selected time of day, or weeklyVisits as fallback
@@ -153,12 +150,12 @@ export default function HeatmapMap({
       const opacity = getOpacity(finalVisits);
 
       if (!circlesRef.current[spot.id]) {
-        const circle = L.circle([spot.lat, spot.lng], {
+        const circle = L.circleMarker([spot.lat, spot.lng], {
           radius,
           color: '#FF5A1F',
           fillColor: color,
           fillOpacity: opacity,
-          weight: isSelected ? 3 : 1,
+          weight: isSelected ? 2 : 1,
           opacity: isSelected ? 0.9 : 0.6,
           className: 'heatmap-circle',
         }).addTo(map);
@@ -173,7 +170,7 @@ export default function HeatmapMap({
         circle.on('mouseout', () => {
           setHoveredId((current) => current === spot.id ? null : current);
           circle.setStyle({
-            weight: spot.id === selectedSpotId ? 3 : 1,
+            weight: spot.id === selectedSpotId ? 2 : 1,
             opacity: spot.id === selectedSpotId ? 0.9 : 0.6
           });
         });
@@ -186,30 +183,12 @@ export default function HeatmapMap({
         circlesRef.current[spot.id].setStyle({
           fillColor: color,
           fillOpacity: opacity,
-          weight: isSelected || hoveredId === spot.id ? 3 : 1,
+          weight: isSelected || hoveredId === spot.id ? 3 : isSelected ? 2 : 1,
           opacity: isSelected || hoveredId === spot.id ? 0.9 : 0.6,
         });
       }
-
-      const liveCount = sessions[spot.id]?.members.length ?? 0;
-      const marker = markersRef.current[spot.id];
-      if (marker) {
-        marker.setLatLng([spot.lat, spot.lng]);
-        marker.setIcon(buildMarkerIcon(spot, isSelected, hoveredId === spot.id));
-      } else {
-        const newMarker = L.marker([spot.lat, spot.lng], {
-          icon: buildMarkerIcon(spot, isSelected, hoveredId === spot.id),
-          keyboard: true,
-          title: `${spot.name}: ${liveCount} skating now`,
-          zIndexOffset: isSelected ? 500 : 0,
-        }).addTo(map);
-        newMarker.on('click', () => onSpotClickRef.current(spot.id));
-        newMarker.on('mouseover', () => setHoveredId(spot.id));
-        newMarker.on('mouseout', () => setHoveredId((current) => current === spot.id ? null : current));
-        markersRef.current[spot.id] = newMarker;
-      }
     });
-  }, [spots, timeOfDay, isWeekend, selectedSpotId, sessions, hoveredId, mapReady, onSpotClick, getColor, getRadius, getOpacity, buildMarkerIcon]);
+  }, [spots, timeOfDay, isWeekend, selectedSpotId, hoveredId, mapReady, onSpotClick, getColor, getRadius, getOpacity]);
 
   // Focus spot selections from either the map or the ranked list.
   useEffect(() => {
@@ -233,6 +212,20 @@ export default function HeatmapMap({
     >
       <div ref={containerRef} className="h-full w-full" />
       <MapLocationControl map={mapRef.current} />
+      {showCompass && mapReady && spots.length > 0 && (
+        <button
+          type="button"
+          onClick={resetToAllSpots}
+          className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+          aria-label="Reset view to show all spots"
+          title="Show all spots"
+        >
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 }
