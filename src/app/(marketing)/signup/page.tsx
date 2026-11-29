@@ -7,6 +7,7 @@ import { useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/components/AuthProvider';
 
 interface Errors {
@@ -55,14 +56,19 @@ export default function SignupPage() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      await signUp({
+      const user = await signUp({
         name,
         handle,
         email,
         password,
         shareLocation,
       });
-      router.push('/explore');
+      if (user) {
+        router.push('/onboarding');
+      } else {
+        // Email confirmation needed - show success message but don't redirect
+        setErrors({ form: 'Account created! Please check your email and confirm your address before signing in.' });
+      }
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Could not create your account.' });
     } finally {
@@ -118,10 +124,9 @@ export default function SignupPage() {
                 error={errors.email}
                 autoComplete="email"
               />
-              <Field
+              <PasswordField
                 id="password"
                 label="Password"
-                type="password"
                 value={password}
                 onChange={setPassword}
                 placeholder="••••••••"

@@ -56,9 +56,13 @@ create trigger prevent_client_approval
 
 -- Rate limit is enforced at application level (1 per user per spot per hour)
 -- Add a unique partial index as a database-level safeguard
+-- Use AT TIME ZONE 'UTC' to make date_trunc immutable
+alter table security_reports
+  add column if not exists created_hour timestamptz
+  generated always as (date_trunc('hour', created_at AT TIME ZONE 'UTC')) stored;
+
 create unique index if not exists security_reports_rate_limit
-  on security_reports (user_id, spot_id, date_trunc('hour', created_at))
-  where created_at > now() - interval '1 hour';
+  on security_reports (user_id, spot_id, created_hour);
 
 -- =============================================================================
 -- SESSIONS: ADD VALIDATION

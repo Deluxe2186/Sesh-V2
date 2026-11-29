@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
+import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/components/AuthProvider';
 
 interface Errors {
@@ -43,8 +44,13 @@ export default function LoginPage() {
     if (!validate()) return;
     setSubmitting(true);
     try {
-      await logIn(email, password);
-      router.push('/explore');
+      const user = await logIn(email, password);
+      // Redirect to onboarding if user hasn't completed onboarding yet
+      if (!user.onboardingCompleted) {
+        router.push('/onboarding');
+      } else {
+        router.push('/explore');
+      }
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Could not log in.' });
     } finally {
@@ -80,10 +86,9 @@ export default function LoginPage() {
                 error={errors.email}
                 autoComplete="email"
               />
-              <Field
+              <PasswordField
                 id="password"
                 label="Password"
-                type="password"
                 value={password}
                 onChange={setPassword}
                 placeholder="••••••••"

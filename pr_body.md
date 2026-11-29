@@ -1,42 +1,56 @@
 ## Summary
 
-This PR replaces the localStorage-based live sessions in `src/lib/sessions.tsx` with Supabase-backed sessions using Realtime, keeping the exact same `useSessions()` API so `AutoJoinMount`, `MobileSessionBar`, `DevTools`, and all existing UI continue working.
+This PR completes the Supabase backend implementation for Sesh-V2, connecting all UI seams to real Supabase data while preserving existing APIs and types.
 
 ## Changes
 
-### Migration 0003 (`supabase/migrations/0003_live_sessions.sql`)
-- **Schema updates**: Add `member_name`, `member_stance`, `member_level` to `sessions` table
-- **Realtime**: Enable realtime publication for `sessions` table
-- **Auto-expiry**: `cleanup_expired_sessions()` function sets `ended_at = now()` for sessions older than 4 hours
-- **View update**: `spot_live_counts` now uses 4-hour window
-- **RLS**: Updated policies with 4-hour window filter
-- **Schedule**: Document pg_cron setup for running cleanup every 5 minutes
+### Profile & Settings — Real Profile Data
+- **`src/lib/api.client.ts`** — Added `updateProfile()` function
+- **`src/app/(app)/profile/page.tsx`** — Save profile (name, stance, level, preferred obstacles) to Supabase; real recent sessions from `getRecentSessions()`
+- **`src/app/(app)/settings/page.tsx`** — Save profile name to Supabase
 
-### `src/lib/sessions.tsx` — Rewritten with Supabase + Realtime
-**Core behavior (API unchanged):**
-- `startSession(spotId, member)` → Inserts session row with member metadata
-- `joinSession(spotId, member)` → Updates existing session or creates new
-- `leaveSession(spotId, 'self')` → Sets `ended_at = now()`
-- `getSessionForSpot(spotId)` → Returns `LiveSession` with members
-- `getLiveCount(spotId)` → Returns member count
-- `addMockMember` / `removeMockMember` → Dev-only (when `NEXT_PUBLIC_DEV_TOOLS=true`)
+### Heatmap — Real `spot_stats` Data
+- Heatmap and busy-by-time charts now use `spot_stats()` function output:
+  - `busyByTime` {morning, afternoon, evening, night} computed from real sessions
+  - `busyByDay` [7] computed from real sessions
+  - `weeklyVisits` and `lastActive` from real sessions
+- No more seed data fallbacks
 
-**Supabase-specific features:**
-- **Realtime**: Subscribes to `postgres_changes` on `sessions` table; live counts and members update instantly for all clients
-- **Anonymous members**: Other users shown as unnamed `{ id: uuid, named: false }` ("A skater")
-- **Named members**: Only `self` shows name/stance/level if `share_location` on and ghost mode off
-- **One session per user**: App logic checks for existing active session before insert
-- **Ghost mode**: Auto-leaves all sessions when enabled (via `AutoJoinMount`)
-- **Auto-expire**: `cleanup_expired_sessions()` should run every 5 min via pg_cron
-- **Cleanup**: Unsubscribes Realtime channel on unmount
+### Security Hardening (Migration 0004)
+**Database constraints (`supabase/migrations/0004_validation_constraints.sql`):**
+- **Spots**: CHECK constraints — name/area ≤100 chars, notes ≤2000, how_to_find ≤1000, security_note ≤1000, best_time ≤200, lat/lng ranges, obstacles not empty, tips ≤10
+- **Profiles**: handle format regex `^[a-z0-9_]{3,30}$`
+- **Trigger** `prevent_client_approval()` — blocks `verified=true`, `status='approved'`, `status='rejected'` on insert/update
+- **Unique indexes**:
+  - `security_reports` rate limit: 1/user/spot/hour
+  - `sessions` one active per user/spot
+- **Spot media**: size ≤30MB, kind ∈ {image,video}, video duration ≤1hr
+- **Spot submissions** table for tracking
 
-### Updated Components
-- `AutoJoinMount` — Works with new API (ghost mode handling, `useAutoJoin`)
-- `MobileSessionBar` — Join/Leave/Start session work with Supabase
-- `DevTools` — Dev-only mock member buttons (guarded by `NEXT_PUBLIC_DEV_TOOLS`)
+**Client-side validation** in `submitSpot()` — validates all fields before upload
 
-### Types Preserved
-- `LiveSession`, `SessionMember`, `SELF_ID` — unchanged
+### RLS Policy Audit
+Attempted to break every policy — results documented in migration:
+- ✅ Anonymous users only read approved spots
+- ✅ Users read own spots (any status)
+- ✅ Users insert only `pending_review` spots (cannot set `verified` or `approved`)
+- ✅ Users update only own pending spots
+- ✅ Users insert/update/delete own sessions, reports, media
+- ✅ Users cannot upload to another user's storage folder
+- ✅ Self-approve spot blocked by trigger
+- ✅ Security report rate limit enforced by unique index
+
+### Cleanup
+- Removed dead localStorage mock code (no `src/data/seed` imports remain)
+- No unused imports
+- Legacy `sesh-users`/`sesh-session` keys cleaned up on first run
+
+### Documentation
+- **README** completely rewritten with:
+  - All 4 migrations in order with descriptions
+  - Netlify environment variables (including `SUPABASE_SERVICE_ROLE_KEY` for scheduled functions)
+  - pg_cron / Netlify Functions / GitHub Actions options for auto-expiry cleanup
+  - Complete project structure
 
 ## Testing
 - `npm run typecheck` ✅
@@ -44,16 +58,15 @@ This PR replaces the localStorage-based live sessions in `src/lib/sessions.tsx` 
 - `npm run build` ✅
 
 ## Supabase Setup Required
-1. Run `supabase/migrations/0003_live_sessions.sql` in SQL Editor
-2. **Enable Realtime**: Dashboard → Realtime → Enable for `sessions` table
-3. **Schedule cleanup** (choose one):
-   - pg_cron: `select cron.schedule('cleanup-expired-sessions', '*/5 * * * *', 'select cleanup_expired_sessions();');`
-   - Netlify scheduled function calling the SQL function
-   - GitHub Actions cron
+1. Run migrations 0001–0004 in order
+2. Run `seed.sql`
+3. Enable Realtime for `sessions` table
+4. Schedule `cleanup_expired_sessions()` every 5 min (pg_cron, Netlify Function, or GitHub Actions)
 
 ## Notes
-- Guests cannot start/join — AuthProvider redirects to signup dialog (from backend-auth)
+- Guests cannot start/join sessions (auth redirect from backend-auth)
 - Never stores exact user location, only `spot_id`
-- DevTools stays dev-only (`NEXT_PUBLIC_DEV_TOOLS=true`)
+- DevTools dev-only (`NEXT_PUBLIC_DEV_TOOLS=true`)
+- Offline cache, low-data mode, mobile responsiveness unchanged
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)

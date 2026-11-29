@@ -130,10 +130,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [sessions, setSessions] = useState<Record<string, LiveSession>>({});
   const [ready, setReady] = useState(false);
   const channelsRef = useRef<Map<string, unknown>>(new Map());
-  const { user } = useAuth();
+  const { user, ready: authReady } = useAuth();
 
   // Initial load + Realtime subscription
   useEffect(() => {
+    if (!authReady) return; // Wait for auth to be ready
+
     let active = true;
     const supabase = getSupabase();
 
@@ -157,7 +159,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     loadInitial();
 
-    // Subscribe to realtime changes
+    // Subscribe to realtime changes (only after auth is ready)
     const channel = supabase
       .channel('sessions-changes')
       .on(
@@ -170,6 +172,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         },
         (payload) => {
           if (!active) return;
+          // Ignore realtime events until auth is ready
+          if (!authReady) return;
 
           const session = payload.new as {
             id: string;
@@ -218,7 +222,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       channel.unsubscribe();
       channelsRef.current.clear();
     };
-  }, [user?.id, user?.name]);
+  }, [user?.id, user?.name, authReady]);
 
   // Clean up expired sessions periodically
   useEffect(() => {
@@ -243,17 +247,48 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const startSession = useCallback(
     async (spotId: string, member: SessionMember): Promise<LiveSession> => {
-      const supabase = getSupabase();
-      const { data: { user: authUser } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Must be logged in to start a session');
 
-      if (!authUser) throw new Error('Must be logged in to start a session');
+      const supabase = getSupabase();
+
+      // Ensure profile exists (handle case where trigger didn't run)
+      const { data: profile } = await supabase
+        .from('profiles')
+        .select('id')
+        .eq('id', user.id)
+        .single();
+
+      if (!profile) {
+        // Create profile if missing
+        const { error: profileError } = await supabase
+          .from('profiles')
+          .insert({
+            id: user.id,
+            name: user.name,
+            handle: user.handle,
+            share_location: false,
+          });
+        // If profile creation fails (e.g., handle conflict), try to get existing profile
+        if (profileError) {
+          console.error('Failed to create profile:', profileError);
+          // Try to fetch profile again - it might have been created by another request
+          const { data: retryProfile } = await supabase
+            .from('profiles')
+            .select('id')
+            .eq('id', user.id)
+            .single();
+          if (!retryProfile) {
+            throw new Error('Failed to create or find user profile');
+          }
+        }
+      }
 
       // Check if user already has an active session at this spot
       const { data: existing } = await supabase
         .from('sessions')
         .select('id')
         .eq('spot_id', spotId)
-        .eq('user_id', authUser.id)
+        .eq('user_id', user.id)
         .is('ended_at', null)
         .eq('hidden', false)
         .single();
@@ -283,7 +318,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         .from('sessions')
         .insert({
           spot_id: spotId,
-          user_id: authUser.id,
+          user_id: user.id,
           started_at: new Date().toISOString(),
           member_name: member.named ? member.name : null,
           member_stance: member.named ? member.stance : null,
@@ -299,7 +334,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setSessions((prev) => ({ ...prev, [spotId]: mapped }));
       return mapped;
     },
-    []
+    [user]
   );
 
   const joinSession = useCallback(
@@ -312,17 +347,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const leaveSession = useCallback(
     async (spotId: string, memberId: string): Promise<void> => {
       if (memberId !== SELF_ID) return; // Only support leaving self for now
+      if (!user) return;
 
       const supabase = getSupabase();
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-
-      if (!authUser) return;
 
       await supabase
         .from('sessions')
         .update({ ended_at: new Date().toISOString() })
         .eq('spot_id', spotId)
-        .eq('user_id', authUser.id)
+        .eq('user_id', user.id)
         .is('ended_at', null);
 
       setSessions((prev) => {
@@ -331,7 +364,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         return next;
       });
     },
-    []
+    [user]
   );
 
   const getSessionForSpot = useCallback(
@@ -355,10 +388,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const addMockMember = useCallback(
     async (spotId: string): Promise<void> => {
       if (process.env.NEXT_PUBLIC_DEV_TOOLS !== 'true') return;
+      if (!user) return;
 
       const supabase = getSupabase();
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      if (!authUser) return;
 
       // Add a mock anonymous member by creating a temporary session
       // In reality, this would be a separate mock session
@@ -366,7 +398,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         .from('sessions')
         .insert({
           spot_id: spotId,
-          user_id: authUser.id,
+          user_id: user.id,
           started_at: new Date().toISOString(),
           member_name: null,
           member_stance: null,
@@ -393,7 +425,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         });
       }
     },
-    []
+    [user]
   );
 
   const removeMockMember = useCallback(

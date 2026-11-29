@@ -1,5 +1,3 @@
-'use client';
-
 import { ChevronDown, MapPin, Users, Skull, Sparkles, Shield, Check } from 'lucide-react';
 import Link from 'next/link';
 import MarketingNav from '@/components/MarketingNav';
@@ -92,23 +90,24 @@ export default function LandingPage() {
 
           {/* App preview card - the hero image, shown on all screens */}
           <div className="w-full max-w-md mx-auto md:max-w-lg flex-shrink-0 animate-fade-in-up stagger-3" style={{ animationDelay: '300ms' }}>
-            <div className="relative overflow-hidden rounded-[16px] border bg-surface p-4 shadow-[0_4px_24px_rgba(0,0,0,0.08)] card-hover hover-lift">
-              <div className="mb-3 flex items-center justify-between">
-                <span className="text-sm font-semibold font-display">
-                  Lagos · Live map
-                </span>
-                <span className="rounded-full bg-[var(--live)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--live)]">
-                  8 spots active
-                </span>
-              </div>
-              <div
-                className="relative h-[280px] overflow-hidden rounded-[12px] border"
-                style={{
-                  background:
-                    'linear-gradient(135deg, var(--border) 0%, var(--background) 70%)',
-                }}
-                aria-hidden="true"
-              >
+            <Link href="/explore" className="block" aria-label="Explore live spots in Lagos">
+              <div className="relative overflow-hidden rounded-[16px] border bg-surface p-4 shadow-[0_4px_24px_rgba(0,0,0,0.08)] card-hover hover-lift">
+                <div className="mb-3 flex items-center justify-between">
+                  <span className="text-sm font-semibold font-display">
+                    Lagos · Live map
+                  </span>
+                  <span className="rounded-full bg-[var(--live)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--live)]">
+                    8 spots active
+                  </span>
+                </div>
+                <div
+                  className="relative h-[280px] overflow-hidden rounded-[12px] border"
+                  style={{
+                    background:
+                      'linear-gradient(135deg, var(--border) 0%, var(--background) 70%)',
+                  }}
+                  aria-hidden="true"
+                >
                 {/* faux street grid */}
                 <svg
                   className="absolute inset-0 h-full w-full opacity-40"
@@ -153,6 +152,7 @@ export default function LandingPage() {
                 </div>
               </div>
             </div>
+          </Link>
           </div>
         </section>
 
@@ -179,7 +179,7 @@ export default function LandingPage() {
             {STEPS.map((step, index) => (
               <article
                 key={step.title}
-                className="flex flex-col md:flex-row md:items-start gap-6 md:gap-8 p-0 card-interactive hover-lift-sm group"
+                className="flex flex-col md:flex-row md:items-start gap-6 md:gap-8 p-4 md:p-6 rounded-[12px] border bg-surface card-interactive hover-lift-sm group"
                 style={{ animationDelay: `${index * 100}ms` }}
               >
                 {/* Number - subtle, not a badge */}
