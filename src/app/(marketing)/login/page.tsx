@@ -45,12 +45,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await logIn(email, password);
-      // Redirect to onboarding if user hasn't completed onboarding yet
-      if (!user.onboardingCompleted) {
-        router.push('/onboarding');
-      } else {
-        router.push('/explore');
-      }
+      router.push('/explore');
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Could not log in.' });
     } finally {

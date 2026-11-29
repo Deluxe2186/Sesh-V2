@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LogOut, Search, WifiOff, X, ChevronLeft, ChevronRight, LayoutDashboard, Flame, Plus, Settings, User } from 'lucide-react';
+import { LogOut, Search, WifiOff, X, Menu, LayoutDashboard, Flame, Plus, Settings, User } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
@@ -25,8 +25,9 @@ const NAV_ITEMS = [
   { href: '/heatmap', label: 'Heatmap', icon: Flame },
   { href: '/add-spot', label: 'Add a spot', icon: Plus },
   { href: '/profile', label: 'Profile', icon: User },
-  { href: '/settings', label: 'Settings', icon: Settings },
 ];
+
+const SETTINGS_ITEM = { href: '/settings', label: 'Settings', icon: Settings };
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -106,64 +107,109 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh]">
-      {/* Collapsible Sidebar */}
+      {/* Collapsible Sidebar - Desktop only (hidden on mobile, MobileTabBar handles mobile nav) */}
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 border-r bg-surface px-4 py-6 transition-all duration-300 ease-in-out',
-          sidebarCollapsed ? 'w-16 lg:w-16' : 'w-[240px] lg:flex'
+          'fixed inset-y-0 left-0 z-50 border-r bg-surface px-4 py-6 transition-all duration-300 ease-in-out flex flex-col hidden lg:flex',
+          sidebarCollapsed ? 'w-16' : 'w-[240px]'
         )}
       >
-        <Link
-          href="/"
-          className={cn(
-            'mb-8 px-2 text-2xl font-bold font-display transition-all duration-300',
-            sidebarCollapsed && 'justify-center px-0'
-          )}
-          aria-label="Sesh home"
-        >
-          <span className={cn('text-accent', sidebarCollapsed && 'hidden')}>sesh</span>
-          <span className="text-accent">.</span>
-        </Link>
-        <nav className="flex flex-col gap-1" role="navigation" aria-label="Main navigation">
-          {NAV_ITEMS.map((item) => {
-            const active = pathname.startsWith(item.href);
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch={false}
-                className={cn(
-                  'flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium transition-all duration-300',
-                  active
-                    ? 'bg-accent text-accent-foreground'
-                    : 'text-muted hover:bg-background hover:text-foreground',
-                  sidebarCollapsed && 'justify-center px-0'
-                )}
-                aria-current={active ? 'page' : undefined}
-                aria-label={sidebarCollapsed ? item.label : undefined}
-              >
-                <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
-                <span className={cn('transition-all duration-300', sidebarCollapsed && 'hidden')}>
-                  {item.label}
-                </span>
-              </Link>
-            );
-          })}
-        </nav>
-        {/* Collapse/Expand toggle button */}
+        {/* Hamburger/Close button at top */}
         <button
           type="button"
           onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
           className={cn(
-            'absolute right-[-12px] top-1/2 -translate-y-1/2 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-surface border border-border shadow-lg transition-all duration-300 hover:bg-surface-elevated',
-            sidebarCollapsed && 'rotate-180'
+            'absolute top-4 right-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-surface border border-border shadow-lg transition-all duration-300 hover:bg-surface-elevated',
           )}
           aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           aria-expanded={!sidebarCollapsed}
         >
-          <ChevronLeft className="h-4 w-4 text-muted" />
+          {sidebarCollapsed ? (
+            <Menu className="h-5 w-5 text-muted" />
+          ) : (
+            <X className="h-5 w-5 text-muted" />
+          )}
         </button>
+
+        {/* Logo - above nav items when expanded, shrinks when collapsed */}
+        <Link
+          href="/"
+          className={cn(
+            'mb-6 px-2 text-2xl font-bold font-display transition-all duration-300 flex items-center gap-2',
+            sidebarCollapsed && 'justify-center px-0',
+            !sidebarCollapsed && 'flex-col items-start'
+          )}
+          aria-label="Sesh home"
+        >
+          {sidebarCollapsed ? (
+            <span className="text-accent text-3xl">.</span>
+          ) : (
+            <>
+              <span className="text-accent text-2xl">sesh</span>
+              <span className="text-accent text-2xl">.</span>
+            </>
+          )}
+        </Link>
+
+        {/* Navigation */}
+        <nav className="flex flex-col gap-1 flex-1" role="navigation" aria-label="Main navigation">
+          {/* Main navigation items */}
+          <div className="flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => {
+              const active = pathname.startsWith(item.href);
+              const Icon = item.icon;
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  prefetch={false}
+                  className={cn(
+                    'flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium transition-all duration-300',
+                    active
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-muted hover:bg-background hover:text-foreground',
+                    sidebarCollapsed && 'justify-center px-0'
+                  )}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={sidebarCollapsed ? item.label : undefined}
+                >
+                  <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                  <span className={cn('transition-all duration-300', sidebarCollapsed && 'hidden')}>
+                    {item.label}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+
+          {/* Settings at bottom, separated */}
+          <div className="pt-4 border-t border-border">
+            {(() => {
+              const active = pathname.startsWith(SETTINGS_ITEM.href);
+              const Icon = SETTINGS_ITEM.icon;
+              return (
+                <Link
+                  href={SETTINGS_ITEM.href}
+                  prefetch={false}
+                  className={cn(
+                    'flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium transition-all duration-300',
+                    active
+                      ? 'bg-accent text-accent-foreground'
+                      : 'text-muted hover:bg-background hover:text-foreground',
+                    sidebarCollapsed && 'justify-center px-0'
+                  )}
+                  aria-current={active ? 'page' : undefined}
+                  aria-label={sidebarCollapsed ? SETTINGS_ITEM.label : undefined}
+                >
+                  <Icon className="h-5 w-5 flex-shrink-0" aria-hidden="true" />
+                  <span className={cn('transition-all duration-300', sidebarCollapsed && 'hidden')}>
+                    {SETTINGS_ITEM.label}
+                  </span>
+                </Link>
+              );
+            })()}
+          </div>
+        </nav>
       </aside>
 
       <div
