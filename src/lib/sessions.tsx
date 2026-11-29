@@ -259,7 +259,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         .single();
 
       if (!profile) {
-        // Create profile if missing
+        // Create profile if missing - include onboarding_completed since column was added in migration 0005
         const { error: profileError } = await supabase
           .from('profiles')
           .insert({
@@ -267,18 +267,43 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             name: user.name,
             handle: user.handle,
             share_location: false,
+            onboarding_completed: false,
           });
         // If profile creation fails (e.g., handle conflict), try to get existing profile
         if (profileError) {
-          console.error('Failed to create profile:', profileError);
-          // Try to fetch profile again - it might have been created by another request
-          const { data: retryProfile } = await supabase
+          console.error('Failed to create profile:', profileError.message, profileError.details, profileError.hint);
+
+          // If it's a handle conflict, the profile for this user.id might not exist yet
+          // (another user has the same handle). Try to fetch by user.id using maybeSingle
+          // to handle 0 or multiple rows gracefully.
+          const { data: retryProfile, error: retryError } = await supabase
             .from('profiles')
             .select('id')
             .eq('id', user.id)
-            .single();
+            .maybeSingle();
+
+          if (retryError) {
+            throw new Error(`Failed to create or find user profile: ${profileError.message} (retry error: ${retryError.message})`);
+          }
+
           if (!retryProfile) {
-            throw new Error('Failed to create or find user profile');
+            // Profile still doesn't exist - this could be a handle conflict where
+            // another user has the same handle. We need a unique handle.
+            // Generate a unique handle by appending a random suffix
+            const uniqueHandle = `${user.handle}-${Math.random().toString(36).slice(2, 8)}`;
+            const { error: retryInsertError } = await supabase
+              .from('profiles')
+              .insert({
+                id: user.id,
+                name: user.name,
+                handle: uniqueHandle,
+                share_location: false,
+                onboarding_completed: false,
+              });
+
+            if (retryInsertError) {
+              throw new Error(`Failed to create user profile with unique handle: ${retryInsertError.message}`);
+            }
           }
         }
       }
