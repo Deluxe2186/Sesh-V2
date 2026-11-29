@@ -40,11 +40,17 @@ export default function MobileTabBar() {
                 href={tab.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
+                className={`group relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
                   active ? 'text-accent' : 'text-muted'
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="tab-marker absolute top-0 h-0.5 w-8 rounded-full bg-accent"
+                  />
+                )}
+                <Icon className="h-5 w-5 transition-transform duration-150 group-active:scale-90" />
                 {tab.label}
               </Link>
             </li>

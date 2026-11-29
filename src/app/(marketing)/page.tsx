@@ -33,10 +33,11 @@ const STEPS = [
   },
 ];
 
+// Real numbers from our survey of 30 Lagos skaters (20 to 25 November 2026)
 const TRUST_SIGNALS = [
-  { label: 'Active skaters', value: '2,800+' },
-  { label: 'Verified spots', value: '47' },
-  { label: 'Weekly sessions', value: '120+' },
+  { label: 'would use Sesh', value: '79%' },
+  { label: 'have found an empty spot or a bad session', value: '83%' },
+  { label: 'Lagos skaters surveyed', value: '30' },
 ];
 
 export default function LandingPage() {
