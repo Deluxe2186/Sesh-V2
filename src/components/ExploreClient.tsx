@@ -1,8 +1,8 @@
 'use client';
 
-import { Check, MapPin, X, Zap } from 'lucide-react';
+import { Check, MapPin, X, Zap, Search } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import SpotMapClient from '@/components/SpotMapClient';
@@ -40,21 +40,117 @@ const FILTER_PILLS: { id: FilterId; label: string }[] = [
   { id: 'Flatground', label: 'Flatground' },
 ];
 
-function CardSkeleton() {
+function CardSkeleton({ index }: { index: number }) {
   return (
-    <div className="flex gap-3 rounded-[12px] border bg-surface p-3">
-      <div className="h-16 w-16 shrink-0 animate-pulse rounded-[8px] bg-border" />
+    <div className="flex gap-3 rounded-[12px] border bg-surface p-3 animate-fade-in-up" style={{ animationDelay: `${index * 80}ms` }}>
+      <div className="h-16 w-16 shrink-0 shimmer rounded-[8px]" />
       <div className="flex flex-1 flex-col gap-2 py-1">
-        <div className="h-3.5 w-2/3 animate-pulse rounded bg-border" />
-        <div className="h-3 w-1/3 animate-pulse rounded bg-border" />
-        <div className="mt-1 h-3 w-1/2 animate-pulse rounded-full bg-border" />
+        <div className="h-3.5 w-2/3 shimmer rounded" />
+        <div className="h-3 w-1/3 shimmer rounded" />
+        <div className="mt-1 h-3 w-1/2 shimmer rounded-full" />
       </div>
     </div>
   );
 }
 
+function FilterPill({ pill, active, onClick }: { pill: typeof FILTER_PILLS[0]; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`min-h-[44px] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all duration-fast ease-out press-scale lg:min-h-0 ${
+        active
+          ? 'border-accent bg-accent text-accent-foreground shadow-sm'
+          : 'bg-surface text-muted hover:text-foreground hover:bg-surface-elevated hover:border-accent/30'
+      }`}
+      aria-pressed={active}
+    >
+      {pill.label}
+    </button>
+  );
+}
+
+function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick }: {
+  spot: Spot;
+  liveCount: number;
+  isHighlighted: boolean;
+  isSelected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <article
+      className={`rounded-[12px] border bg-surface p-3 transition-all duration-normal ease-out card-hover hover-lift ${
+        isHighlighted ? 'border-accent ring-1 ring-accent shadow-md' : ''
+      }`}
+    >
+      <button
+        type="button"
+        onClick={onClick}
+        aria-pressed={isSelected}
+        aria-label={`Show ${spot.name} on map`}
+        className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-[8px]"
+      >
+        <div className="flex gap-3">
+          <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] transition-transform duration-normal group-hover:scale-[1.02]">
+            <PhotoPlaceholder label="" />
+          </div>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <h2 className="truncate font-semibold font-display transition-colors duration-fast group-hover:text-accent">
+                {spot.name}
+              </h2>
+              {spot.verified && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent transition-all duration-fast group-hover:bg-accent/20">
+                  <Check className="h-3 w-3" />
+                  Verified
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
+              <MapPin className="h-3 w-3 flex-shrink-0" />
+              {spot.area}
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1">
+              {spot.obstacles.map((o) => (
+                <span
+                  key={o}
+                  className="rounded-full border px-2 py-0.5 text-[11px] text-muted transition-all duration-fast group-hover:border-accent/50 group-hover:text-accent"
+                >
+                  {o}
+                </span>
+              ))}
+            </div>
+            <div className="mt-2 flex items-center gap-1.5 text-xs">
+              {liveCount > 0 ? (
+                <>
+                  <span className="h-2 w-2 rounded-full bg-[var(--live)] animate-pulse" />
+                  <span className="font-semibold text-[var(--live)]">
+                    {liveCount} skating now
+                  </span>
+                </>
+              ) : (
+                <span className="text-muted">No one yet</span>
+              )}
+            </div>
+          </div>
+        </div>
+      </button>
+      <div className="mt-2 flex justify-end">
+        <Link
+          href={`/spot/${spot.id}`}
+          prefetch={false}
+          className="rounded-full px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+        >
+          View spot
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 export default function ExploreClient({ spots }: { spots: Spot[] }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { sessions, startSession } = useSessions();
   const { settings } = useSettings();
   const { user } = useAuth();
@@ -63,13 +159,15 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
     () => new Set<FilterId>(['all'])
   );
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [focusRequest, setFocusRequest] = useState<{ id: string; request: number } | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [bannerOpen, setBannerOpen] = useState(true);
   const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionSpot, setSessionSpot] = useState<string>(spots[0]?.id ?? '');
   const [starting, setStarting] = useState(false);
-  // Phones show the map or the list, not both
-  const [view, setView] = useState<'map' | 'list'>('map');
+
+  // Get search query from URL
+  const searchQuery = searchParams.get('q')?.toLowerCase().trim() ?? '';
 
   useEffect(() => {
     const t = setTimeout(() => setLoading(false), 350);
@@ -100,6 +198,15 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
 
   const filtered = useMemo(() => {
     let result = spots;
+
+    // Filter by search query (name or area)
+    if (searchQuery) {
+      result = result.filter((spot) =>
+        spot.name.toLowerCase().includes(searchQuery) ||
+        spot.area.toLowerCase().includes(searchQuery)
+      );
+    }
+
     const showAll = activePills.has('all') || activePills.size === 0;
     if (!showAll) {
       result = result.filter((spot) => {
@@ -114,7 +221,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       (a, b) => liveCountFor(b.id) - liveCountFor(a.id)
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spots, activePills, sessions]);
+  }, [spots, activePills, sessions, searchQuery]);
 
   // Map markers use the same live counts as the list, so both always agree.
   const mapSpots = useMemo(
@@ -122,6 +229,14 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [filtered, sessions]
   );
+
+  function focusSpot(id: string) {
+    setSelectedId(id);
+    setFocusRequest((current) => ({
+      id,
+      request: (current?.request ?? 0) + 1,
+    }));
+  }
 
   function handleStartSession() {
     if (!sessionSpot) return;
@@ -145,160 +260,95 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
   }
 
   return (
-    <div className="relative flex h-[calc(100dvh-11rem-env(safe-area-inset-bottom))] flex-col gap-3 lg:h-[calc(100dvh-64px)] lg:flex-row lg:gap-6 overflow-hidden">
-      {/* Map | List switch (phones only) */}
-      <div
-        role="tablist"
-        aria-label="Spots view"
-        className="grid shrink-0 grid-cols-2 rounded-full border bg-surface p-1 lg:hidden"
-      >
-        {(['map', 'list'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            role="tab"
-            aria-selected={view === v}
-            onClick={() => setView(v)}
-            className={`min-h-[44px] rounded-full text-sm font-semibold ${
-              view === v
-                ? "bg-accent text-accent-foreground"
-                : "text-muted"
-            }`}
-          >
-            {v === 'map' ? "Map" : "List"}
-          </button>
-        ))}
-      </div>
-
-      {/* Start a session button - above map on mobile, above left panel on desktop */}
-      <div className="flex justify-end lg:justify-between gap-3 shrink-0">
-        <button
-          type="button"
-          onClick={() => setSessionOpen(true)}
-          className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-lg transition-transform hover:scale-[1.02]"
-        >
-          <Zap className="h-4 w-4" />
-          Start a session
-        </button>
-      </div>
-
-      {/* Left panel */}
+    <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden animate-fade-in-up">
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:gap-6">
+      {/* Spot list: stacked below the map on phones, beside it on desktop. */}
       <aside
-        className={`min-h-0 w-full flex-1 flex-col gap-4 overflow-y-auto pr-1 lg:flex lg:w-[380px] lg:flex-none lg:shrink-0 ${
-          view === 'list' ? "flex" : "hidden"
-        }`}
+        className="order-2 min-h-0 w-full flex flex-[3_1_0%] flex-col gap-3 overflow-y-auto pr-1 pb-2 lg:order-none lg:w-[380px] lg:flex-none lg:shrink-0 animate-fade-in-right"
+        style={{ animationDelay: '150ms' }}
       >
-        <div className="flex-shrink-0">
+        <div className="flex shrink-0 justify-end lg:hidden">
+          <button
+            type="button"
+            onClick={() => setSessionOpen(true)}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-lg hover-lift press-scale transition-all duration-fast"
+            aria-label="Start a skate session"
+          >
+            <Zap className="h-4 w-4" />
+            Start a session
+          </button>
+        </div>
+        <div className="flex-shrink-0 animate-fade-in-up">
           <h1 className="text-2xl font-bold font-display">Spots near you</h1>
           <p className="mt-1 text-sm text-muted">Sorted by live activity</p>
         </div>
 
-        <div className="flex-shrink-0 flex flex-wrap gap-2">
-          {FILTER_PILLS.map((pill) => {
-            const active = activePills.has(pill.id);
-            return (
-              <button
-                key={pill.id}
-                type="button"
-                onClick={() => togglePill(pill.id)}
-                className={`min-h-[44px] rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors lg:min-h-0 ${
-                  active
-                    ? 'border-accent bg-accent text-accent-foreground'
-                    : 'bg-surface text-muted hover:text-foreground'
-                }`}
-              >
-                {pill.label}
-              </button>
-            );
-          })}
+        <div className="flex-shrink-0 flex flex-wrap gap-2 animate-stagger-fade-in" role="group" aria-label="Filter spots">
+          {FILTER_PILLS.map((pill, index) => (
+            <FilterPill
+              key={pill.id}
+              pill={pill}
+              active={activePills.has(pill.id)}
+              onClick={() => togglePill(pill.id)}
+            />
+          ))}
         </div>
 
-        <div className="flex flex-col gap-3 min-h-0 overflow-y-auto pr-1 pb-4">
+        {/* Search indicator */}
+        {searchQuery && (
+          <div className="flex items-center gap-2 animate-fade-in-up">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-3 py-1.5 text-sm font-medium text-accent">
+              <Search className="h-3 w-3" />
+              Searching for &ldquo;{searchQuery}&rdquo;
+              <button
+                type="button"
+                onClick={() => router.push('/explore')}
+                className="ml-1 rounded-full p-0.5 hover:bg-accent/20 transition-colors"
+                aria-label="Clear search"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          </div>
+        )}
+
+        <div className="flex flex-col gap-3 pb-4 animate-stagger-fade-in">
           {loading ? (
-            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} />)
+            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} index={i} />)
           ) : filtered.length === 0 ? (
-            <div className="rounded-[12px] border bg-surface p-8 text-center">
+            <div className="rounded-[12px] border bg-surface p-8 text-center animate-fade-in-up">
               <p className="text-sm font-medium">No spots match those filters</p>
               <p className="mt-1 text-sm text-muted">
                 Try clearing a filter or pick a different obstacle.
               </p>
               <Button
                 variant="outline"
-                className="mt-4 rounded-full"
+                className="mt-4 rounded-full press-scale"
                 onClick={() => setActivePills(new Set<FilterId>(['all']))}
               >
                 Reset filters
               </Button>
             </div>
           ) : (
-            filtered.map((spot, idx) => {
+            filtered.map((spot, index) => {
+              const liveCount = liveCountFor(spot.id);
               const isHighlighted = selectedId === spot.id || hoveredId === spot.id;
               return (
-                <Link
+                <SpotCard
                   key={spot.id}
-                  href={`/spot/${spot.id}`}
-                  onMouseEnter={() => setHoveredId(spot.id)}
-                  onMouseLeave={() => setHoveredId(null)}
-                  onFocus={() => setHoveredId(spot.id)}
-                  onBlur={() => setHoveredId(null)}
-                  onClick={() => setSelectedId(spot.id)}
-                  style={{ animationDelay: `${Math.min(idx, 8) * 45}ms` }}
-                  className={`press animate-slide-up block rounded-[12px] border bg-surface p-3 [animation-fill-mode:both] hover:border-accent ${
-                    isHighlighted ? 'border-accent ring-1 ring-accent' : ''
-                  }`}
-                >
-                  <div className="flex gap-3">
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px]">
-                      <PhotoPlaceholder label="" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <h2 className="truncate font-semibold font-display">
-                          {spot.name}
-                        </h2>
-                        {spot.verified && (
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-xs font-semibold text-accent">
-                            <Check className="h-3 w-3" />
-                            Verified
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
-                        <MapPin className="h-3 w-3" />
-                        {spot.area}
-                      </p>
-                      <div className="mt-2 flex flex-wrap gap-1">
-                        {spot.obstacles.map((o) => (
-                          <span
-                            key={o}
-                            className="rounded-full border px-2 py-0.5 text-[11px] text-muted"
-                          >
-                            {o}
-                          </span>
-                        ))}
-                      </div>
-                      <div className="mt-2 flex items-center gap-1.5 text-xs">
-                        {liveCountFor(spot.id) > 0 ? (
-                          <>
-                            <span className="live-dot h-2 w-2 bg-live" />
-                            <span key={liveCountFor(spot.id)} className="count-pop font-semibold text-live">
-                              {liveCountFor(spot.id)} skating now
-                            </span>
-                          </>
-                        ) : (
-                          <span className="text-muted">No one yet</span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </Link>
+                  spot={spot}
+                  liveCount={liveCount}
+                  isHighlighted={isHighlighted}
+                  isSelected={selectedId === spot.id}
+                  onClick={() => focusSpot(spot.id)}
+                />
               );
             })
           )}
         </div>
 
         {bannerOpen && !loading && (
-          <div className="mt-2 flex items-center gap-3 rounded-[12px] border bg-surface p-4">
+          <div className="mt-2 flex items-center gap-3 rounded-[12px] border bg-surface p-4 animate-fade-in-up hover-lift-sm" style={{ animationDelay: '200ms' }}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
               <MapPin className="h-4 w-4" />
             </span>
@@ -309,7 +359,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
               type="button"
               aria-label="Dismiss"
               onClick={() => setBannerOpen(false)}
-              className="rounded-full p-1 text-muted hover:text-foreground"
+              className="rounded-full p-1 text-muted hover:text-foreground hover:bg-surface-elevated transition-colors duration-fast press-scale"
             >
               <X className="h-4 w-4" />
             </button>
@@ -317,26 +367,38 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
         )}
       </aside>
 
-      {/* Map */}
-      <div
-        className={`relative min-h-0 flex-1 lg:flex-1 lg:block overflow-hidden ${
-          view === 'map' ? "block" : "hidden"
-        }`}
+      {/* Map column: desktop session action sits directly above the map. */}
+      <section
+        className="relative order-1 min-h-0 min-w-0 flex flex-[5_1_0%] flex-col gap-2 lg:order-none lg:flex-1 lg:gap-3"
       >
-        <SpotMapClient
-          spots={mapSpots}
-          selectedId={selectedId}
-          hoveredId={hoveredId}
-          onSelect={(id) => setSelectedId(id)}
-          onHover={setHoveredId}
-          onView={(id) => router.push(`/spot/${id}`)}
-          height="100%"
-        />
-
+        <div className="hidden shrink-0 justify-end lg:flex animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+          <button
+            type="button"
+            onClick={() => setSessionOpen(true)}
+            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-lg hover-lift press-scale transition-all duration-fast"
+            aria-label="Start a skate session"
+          >
+            <Zap className="h-4 w-4 transition-transform group-hover:rotate-12" />
+            Start a session
+          </button>
+        </div>
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden animate-fade-in-up" style={{ animationDelay: '100ms' }}>
+          <SpotMapClient
+            spots={mapSpots}
+            selectedId={selectedId}
+            focusRequest={focusRequest}
+            hoveredId={hoveredId}
+            onSelect={focusSpot}
+            onHover={setHoveredId}
+            onView={(id) => router.push(`/spot/${id}`)}
+            height="100%"
+          />
+        </div>
+      </section>
       </div>
 
       <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Are you at a skate spot?</DialogTitle>
             <DialogDescription>
@@ -344,13 +406,13 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
               you.
             </DialogDescription>
           </DialogHeader>
-          <div className="flex flex-col gap-2 py-2">
-            <label className="text-sm font-medium">Spot</label>
+          <div className="flex flex-col gap-2 py-2 animate-stagger-fade-in">
+            <label className="text-sm font-medium stagger-1 animate-fade-in-up">Spot</label>
             <Select value={sessionSpot} onValueChange={setSessionSpot}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full press-scale">
                 <SelectValue placeholder="Select a spot" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="animate-fade-in-up">
                 {spots.map((spot) => (
                   <SelectItem key={spot.id} value={spot.id}>
                     {spot.name} — {spot.area}
@@ -359,16 +421,16 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
               </SelectContent>
             </Select>
           </div>
-          <DialogFooter>
+          <DialogFooter className="animate-stagger-fade-in">
             <Button
               variant="outline"
-              className="rounded-full"
+              className="rounded-full press-scale stagger-1 animate-fade-in-up"
               onClick={() => setSessionOpen(false)}
             >
               Cancel
             </Button>
             <Button
-              className="rounded-full"
+              className="rounded-full press-scale stagger-2 animate-fade-in-up"
               onClick={handleStartSession}
               disabled={starting || !sessionSpot}
             >

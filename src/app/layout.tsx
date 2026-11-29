@@ -6,6 +6,7 @@ import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
+import PageTransition from '@/components/PageTransition';
 import './globals.css';
 
 const inter = Inter({
@@ -90,17 +91,17 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body
-        className={`${inter.variable} ${spaceGrotesk.variable} font-sans antialiased`}
-      >
+      <body className="antialiased">
         <AuthProvider>
           <SettingsProvider>
             <SessionProvider>
-              {children}
+              <PageTransition>
+                {children}
+              </PageTransition>
               <SeshToaster />
               <InstallBanner />
               <ServiceWorkerRegister />

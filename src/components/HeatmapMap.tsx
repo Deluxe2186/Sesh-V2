@@ -3,7 +3,8 @@
 import 'leaflet/dist/leaflet.css';
 
 import L from 'leaflet';
-import { useEffect, useRef, useMemo } from 'react';
+import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
+import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/lib/settings';
@@ -15,21 +16,30 @@ interface HeatmapMapProps {
   timeOfDay: keyof BusyByTime;
   isWeekend: boolean;
   selectedSpotId: string | null;
+  focusRequest?: { id: string; request: number } | null;
   onSpotClick: (id: string) => void;
   height?: string;
+  showCompass?: boolean;
 }
+
+const DEFAULT_ZOOM = 11;
 
 export default function HeatmapMap({
   spots,
   timeOfDay,
   isWeekend,
   selectedSpotId,
+  focusRequest = null,
   onSpotClick,
   height = '100%',
+  showCompass = true,
 }: HeatmapMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
-  const circlesRef = useRef<Record<string, L.Circle>>({});
+  const circlesRef = useRef<Record<string, L.CircleMarker>>({});
+  const onSpotClickRef = useRef(onSpotClick);
+  const [mapReady, setMapReady] = useState(false);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { settings } = useSettings();
   const lowDataMode = settings.lowDataMode;
 
@@ -38,26 +48,31 @@ export default function HeatmapMap({
     Math.max(...spots.map(s => s.weeklyVisits), 1), [spots]);
 
   // Color scale: soft yellow (quiet) to deep orange (busiest)
-  const getColor = (visits: number) => {
+  const getColor = useCallback((visits: number) => {
     const ratio = visits / maxWeeklyVisits;
     // Interpolate from soft yellow to deep orange
     const r = Math.round(255);
     const g = Math.round(255 * (1 - ratio * 0.6));
     const b = Math.round(0);
     return `rgb(${r}, ${g}, ${b})`;
-  };
+  }, [maxWeeklyVisits]);
 
-  const getRadius = (visits: number) => {
+  // Pixel radius for CircleMarker (stays constant at all zoom levels)
+  const getRadius = useCallback((visits: number) => {
     const ratio = visits / maxWeeklyVisits;
-    // Radius between 150m and 1500m
-    return 150 + ratio * 1350;
-  };
+    // Pixel radius between 12 and 45 (larger for visibility at all zoom levels)
+    return 12 + ratio * 33;
+  }, [maxWeeklyVisits]);
 
-  const getOpacity = (visits: number) => {
+  const getOpacity = useCallback((visits: number) => {
     const ratio = visits / maxWeeklyVisits;
-    // Opacity between 0.15 and 0.6
-    return 0.15 + ratio * 0.45;
-  };
+    // Opacity between 0.35 and 0.8 (more visible)
+    return 0.35 + ratio * 0.45;
+  }, [maxWeeklyVisits]);
+
+  useEffect(() => {
+    onSpotClickRef.current = onSpotClick;
+  }, [onSpotClick]);
 
   // Initialize map
   useEffect(() => {
@@ -65,8 +80,11 @@ export default function HeatmapMap({
 
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
-      zoom: 11,
-      scrollWheelZoom: false,
+      zoom: DEFAULT_ZOOM,
+      scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
+      touchZoom: true, // Enable pinch-to-zoom on mobile
+      zoomControl: true, // Keep default zoom buttons
+      tap: true, // Enable tap handling
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -76,6 +94,7 @@ export default function HeatmapMap({
     }).addTo(map);
 
     mapRef.current = map;
+    setMapReady(true);
 
     return () => {
       map.remove();
@@ -83,6 +102,17 @@ export default function HeatmapMap({
       circlesRef.current = {};
     };
   }, []);
+
+  // Function to reset map to show all spots
+  const resetToAllSpots = () => {
+    const map = mapRef.current;
+    if (!map || spots.length === 0) return;
+
+    const bounds = L.latLngBounds(
+      spots.map((spot) => [spot.lat, spot.lng] as [number, number])
+    );
+    map.fitBounds(bounds, { padding: [40, 40], maxZoom: DEFAULT_ZOOM });
+  };
 
   // Update circles when spots, timeOfDay, or isWeekend changes
   useEffect(() => {
@@ -99,7 +129,6 @@ export default function HeatmapMap({
 
     // Add or refresh circles for current spots
     spots.forEach((spot) => {
-      const existing = circlesRef.current[spot.id];
       const isSelected = spot.id === selectedSpotId;
 
       // Use busyByTime for the selected time of day, or weeklyVisits as fallback
@@ -121,25 +150,27 @@ export default function HeatmapMap({
       const opacity = getOpacity(finalVisits);
 
       if (!circlesRef.current[spot.id]) {
-        const circle = L.circle([spot.lat, spot.lng], {
+        const circle = L.circleMarker([spot.lat, spot.lng], {
           radius,
           color: '#FF5A1F',
           fillColor: color,
           fillOpacity: opacity,
-          weight: isSelected ? 3 : 1,
+          weight: isSelected ? 2 : 1,
           opacity: isSelected ? 0.9 : 0.6,
           className: 'heatmap-circle',
         }).addTo(map);
 
-        circle.on('click', () => onSpotClick(spot.id));
+        circle.on('click', () => onSpotClickRef.current(spot.id));
 
         // Add hover effect
         circle.on('mouseover', () => {
+          setHoveredId(spot.id);
           circle.setStyle({ weight: 3, opacity: 0.9 });
         });
         circle.on('mouseout', () => {
+          setHoveredId((current) => current === spot.id ? null : current);
           circle.setStyle({
-            weight: spot.id === selectedSpotId ? 3 : 1,
+            weight: spot.id === selectedSpotId ? 2 : 1,
             opacity: spot.id === selectedSpotId ? 0.9 : 0.6
           });
         });
@@ -152,35 +183,49 @@ export default function HeatmapMap({
         circlesRef.current[spot.id].setStyle({
           fillColor: color,
           fillOpacity: opacity,
-          weight: isSelected ? 3 : 1,
-          opacity: isSelected ? 0.9 : 0.6,
+          weight: isSelected || hoveredId === spot.id ? 3 : isSelected ? 2 : 1,
+          opacity: isSelected || hoveredId === spot.id ? 0.9 : 0.6,
         });
       }
     });
-  }, [spots, timeOfDay, isWeekend, selectedSpotId, onSpotClick]);
+  }, [spots, timeOfDay, isWeekend, selectedSpotId, hoveredId, mapReady, onSpotClick, getColor, getRadius, getOpacity]);
 
-  // Fly to spot when selectedSpotId changes
+  // Focus spot selections from either the map or the ranked list.
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedSpotId) return;
+    const selectedId = focusRequest?.id ?? selectedSpotId;
+    if (!map || !selectedId) return;
 
-    const spot = spots.find((s) => s.id === selectedSpotId);
+    const spot = spots.find((candidate) => candidate.id === selectedId);
     if (spot) {
-      map.flyTo([spot.lat, spot.lng], 14, {
-        animate: true,
-        duration: 1.5,
-      });
+      map.flyTo([spot.lat, spot.lng], 16, { animate: true, duration: 0.8 });
     }
-  }, [selectedSpotId, spots]);
+  }, [focusRequest, selectedSpotId, spots, mapReady]);
 
   return (
     <div
-      ref={containerRef}
       style={{ height, width: '100%' }}
       className={cn(
-        'overflow-hidden rounded-[12px] border',
+        'relative z-0 isolate overflow-hidden rounded-[12px] border',
         lowDataMode && 'heatmap-low-data'
       )}
-    />
+    >
+      <div ref={containerRef} className="h-full w-full" />
+      <MapLocationControl map={mapRef.current} />
+      {showCompass && mapReady && spots.length > 0 && (
+        <button
+          type="button"
+          onClick={resetToAllSpots}
+          className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+          aria-label="Reset view to show all spots"
+          title="Show all spots"
+        >
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+          </svg>
+        </button>
+      )}
+    </div>
   );
 }
