@@ -14,6 +14,7 @@ import { useAuth } from '@/components/AuthProvider';
 import type { LiveSession, SessionMember } from '@/types';
 
 const SESSION_MAX_AGE_MS = 4 * 60 * 60 * 1000; // 4 hours
+const SESSION_POLL_INTERVAL_MS = 15_000; // safety-net refresh so every device stays in sync
 
 interface SessionContextValue {
   sessions: Record<string, LiveSession>;
@@ -45,80 +46,70 @@ function getSupabase() {
   return supabaseClient;
 }
 
-function mapSupabaseSession(
-  session: {
-    id: string;
-    spot_id: string;
-    started_at: string;
-    ended_at: string | null;
-    member_name: string | null;
-    member_stance: string | null;
-    member_level: string | null;
-  },
-  named: boolean,
-  fallbackName: string | undefined
-): LiveSession {
-  return {
-    id: session.id,
-    spotId: session.spot_id,
-    startedAt: session.started_at,
-    members: [
-      {
-        id: 'self',
-        named,
-        name: named ? (session.member_name || fallbackName) : undefined,
-        stance: session.member_stance as SessionMember['stance'] | undefined,
-        level: session.member_level as SessionMember['level'] | undefined,
-      },
-    ],
-  };
+interface SessionRow {
+  id: string;
+  spot_id: string;
+  user_id: string;
+  started_at: string;
+  ended_at: string | null;
+  hidden?: boolean;
+  member_name: string | null;
+  member_stance: string | null;
+  member_level: string | null;
 }
 
+/**
+ * Turns the active `sessions` rows (one row per user) into one LiveSession per spot,
+ * with EVERY user at that spot listed in `members`.
+ *
+ * - The current user is always shown as SELF_ID.
+ * - Other users are shown by name/stance/level only if they chose to share them
+ *   when they joined (member_name is null when they joined anonymously).
+ */
 function mapSupabaseSessions(
-  sessions: Array<{
-    id: string;
-    spot_id: string;
-    started_at: string;
-    ended_at: string | null;
-    user_id: string;
-    member_name: string | null;
-    member_stance: string | null;
-    member_level: string | null;
-  }>,
-  currentUserId: string | null,
-  userName: string | null
+  rows: SessionRow[],
+  currentUserId: string | null
 ): Record<string, LiveSession> {
+  const bySpot: Record<string, SessionRow[]> = {};
+
+  for (const row of rows) {
+    if (row.ended_at || row.hidden) continue;
+    if (Date.now() - new Date(row.started_at).getTime() > SESSION_MAX_AGE_MS) continue;
+    if (!bySpot[row.spot_id]) bySpot[row.spot_id] = [];
+    bySpot[row.spot_id].push(row);
+  }
+
   const map: Record<string, LiveSession> = {};
 
-  for (const session of sessions) {
-    if (session.ended_at) continue;
-    if (Date.now() - new Date(session.started_at).getTime() > SESSION_MAX_AGE_MS) continue;
+  for (const [spotId, spotRows] of Object.entries(bySpot)) {
+    // Oldest first, so the session "started" time is when the first person arrived
+    spotRows.sort(
+      (a, b) => new Date(a.started_at).getTime() - new Date(b.started_at).getTime()
+    );
 
-    const isSelf = session.user_id === currentUserId;
-    const named = isSelf
-      ? session.member_name !== null
-      : false; // Other users' names only shown if they chose to share
+    const seenUsers = new Set<string>();
+    const members: SessionMember[] = [];
 
-    const members = [{
-      id: isSelf ? SELF_ID : session.user_id,
-      named: isSelf ? (session.member_name !== null) : false,
-      name: isSelf && session.member_name ? session.member_name : undefined,
-      stance: session.member_stance as SessionMember['stance'] | undefined,
-      level: session.member_level as SessionMember['level'] | undefined,
-    }];
+    for (const row of spotRows) {
+      if (seenUsers.has(row.user_id)) continue; // one member per user
+      seenUsers.add(row.user_id);
 
-    // For other users, we don't expose their exact details unless they share
-    if (!isSelf) {
-      members[0].named = false;
-      members[0].name = undefined;
-      members[0].stance = undefined;
-      members[0].level = undefined;
+      const isSelf = row.user_id === currentUserId;
+      const named = !!row.member_name;
+
+      members.push({
+        id: isSelf ? SELF_ID : row.user_id,
+        named,
+        name: named ? (row.member_name as string) : undefined,
+        stance: named ? (row.member_stance as SessionMember['stance']) : undefined,
+        level: named ? (row.member_level as SessionMember['level']) : undefined,
+      });
     }
 
-    map[session.spot_id] = {
-      id: session.id,
-      spotId: session.spot_id,
-      startedAt: session.started_at,
+    map[spotId] = {
+      id: spotRows[0].id,
+      spotId,
+      startedAt: spotRows[0].started_at,
       members,
     };
   }
@@ -204,123 +195,131 @@ async function ensureProfile(
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
-  const [sessions, setSessions] = useState<Record<string, LiveSession>>({});
+  // Sessions that really exist in the database (everyone's, not just this user's)
+  const [remoteSessions, setRemoteSessions] = useState<Record<string, LiveSession>>({});
+  // Dev-tools only: fake members that live in this browser and never touch the database
+  const [mockMembers, setMockMembers] = useState<
+    Record<string, { startedAt: string; members: SessionMember[] }>
+  >({});
   const [ready, setReady] = useState(false);
-  const channelsRef = useRef<Map<string, unknown>>(new Map());
   const { user, ready: authReady } = useAuth();
+  const userId = user?.id ?? null;
 
-  // Initial load + Realtime subscription
+  const lastSnapshotRef = useRef('');
+  const requestCounterRef = useRef(0);
+
+  /**
+   * Loads every active session from the database and rebuilds the per-spot member lists.
+   * The database is the source of truth, so this is what keeps all devices in sync.
+   */
+  const refreshSessions = useCallback(async (): Promise<Record<string, LiveSession> | null> => {
+    const requestId = ++requestCounterRef.current;
+    const supabase = getSupabase();
+
+    const { data, error } = await supabase
+      .from('sessions')
+      .select('*')
+      .is('ended_at', null)
+      .eq('hidden', false)
+      .gte('started_at', new Date(Date.now() - SESSION_MAX_AGE_MS).toISOString());
+
+    if (error) {
+      console.error('Failed to load sessions:', error);
+      return null;
+    }
+
+    const mapped = mapSupabaseSessions((data ?? []) as SessionRow[], userId);
+
+    // Ignore this result if a newer refresh already started (avoids stale data winning)
+    if (requestId !== requestCounterRef.current) return mapped;
+
+    // Only update state when something actually changed (avoids pointless re-renders)
+    const snapshot = JSON.stringify(mapped);
+    if (snapshot !== lastSnapshotRef.current) {
+      lastSnapshotRef.current = snapshot;
+      setRemoteSessions(mapped);
+    }
+    return mapped;
+  }, [userId]);
+
+  // Initial load + realtime + safety-net refreshes
   useEffect(() => {
     if (!authReady) return; // Wait for auth to be ready
 
     let active = true;
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
     const supabase = getSupabase();
 
-    // Load initial sessions
-    async function loadInitial() {
-      const { data, error } = await supabase
-        .from('sessions')
-        .select('*')
-        .is('ended_at', null)
-        .eq('hidden', false)
-        .gte('started_at', new Date(Date.now() - SESSION_MAX_AGE_MS).toISOString());
+    const refresh = () => {
+      if (active) void refreshSessions();
+    };
 
-      if (error) {
-        console.error('Failed to load sessions:', error);
-      } else if (active && data) {
-        const mapped = mapSupabaseSessions(data, user?.id ?? null, user?.name ?? null);
-        setSessions(mapped);
-      }
+    // Several events can arrive together, so wait a moment and refresh once
+    const scheduleRefresh = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(refresh, 250);
+    };
+
+    refreshSessions().finally(() => {
       if (active) setReady(true);
-    }
+    });
 
-    loadInitial();
-
-    // Subscribe to realtime changes (only after auth is ready)
+    // Any change to any session (someone joins, leaves, updates) triggers a refresh.
+    // No row filter here: Supabase Realtime filters can't express "ended_at is null",
+    // and a filter would also hide the "session ended" updates we need to see.
     const channel = supabase
-      .channel('sessions-changes')
+      .channel('sessions-live')
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'sessions',
-          filter: `ended_at=is.null,hidden=eq.false`,
-        },
-        (payload) => {
-          if (!active) return;
-          // Ignore realtime events until auth is ready
-          if (!authReady) return;
-
-          const session = payload.new as {
-            id: string;
-            spot_id: string;
-            started_at: string;
-            ended_at: string | null;
-            user_id: string;
-            hidden: boolean;
-            member_name: string | null;
-            member_stance: string | null;
-            member_level: string | null;
-          } | null;
-
-          const oldSession = payload.old as {
-            spot_id: string;
-          } | null;
-
-          if (payload.eventType === 'INSERT' || payload.eventType === 'UPDATE') {
-            if (session && !session.ended_at && !session.hidden) {
-              const mapped = mapSupabaseSessions([session], user?.id ?? null, user?.name ?? null);
-              setSessions((prev) => ({ ...prev, ...mapped }));
-            } else if (session && (session.ended_at || session.hidden)) {
-              // Session ended or hidden - remove from local state
-              setSessions((prev) => {
-                const next = { ...prev };
-                if (oldSession?.spot_id) delete next[oldSession.spot_id];
-                if (session.spot_id) delete next[session.spot_id];
-                return next;
-              });
-            }
-          } else if (payload.eventType === 'DELETE') {
-            setSessions((prev) => {
-              const next = { ...prev };
-              if (oldSession?.spot_id) delete next[oldSession.spot_id];
-              return next;
-            });
-          }
-        }
+        { event: '*', schema: 'public', table: 'sessions' },
+        scheduleRefresh
       )
-      .subscribe();
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') {
+          refresh(); // catch anything that happened while connecting
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('Realtime sessions channel problem:', status);
+        }
+      });
 
-    channelsRef.current.set('sessions', channel);
+    // Safety net: Realtime does not tell other devices when a session ends, so also
+    // refresh every 15 seconds, when the tab becomes visible, and when it regains focus.
+    const poll = setInterval(() => {
+      if (document.visibilityState === 'visible') refresh();
+    }, SESSION_POLL_INTERVAL_MS);
+
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('focus', onVisible);
 
     return () => {
       active = false;
-      channel.unsubscribe();
-      channelsRef.current.clear();
+      if (debounceTimer) clearTimeout(debounceTimer);
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('focus', onVisible);
+      void supabase.removeChannel(channel);
     };
-  }, [user?.id, user?.name, authReady]);
+  }, [authReady, refreshSessions]);
 
-  // Clean up expired sessions periodically
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setSessions((prev) => {
-        const next: Record<string, LiveSession> = {};
-        let changed = false;
-        for (const [spotId, session] of Object.entries(prev)) {
-          const age = Date.now() - new Date(session.startedAt).getTime();
-          if (age < SESSION_MAX_AGE_MS) {
-            next[spotId] = session;
-          } else {
-            changed = true;
-          }
-        }
-        return changed ? next : prev;
-      });
-    }, 60000); // Check every minute
+  // What the rest of the app sees: real sessions plus any dev-tool mock members
+  const sessions = useMemo<Record<string, LiveSession>>(() => {
+    const spotIds = Object.keys(mockMembers);
+    if (spotIds.length === 0) return remoteSessions;
 
-    return () => clearInterval(interval);
-  }, []);
+    const merged: Record<string, LiveSession> = { ...remoteSessions };
+    for (const spotId of spotIds) {
+      const mock = mockMembers[spotId];
+      if (!mock || mock.members.length === 0) continue;
+      const base = merged[spotId];
+      merged[spotId] = base
+        ? { ...base, members: [...base.members, ...mock.members] }
+        : { id: `mock-${spotId}`, spotId, startedAt: mock.startedAt, members: mock.members };
+    }
+    return merged;
+  }, [remoteSessions, mockMembers]);
 
   const startSession = useCallback(
     async (spotId: string, member: SessionMember): Promise<LiveSession> => {
@@ -331,58 +330,60 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       // Ensure profile exists (handle case where trigger didn't run)
       await ensureProfile(supabase, user);
 
+      const memberFields = {
+        member_name: member.named ? member.name ?? null : null,
+        member_stance: member.named ? member.stance ?? null : null,
+        member_level: member.named ? member.level ?? null : null,
+      };
+
       // Check if user already has an active session at this spot
-      const { data: existing } = await supabase
+      const { data: existingRows } = await supabase
         .from('sessions')
         .select('id')
         .eq('spot_id', spotId)
         .eq('user_id', user.id)
         .is('ended_at', null)
         .eq('hidden', false)
-        .single();
+        .gte('started_at', new Date(Date.now() - SESSION_MAX_AGE_MS).toISOString())
+        .limit(1);
 
+      const existing = existingRows?.[0];
+
+      let row: SessionRow;
       if (existing) {
         // Update existing session with new member info
         const { data: updated, error } = await supabase
           .from('sessions')
-          .update({
-            member_name: member.named ? member.name : null,
-            member_stance: member.named ? member.stance : null,
-            member_level: member.named ? member.level : null,
-          })
+          .update(memberFields)
           .eq('id', existing.id)
           .select()
           .single();
 
         if (error) throw error;
+        row = updated as SessionRow;
+      } else {
+        // Create new session
+        const { data: created, error } = await supabase
+          .from('sessions')
+          .insert({
+            spot_id: spotId,
+            user_id: user.id,
+            started_at: new Date().toISOString(),
+            ...memberFields,
+            hidden: false,
+          })
+          .select()
+          .single();
 
-        const mapped = mapSupabaseSession(updated, member.named, member.name);
-        setSessions((prev) => ({ ...prev, [spotId]: mapped }));
-        return mapped;
+        if (error) throw error;
+        row = created as SessionRow;
       }
 
-      // Create new session
-      const { data: newSession, error } = await supabase
-        .from('sessions')
-        .insert({
-          spot_id: spotId,
-          user_id: user.id,
-          started_at: new Date().toISOString(),
-          member_name: member.named ? member.name : null,
-          member_stance: member.named ? member.stance : null,
-          member_level: member.named ? member.level : null,
-          hidden: false,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      const mapped = mapSupabaseSession(newSession, member.named, member.name);
-      setSessions((prev) => ({ ...prev, [spotId]: mapped }));
-      return mapped;
+      // Reload from the database so this device immediately sees everyone else too
+      const latest = await refreshSessions();
+      return latest?.[spotId] ?? mapSupabaseSessions([row], user.id)[spotId];
     },
-    [user]
+    [user, refreshSessions]
   );
 
   const joinSession = useCallback(
@@ -399,20 +400,32 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
       const supabase = getSupabase();
 
-      await supabase
+      const { error } = await supabase
         .from('sessions')
         .update({ ended_at: new Date().toISOString() })
         .eq('spot_id', spotId)
         .eq('user_id', user.id)
         .is('ended_at', null);
 
-      setSessions((prev) => {
+      if (error) console.error('Failed to leave session:', error);
+
+      // Remove only THIS user from the spot right away; everyone else stays
+      setRemoteSessions((prev) => {
+        const current = prev[spotId];
+        if (!current) return prev;
+        const members = current.members.filter((m) => m.id !== SELF_ID);
         const next = { ...prev };
-        delete next[spotId];
+        if (members.length === 0) {
+          delete next[spotId];
+        } else {
+          next[spotId] = { ...current, members };
+        }
         return next;
       });
+
+      await refreshSessions();
     },
-    [user]
+    [user, refreshSessions]
   );
 
   const getSessionForSpot = useCallback(
@@ -424,87 +437,47 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const getLiveCount = useCallback(
     (spotId: string): number => {
-      // Count only named self + other users (each session = 1 user)
-      const session = sessions[spotId];
-      if (!session) return 0;
-      return session.members.length;
+      // Each member is one person at the spot
+      return sessions[spotId]?.members.length ?? 0;
     },
     [sessions]
   );
 
-  // Dev tools - only available when NEXT_PUBLIC_DEV_TOOLS=true
-  const addMockMember = useCallback(
-    async (spotId: string): Promise<void> => {
-      if (process.env.NEXT_PUBLIC_DEV_TOOLS !== 'true') return;
-      if (!user) return;
+  // Dev tools - only available when NEXT_PUBLIC_DEV_TOOLS=true.
+  // Mock members are kept in this browser only, so they never create fake rows in the database.
+  const addMockMember = useCallback(async (spotId: string): Promise<void> => {
+    if (process.env.NEXT_PUBLIC_DEV_TOOLS !== 'true') return;
 
-      const supabase = getSupabase();
+    setMockMembers((prev) => {
+      const current = prev[spotId];
+      const mock: SessionMember = { id: `mock-${Date.now()}`, named: false };
+      return {
+        ...prev,
+        [spotId]: {
+          startedAt: current?.startedAt ?? new Date().toISOString(),
+          members: [...(current?.members ?? []), mock],
+        },
+      };
+    });
+  }, []);
 
-      // Add a mock anonymous member by creating a temporary session
-      // In reality, this would be a separate mock session
-      const { data, error } = await supabase
-        .from('sessions')
-        .insert({
-          spot_id: spotId,
-          user_id: user.id,
-          started_at: new Date().toISOString(),
-          member_name: null,
-          member_stance: null,
-          member_level: null,
-          hidden: false,
-        })
-        .select()
-        .single();
+  const removeMockMember = useCallback(async (spotId: string): Promise<void> => {
+    if (process.env.NEXT_PUBLIC_DEV_TOOLS !== 'true') return;
 
-      if (!error && data) {
-        const mapped = mapSupabaseSession(data, false, undefined);
-        setSessions((prev) => {
-          const existing = prev[spotId];
-          if (existing) {
-            return {
-              ...prev,
-              [spotId]: {
-                ...existing,
-                members: [...existing.members, { id: `mock-${Date.now()}`, named: false }],
-              },
-            };
-          }
-          return { ...prev, [spotId]: mapped };
-        });
+    setMockMembers((prev) => {
+      const current = prev[spotId];
+      if (!current || current.members.length === 0) return prev;
+
+      const members = current.members.slice(0, -1);
+      const next = { ...prev };
+      if (members.length === 0) {
+        delete next[spotId];
+      } else {
+        next[spotId] = { ...current, members };
       }
-    },
-    [user]
-  );
-
-  const removeMockMember = useCallback(
-    async (spotId: string): Promise<void> => {
-      if (process.env.NEXT_PUBLIC_DEV_TOOLS !== 'true') return;
-
-      // For dev tools, we just remove a mock member from local state
-      // Real sessions would need proper cleanup
-      setSessions((prev) => {
-        const existing = prev[spotId];
-        if (!existing) return prev;
-
-        const mockMembers = existing.members.filter((m) =>
-          m.id.startsWith('mock-')
-        );
-        if (mockMembers.length === 0) return prev;
-
-        const toRemove = mockMembers[mockMembers.length - 1];
-        const members = existing.members.filter((m) => m.id !== toRemove.id);
-
-        if (members.length === 0) {
-          const next = { ...prev };
-          delete next[spotId];
-          return next;
-        }
-
-        return { ...prev, [spotId]: { ...existing, members } };
-      });
-    },
-    []
-  );
+      return next;
+    });
+  }, []);
 
   const value = useMemo<SessionContextValue>(
     () => ({
@@ -526,6 +499,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       leaveSession,
       getSessionForSpot,
       getLiveCount,
+      addMockMember,
+      removeMockMember,
     ]
   );
 
