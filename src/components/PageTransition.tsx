@@ -34,12 +34,15 @@ export default function PageTransition({ children }: { children: React.ReactNode
         aria-hidden="true"
       />
 
-      {/* Content with enter animation */}
+      {/*
+        Content with fade-in animation.
+        Do NOT add a transform here (translate-*, scale-*, etc.). A transform on this wrapper
+        makes every `fixed` element inside it (the sidebar, the mobile tab bar) position
+        itself against the whole page instead of the screen, so they scroll away.
+      */}
       <div
-        className={`transition-all duration-normal ease-out ${
-          showContent
-            ? 'opacity-100 translate-y-0'
-            : 'opacity-0 translate-y-4'
+        className={`transition-opacity duration-normal ease-out ${
+          showContent ? 'opacity-100' : 'opacity-0'
         }`}
       >
         {children}
