@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LogOut, Search, WifiOff, X } from 'lucide-react';
+import { LogOut, Search, WifiOff, X, Menu, LayoutDashboard, Flame, Plus, Settings, User } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
@@ -20,6 +20,52 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
+const NAV_ITEMS = [
+  { href: '/explore', label: 'Explore', icon: LayoutDashboard },
+  { href: '/heatmap', label: 'Heatmap', icon: Flame },
+  { href: '/add-spot', label: 'Add a spot', icon: Plus },
+  { href: '/profile', label: 'Profile', icon: User },
+];
+
+const SETTINGS_ITEM = { href: '/settings', label: 'Settings', icon: Settings };
+
+type NavItem = { href: string; label: string; icon: React.ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' | 'false' }> };
+
+function SidebarLink({ item, active, collapsed }: { item: NavItem; active: boolean; collapsed: boolean }) {
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      prefetch={false}
+      className="group flex items-center gap-3 rounded-full text-sm font-medium"
+      aria-current={active ? 'page' : undefined}
+      aria-label={collapsed ? item.label : undefined}
+      title={collapsed ? item.label : undefined}
+    >
+      {/* Circular icon container: orange when the page is active */}
+      <span
+        className={cn(
+          'flex h-10 w-10 shrink-0 items-center justify-center rounded-full transition-colors duration-200',
+          active
+            ? 'bg-accent text-accent-foreground'
+            : 'text-muted group-hover:bg-background group-hover:text-foreground'
+        )}
+      >
+        <Icon className="h-5 w-5" aria-hidden="true" />
+      </span>
+      <span
+        className={cn(
+          'whitespace-nowrap transition-colors duration-200',
+          active ? 'text-foreground' : 'text-muted group-hover:text-foreground',
+          collapsed && 'hidden'
+        )}
+      >
+        {item.label}
+      </span>
+    </Link>
+  );
+}
+
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -29,11 +75,12 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  // The main tab pages swap the sidebar and edge-to-edge bars for floating pills.
+  const floatingNav = NAV_ITEMS.concat(SETTINGS_ITEM).some((item) => pathname.startsWith(item.href));
   // On Explore and Heatmap the map fills the screen and everything else floats over it.
   const fullMap = pathname === '/explore' || pathname === '/heatmap';
-  // Every app page uses the floating bars.
-  const floatingNav = true;
 
   const displayName = user?.name ?? 'Guest';
   const handle = user?.handle ?? 'guest';
@@ -102,9 +149,79 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh]">
+      {/* Collapsible Sidebar - Desktop only (hidden on mobile, MobileTabBar handles mobile nav) */}
+      {!floatingNav && (
+      <aside
+        className={cn(
+          'fixed inset-y-0 left-0 z-50 hidden flex-col border-r bg-surface px-4 py-4 transition-all duration-300 ease-in-out lg:flex',
+          sidebarCollapsed ? 'w-[72px]' : 'w-[240px]'
+        )}
+      >
+        {/*
+          Header. The toggle button is pinned to the same spot in both states, so
+          the same click opens and closes the sidebar.
+          - Expanded:  [toggle] sesh.
+          - Collapsed: sesh. sits above the toggle
+        */}
+        <div className="relative mb-4 h-[68px] shrink-0">
+          <Link
+            href="/"
+            className={cn(
+              'group absolute flex items-center whitespace-nowrap font-display font-bold leading-none transition-all duration-300',
+              sidebarCollapsed
+                ? 'left-1/2 top-0 -translate-x-1/2 text-base'
+                : 'left-[52px] top-[28px] h-10 text-2xl'
+            )}
+            aria-label="Sesh home"
+          >
+            <span className="text-foreground transition-colors duration-200 group-hover:text-accent">sesh</span>
+            <span className="text-accent">.</span>
+          </Link>
+
+          <button
+            type="button"
+            onClick={() => setSidebarCollapsed(!sidebarCollapsed)}
+            className="absolute left-0 top-[28px] z-10 flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface shadow-lg transition-colors duration-300 hover:bg-surface-elevated"
+            aria-label={sidebarCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-expanded={!sidebarCollapsed}
+          >
+            {sidebarCollapsed ? (
+              <Menu className="h-5 w-5 text-muted" />
+            ) : (
+              <X className="h-5 w-5 text-muted" />
+            )}
+          </button>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex flex-1 flex-col" role="navigation" aria-label="Main navigation">
+          <div className="flex flex-col gap-1">
+            {NAV_ITEMS.map((item) => (
+              <SidebarLink
+                key={item.href}
+                item={item}
+                active={pathname.startsWith(item.href)}
+                collapsed={sidebarCollapsed}
+              />
+            ))}
+          </div>
+
+          {/* Settings pinned to the bottom of the sidebar */}
+          <div className="mt-auto border-t border-border pt-3">
+            <SidebarLink
+              item={SETTINGS_ITEM}
+              active={pathname.startsWith(SETTINGS_ITEM.href)}
+              collapsed={sidebarCollapsed}
+            />
+          </div>
+        </nav>
+      </aside>
+      )}
+
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col transition-all duration-300',
+          !floatingNav && (sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[240px]'),
           fullMap ? 'relative h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
         )}
       >
@@ -250,12 +367,15 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           className={
             fullMap
               ? 'absolute inset-0 flex flex-col overflow-hidden'
-              : 'flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-6 lg:pb-28 lg:pt-8'
+              : cn(
+                  'flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-6 lg:pt-8',
+                  floatingNav ? 'lg:pb-28' : 'lg:pb-8'
+                )
           }
         >
           {children}
         </main>
-        <MobileTabBar />
+        <MobileTabBar floating={floatingNav} />
       </div>
     </div>
   );
