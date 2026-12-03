@@ -32,6 +32,8 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   // On Explore the map fills the screen and everything else floats over it.
   const fullMap = pathname === '/explore';
+  // Every app page uses the floating bars.
+  const floatingNav = true;
 
   const displayName = user?.name ?? 'Guest';
   const handle = user?.handle ?? 'guest';
