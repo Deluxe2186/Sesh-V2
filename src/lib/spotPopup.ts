@@ -6,6 +6,9 @@ import type { Spot } from '@/types';
 export const SPOT_POPUP_CLASS = 'sesh-popup';
 const CLOSE_DELAY_MS = 220;
 
+/** The hover card only works once the map is zoomed in (clicking a spot zooms to 16). */
+export const HOVER_CARD_MIN_ZOOM = 15;
+
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -34,12 +37,15 @@ export function spotPopupHtml(spot: Pick<Spot, 'id' | 'name' | 'area' | 'liveCou
 }
 
 /**
- * Opens the popup while the mouse is over the marker, and keeps it open while
- * the mouse is over the popup itself so the "View spot" button can be pressed.
- * Touch screens have no hover, so a tap opens it instead.
+ * Opens the popup while the mouse is over the marker, but only when the map is
+ * zoomed in. It stays open while the mouse is over the popup itself so the
+ * "View spot" button can be pressed. Touch screens have no hover, so a tap
+ * opens it once the map has zoomed in to the spot.
  */
 export function bindHoverPopup(map: L.Map, marker: L.Marker, popup: L.Popup): void {
   let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const isZoomedIn = () => map.getZoom() >= HOVER_CARD_MIN_ZOOM;
 
   const cancelClose = () => {
     if (timer) {
@@ -49,6 +55,7 @@ export function bindHoverPopup(map: L.Map, marker: L.Marker, popup: L.Popup): vo
   };
   const open = () => {
     cancelClose();
+    if (!isZoomedIn()) return;
     if (!map.hasLayer(popup)) {
       popup.setLatLng(marker.getLatLng());
       popup.openOn(map);
@@ -59,13 +66,28 @@ export function bindHoverPopup(map: L.Map, marker: L.Marker, popup: L.Popup): vo
     timer = setTimeout(() => map.closePopup(popup), CLOSE_DELAY_MS);
   };
 
+  // Zooming back out hides the card
+  const onZoomEnd = () => {
+    if (!isZoomedIn() && map.hasLayer(popup)) map.closePopup(popup);
+  };
+  map.on('zoomend', onZoomEnd);
+
   marker.on('mouseover', open);
   marker.on('mouseout', scheduleClose);
   marker.on('click', () => {
-    if (window.matchMedia('(hover: none)').matches) open();
+    if (!window.matchMedia('(hover: none)').matches) return;
+    if (isZoomedIn()) {
+      open();
+      return;
+    }
+    // Wait for the zoom that the tap starts, then show the card
+    const afterZoom = () => open();
+    map.once('zoomend', afterZoom);
+    setTimeout(() => map.off('zoomend', afterZoom), 3000);
   });
   marker.on('remove', () => {
     cancelClose();
+    map.off('zoomend', onZoomEnd);
     map.closePopup(popup);
   });
 
