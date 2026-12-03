@@ -70,13 +70,34 @@ function FilterPill({ pill, active, onClick }: { pill: typeof FILTER_PILLS[0]; a
   );
 }
 
-function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick }: {
+function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick, onDoubleClick }: {
   spot: Spot;
   liveCount: number;
   isHighlighted: boolean;
   isSelected: boolean;
   onClick: () => void;
+  onDoubleClick?: () => void;
 }) {
+  // State-based tap handling:
+  // - First tap on unselected spot: select + zoom (onClick)
+  // - Tap on already-selected spot: navigate (onDoubleClick)
+  const handleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    if (isSelected) {
+      // Already selected → second tap navigates
+      e.preventDefault();
+      onDoubleClick?.();
+    } else {
+      // Not selected → first tap selects + zooms
+      onClick();
+    }
+  };
+
+  // Handle double-click for desktop (direct navigation)
+  const handleDoubleClick = (e: React.MouseEvent<HTMLButtonElement>) => {
+    e.preventDefault();
+    onDoubleClick?.();
+  };
+
   return (
     <article
       className={`shrink-0 rounded-[20px] border bg-surface p-3 transition-all duration-normal ease-out card-hover hover-lift ${
@@ -85,7 +106,8 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick }: {
     >
       <button
         type="button"
-        onClick={onClick}
+        onClick={handleClick}
+        onDoubleClick={handleDoubleClick}
         aria-pressed={isSelected}
         aria-label={`Show ${spot.name} on map`}
         className="block w-full text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 rounded-[8px]"
@@ -369,6 +391,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
                   isHighlighted={isHighlighted}
                   isSelected={selectedId === spot.id}
                   onClick={() => focusSpot(spot.id)}
+                  onDoubleClick={() => router.push(`/spot/${spot.id}`)}
                 />
               );
             })
