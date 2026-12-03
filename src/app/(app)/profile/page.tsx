@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { Edit, MapPin, Clock, Users, Plus, Check, Star, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import { createClient } from '@/lib/supabase/client';
 import { useSettings } from '@/lib/settings';
 import { getSpots, getCurrentUser, updateProfile, getRecentSessions } from '@/lib/api.client';
 import type { Spot, Obstacle } from '@/types';
@@ -100,6 +101,24 @@ export default function ProfilePage() {
     level: 'Beginner' | 'Intermediate' | 'Advanced';
     preferredObstacles: Obstacle[];
   } | null>(null);
+
+  // Early members: the first 50 signups get a badge (profiles.member_number)
+  const [memberNumber, setMemberNumber] = useState<number | null>(null);
+  useEffect(() => {
+    if (!user?.id) return;
+    let cancelled = false;
+    createClient()
+      .from('profiles')
+      .select('member_number')
+      .eq('id', user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) setMemberNumber(data?.member_number ?? null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   // Load spots and user data
   useEffect(() => {
@@ -258,6 +277,12 @@ export default function ProfilePage() {
                   <>
                     <h2 className="text-2xl font-bold font-display stagger-2 animate-fade-in-up">{user?.name}</h2>
                     <p className="text-sm text-muted stagger-3 animate-fade-in-up">@{user?.handle}</p>
+                    {memberNumber !== null && memberNumber <= 50 && (
+                      <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent animate-scale-in">
+                        <Star className="h-3 w-3" />
+                        Early member #{memberNumber}
+                      </span>
+                    )}
                   </>
                 )}
               </div>
