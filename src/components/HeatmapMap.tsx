@@ -1,9 +1,10 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-import type { CSSProperties } from 'react';
+
 import L from 'leaflet';
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
 import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
@@ -143,7 +144,21 @@ export default function HeatmapMap({
     mapRef.current = map;
     setMapReady(true);
 
+    // Keep Leaflet in sync when the full-screen container changes size.
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (mapRef.current === map) map.invalidateSize();
+          })
+        : null;
+    resizeObserver?.observe(containerRef.current);
+
     return () => {
+      resizeObserver?.disconnect();
+      // Stop running animations first. A zoom animation that finishes after
+      // remove() would otherwise crash with "_leaflet_pos of undefined".
+      map.stop();
+      (map as L.Map & { _animatingZoom?: boolean })._animatingZoom = false;
       map.remove();
       mapRef.current = null;
       markersRef.current = {};
