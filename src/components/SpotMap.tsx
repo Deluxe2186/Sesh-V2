@@ -73,7 +73,6 @@ export default function SpotMap({
       scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
       touchZoom: true, // Enable pinch-to-zoom on mobile
       zoomControl: true, // Keep default zoom buttons
-      tap: true, // Enable tap handling
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

@@ -56,7 +56,6 @@ export default function SpotMapPickerInner({
       scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
       touchZoom: true, // Enable pinch-to-zoom on mobile
       zoomControl: true, // Keep default zoom buttons
-      tap: true, // Enable tap handling
       attributionControl: false,
     });
 

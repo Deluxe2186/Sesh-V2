@@ -16,7 +16,7 @@ const TABS = [
 ];
 
 // A centred floating pill, shown on every screen size.
-export default function MobileTabBar() {
+export default function MobileTabBar({ floating = false }: { floating?: boolean }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 

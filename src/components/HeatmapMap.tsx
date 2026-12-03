@@ -1,7 +1,7 @@
 'use client';
 
 import 'leaflet/dist/leaflet.css';
-
+import type { CSSProperties } from 'react';
 import L from 'leaflet';
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import MapLocationControl from '@/components/MapLocationControl';
@@ -131,7 +131,6 @@ export default function HeatmapMap({
       scrollWheelZoom: true,
       touchZoom: true,
       zoomControl: true,
-      tap: true,
       preferCanvas: true,
     });
 
@@ -671,7 +670,7 @@ export default function HeatmapMap({
                         opacity: 0.72,
                         '--opacity': '0.72',
                         '--color': color,
-                      }}></div>
+                      } as CSSProperties}></div>
                     </div>
                     <span className="text-xs text-muted whitespace-nowrap">{label}</span>
                   </div>
