@@ -20,6 +20,9 @@ interface HeatmapMapProps {
   onSpotClick: (id: string) => void;
   height?: string;
   showCompass?: boolean;
+  fullBleed?: boolean;
+  /** Pixels to move a focused spot away from the centre: [right, down]. */
+  getFocusOffset?: () => [number, number];
 }
 
 const DEFAULT_ZOOM = 11;
@@ -83,6 +86,8 @@ export default function HeatmapMap({
   onSpotClick,
   height = '100%',
   showCompass = true,
+  fullBleed = false,
+  getFocusOffset,
 }: HeatmapMapProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -311,7 +316,9 @@ export default function HeatmapMap({
 
     const spot = spots.find((candidate) => candidate.id === selectedId);
     if (spot) {
-      map.flyTo([spot.lat, spot.lng], 16, { animate: true, duration: 0.8 });
+      const [dx, dy] = getFocusOffset?.() ?? [0, 0];
+      const center = map.unproject(map.project([spot.lat, spot.lng], 16).subtract([dx, dy]), 16);
+      map.flyTo(center, 16, { animate: true, duration: 0.8 });
     }
   }, [focusRequest, selectedSpotId, spots, mapReady]);
 
@@ -566,7 +573,8 @@ export default function HeatmapMap({
     <div
       style={{ height, width: '100%' }}
       className={cn(
-        'relative z-0 isolate overflow-hidden rounded-[12px] border',
+        'relative z-0 isolate overflow-hidden',
+        !fullBleed && 'rounded-[12px] border',
         lowDataMode && 'heatmap-low-data'
       )}
     >
@@ -576,7 +584,7 @@ export default function HeatmapMap({
         <button
           type="button"
           onClick={resetToAllSpots}
-          className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+          className="map-compass absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
           aria-label="Reset view to show all spots"
           title="Show all spots"
         >
@@ -589,7 +597,7 @@ export default function HeatmapMap({
 
       {/* Legend - vertical, collapsible, with same pulse animation as map */}
       {mapReady && spots.length > 0 && (
-        <div className="absolute bottom-3 left-3 lg:bottom-4 lg:left-4 z-[1000] bg-surface/95 backdrop-blur-sm rounded-lg border border-border shadow-lg overflow-hidden transition-all duration-300"
+        <div className="heatmap-legend absolute bottom-3 left-3 lg:bottom-4 lg:left-4 z-[1000] bg-surface/95 backdrop-blur-sm rounded-lg border border-border shadow-lg overflow-hidden transition-all duration-300"
              style={{ width: legendCollapsed ? 'auto' : '160px' }}>
           {/* Toggle header */}
           <button

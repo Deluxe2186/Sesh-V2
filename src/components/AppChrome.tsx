@@ -22,8 +22,6 @@ import { cn } from '@/lib/utils';
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const floatingNav = ['/explore', '/heatmap', '/add-spot', '/profile', '/settings']
-  .some((path) => pathname.startsWith(path));
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, logOut } = useAuth();
@@ -32,8 +30,8 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const [searchQuery, setSearchQuery] = useState('');
   const searchRef = useRef<HTMLInputElement | null>(null);
 
-  // On Explore the map fills the screen and everything else floats over it.
-  const fullMap = pathname === '/explore';
+  // On Explore and Heatmap the map fills the screen and everything else floats over it.
+  const fullMap = pathname === '/explore' || pathname === '/heatmap';
   // Every app page uses the floating bars.
   const floatingNav = true;
 
