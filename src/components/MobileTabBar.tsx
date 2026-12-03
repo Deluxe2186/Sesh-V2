@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
+import { cn } from '@/lib/utils';
 
 const TABS = [
   { href: '/explore', label: 'Explore', icon: Compass },
@@ -14,7 +15,9 @@ const TABS = [
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function MobileTabBar() {
+// With `floating`, the bar becomes a centred pill shown on every screen size.
+// Otherwise it is the edge-to-edge bottom bar used on small screens only.
+export default function MobileTabBar({ floating = false }: { floating?: boolean }) {
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false);
 
@@ -25,7 +28,12 @@ export default function MobileTabBar() {
   return createPortal(
     <nav
       aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-[70] border-t bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden"
+      className={cn(
+        'fixed z-[70]',
+        floating
+          ? 'inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto max-w-md rounded-full border bg-surface/90 p-1.5 shadow-xl backdrop-blur-md lg:bottom-4'
+          : 'inset-x-0 bottom-0 border-t bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden'
+      )}
     >
       <ul className="mx-auto flex max-w-xl items-stretch justify-around">
         {TABS.map((tab) => {
@@ -40,11 +48,14 @@ export default function MobileTabBar() {
                 href={tab.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
-                className={`group relative flex min-h-[56px] flex-col items-center justify-center gap-0.5 text-[11px] font-medium ${
-                  active ? 'text-accent' : 'text-muted'
-                }`}
+                className={cn(
+                  'group relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
+                  floating ? 'min-h-[52px] rounded-full transition-colors' : 'min-h-[56px]',
+                  active ? 'text-accent' : 'text-muted',
+                  floating && (active ? 'bg-accent text-accent-foreground' : 'hover:text-foreground')
+                )}
               >
-                {active && (
+                {active && !floating && (
                   <span
                     aria-hidden="true"
                     className="tab-marker absolute top-0 h-0.5 w-8 rounded-full bg-accent"
