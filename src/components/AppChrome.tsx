@@ -22,6 +22,8 @@ import { cn } from '@/lib/utils';
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const floatingNav = ['/explore', '/heatmap', '/add-spot', '/profile', '/settings']
+  .some((path) => pathname.startsWith(path));
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user, logOut } = useAuth();

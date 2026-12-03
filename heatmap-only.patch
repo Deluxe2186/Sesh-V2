@@ -1,0 +1,399 @@
+diff --git a/src/app/(app)/heatmap/page.tsx b/src/app/(app)/heatmap/page.tsx
+index 5fd8765..e14b5b2 100644
+--- a/src/app/(app)/heatmap/page.tsx
++++ b/src/app/(app)/heatmap/page.tsx
+@@ -1,15 +1,9 @@
+ 'use client';
+ 
+-import { useCallback, useEffect, useMemo, useState } from 'react';
++import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+ import { MapPin, Sunrise, Sun, Sunset, Moon, Calendar } from 'lucide-react';
+ import { getSpots } from '@/lib/api.client';
+ import type { Spot, BusyByTime } from '@/types';
+-import {
+-  Card,
+-  CardContent,
+-  CardHeader,
+-  CardTitle,
+-} from '@/components/ui/card';
+ import { Badge } from '@/components/ui/badge';
+ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+ import HeatmapMapClient from '@/components/HeatmapMapClient';
+@@ -30,6 +24,16 @@ export default function HeatmapPage() {
+   const [isWeekend, setIsWeekend] = useState(false);
+   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
+   const [focusRequest, setFocusRequest] = useState<{ id: string; request: number } | null>(null);
++  const panelRef = useRef<HTMLElement | null>(null);
++
++  // Push a focused spot out from under the floating panel.
++  function getFocusOffset(): [number, number] {
++    const panel = panelRef.current;
++    if (!panel) return [0, 0];
++    return window.matchMedia('(min-width: 1024px)').matches
++      ? [(panel.offsetWidth + 24) / 2, 0]
++      : [0, -(panel.offsetHeight / 2)];
++  }
+ 
+   function focusSpot(id: string) {
+     setSelectedSpotId(id);
+@@ -110,141 +114,134 @@ export default function HeatmapPage() {
+   // If spots aren't loaded yet, show loading state
+   if (spots.length === 0) {
+     return (
+-      <div className="space-y-6">
+-        <div className="mb-1">
+-          <h1 className="text-2xl font-bold font-display">Heatmap</h1>
+-          <p className="mt-1 text-sm text-muted">Loading Lagos skate spots…</p>
+-        </div>
+-        <div className="rounded-[12px] border bg-surface p-8 text-center">
+-          <div className="flex h-12 w-12 items-center justify-center rounded-full border border-accent mx-auto mb-4">
+-            <div className="h-6 w-6 border-4 border-accent border-t-transparent rounded-full animate-spin" />
++      <div className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden px-4">
++        <div className="rounded-[28px] border bg-surface/90 p-8 text-center shadow-xl backdrop-blur-md">
++          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-accent">
++            <div className="h-6 w-6 animate-spin rounded-full border-4 border-accent border-t-transparent" />
+           </div>
+-          <p className="text-sm text-muted">Loading heatmap data…</p>
++          <h1 className="text-lg font-bold font-display">Heatmap</h1>
++          <p className="mt-1 text-sm text-muted">Loading Lagos skate spots…</p>
+         </div>
+       </div>
+     );
+   }
+ 
+   return (
+-    <div className="space-y-6">
+-      {/* Header */}
+-      <div className="mb-1">
+-        <h1 className="text-2xl font-bold font-display">Heatmap</h1>
+-        <p className="mt-1 text-sm text-muted">
+-          Skate activity across {spots.length} Lagos spots
+-        </p>
+-      </div>
++    <div className="relative min-h-0 flex-1 overflow-hidden">
++      {/* The map is the page background; the header, panels and nav float over it. */}
++      <section className="map-full absolute inset-0" aria-label="Heatmap of skate activity">
++        <HeatmapMapClient
++          spots={spots}
++          timeOfDay={timeOfDay}
++          isWeekend={isWeekend}
++          selectedSpotId={selectedSpotId}
++          focusRequest={focusRequest}
++          onSpotClick={focusSpot}
++          height="100%"
++          fullBleed
++          getFocusOffset={getFocusOffset}
++        />
++      </section>
++
++      {/* Floating panels: one bottom sheet on phones, two pills in a left column on desktop. */}
++      <aside
++        ref={panelRef}
++        aria-label="Heatmap filters and top spots"
++        className="absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex h-[40dvh] flex-col overflow-y-auto overscroll-contain rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:pointer-events-none lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px] lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none"
++      >
++        {/* Controls */}
++        <div className="shrink-0 space-y-4 border-b p-4 lg:pointer-events-auto lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md">
++          <div className="min-w-0">
++            <h1 className="truncate text-lg font-bold font-display lg:text-xl">Heatmap</h1>
++            <p className="truncate text-xs text-muted">
++              Skate activity across {spots.length} Lagos spots
++            </p>
++          </div>
+ 
+-      {/* Controls */}
+-      <div className="rounded-[12px] border bg-surface p-5 space-y-4">
+-        {/* Time of Day Selector */}
+-        <div>
+-          <p className="text-sm font-medium mb-3">Time of day</p>
+-          <ToggleGroup
+-            type="single"
+-            value={timeOfDay}
+-            onValueChange={(value) => setTimeOfDay(value as keyof BusyByTime)}
+-            className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
+-          >
+-            {TIME_OF_DAY_OPTIONS.map((option) => (
++          {/* Time of Day Selector */}
++          <div>
++            <p className="mb-3 text-sm font-medium">Time of day</p>
++            <ToggleGroup
++              type="single"
++              value={timeOfDay}
++              onValueChange={(value) => value && setTimeOfDay(value as keyof BusyByTime)}
++              className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap"
++            >
++              {TIME_OF_DAY_OPTIONS.map((option) => (
++                <ToggleGroupItem
++                  key={option.value}
++                  value={option.value}
++                  className="flex items-center gap-1.5 rounded-full data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
++                >
++                  <option.icon className="h-4 w-4" />
++                  {option.label}
++                </ToggleGroupItem>
++              ))}
++            </ToggleGroup>
++          </div>
++
++          {/* Weekdays/Weekends Selector */}
++          <div>
++            <p className="mb-3 text-sm font-medium">Day type</p>
++            <ToggleGroup
++              type="single"
++              value={isWeekend ? 'weekend' : 'weekday'}
++              onValueChange={(value) => value && setIsWeekend(value === 'weekend')}
++              className="flex gap-2"
++            >
+               <ToggleGroupItem
+-                key={option.value}
+-                value={option.value}
+-                className="flex items-center gap-1.5 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
++                value="weekday"
++                className="rounded-full data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+               >
+-                <option.icon className="h-4 w-4" />
+-                {option.label}
++                <Calendar className="mr-2 h-4 w-4" />
++                Weekdays
+               </ToggleGroupItem>
+-            ))}
+-          </ToggleGroup>
+-        </div>
++              <ToggleGroupItem
++                value="weekend"
++                className="rounded-full data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
++              >
++                <Calendar className="mr-2 h-4 w-4" />
++                Weekends
++              </ToggleGroupItem>
++            </ToggleGroup>
++          </div>
+ 
+-        {/* Weekdays/Weekends Selector */}
+-        <div>
+-          <p className="text-sm font-medium mb-3">Day type</p>
+-          <ToggleGroup
+-            type="single"
+-            value={isWeekend ? 'weekend' : 'weekday'}
+-            onValueChange={(value) => setIsWeekend(value === 'weekend')}
+-            className="flex gap-2"
+-          >
+-            <ToggleGroupItem
+-              value="weekday"
+-              className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+-            >
+-              <Calendar className="mr-2 h-4 w-4" />
+-              Weekdays
+-            </ToggleGroupItem>
+-            <ToggleGroupItem
+-              value="weekend"
+-              className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+-            >
+-              <Calendar className="mr-2 h-4 w-4" />
+-              Weekends
+-            </ToggleGroupItem>
+-          </ToggleGroup>
++          {/* Description Sentence */}
++          <p className="border-t pt-3 text-sm text-muted">{description}</p>
+         </div>
+ 
+-        {/* Description Sentence */}
+-        <p className="text-sm text-muted pt-2 border-t">
+-          {description}
+-        </p>
+-      </div>
+-
+-      {/* Map and Top Spots */}
+-      <div className="min-w-0 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,280px)] lg:gap-6">
+-        {/* Map */}
+-        <div className="relative h-[500px] overflow-hidden rounded-[12px] border lg:h-[600px]">
+-          <HeatmapMapClient
+-            spots={spots}
+-            timeOfDay={timeOfDay}
+-            isWeekend={isWeekend}
+-            selectedSpotId={selectedSpotId}
+-            focusRequest={focusRequest}
+-            onSpotClick={focusSpot}
+-            height="100%"
+-          />
+-
+-                  </div>
+-
+         {/* Top Spots This Week */}
+-        <div className="space-y-4">
+-          <Card className="min-w-0 rounded-[12px] p-3">
+-            <CardHeader className="min-w-0 p-2">
+-              <CardTitle className="flex min-w-0 items-start gap-2 text-base leading-snug">
+-                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
+-                <span className="min-w-0">Top spots this week</span>
+-              </CardTitle>
+-            </CardHeader>
+-            <CardContent className="min-w-0 p-2 pt-0">
+-              <ol className="flex min-w-0 flex-col gap-2">
+-                {topSpots.map((spot) => (
+-                  <li key={spot.id} className="min-w-0">
+-                    <button
+-                      onClick={() => focusSpot(spot.id)}
+-                      className={cn(
+-                        'flex min-w-0 w-full items-start gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors hover:border-accent',
+-                        selectedSpotId === spot.id && 'border-accent bg-accent/5'
+-                      )}
+-                    >
+-                      <span className="w-5 shrink-0 font-bold text-accent">{spot.rank}</span>
+-                      <span className="min-w-0 flex-1 whitespace-normal break-words font-medium leading-snug">{spot.name}</span>
+-                      <Badge variant="secondary" className="ml-auto shrink-0 whitespace-nowrap text-[11px]">
+-                        {Math.round(spot.effectiveVisits)} visits
+-                      </Badge>
+-                    </button>
+-                  </li>
+-                ))}
+-              </ol>
+-            </CardContent>
+-          </Card>
+-
+-          {/* Note under the map */}
+-          <p className="text-center text-xs text-muted">
++        <div className="min-w-0 p-4 lg:pointer-events-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md">
++          <h2 className="flex min-w-0 items-start gap-2 text-base font-semibold leading-snug">
++            <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
++            <span className="min-w-0">Top spots this week</span>
++          </h2>
++          <ol className="mt-3 flex min-w-0 flex-col gap-2">
++            {topSpots.map((spot) => (
++              <li key={spot.id} className="min-w-0">
++                <button
++                  onClick={() => focusSpot(spot.id)}
++                  className={cn(
++                    'flex w-full min-w-0 items-start gap-2 rounded-2xl border px-3 py-2.5 text-left text-sm transition-colors hover:border-accent',
++                    selectedSpotId === spot.id && 'border-accent bg-accent/5'
++                  )}
++                >
++                  <span className="w-5 shrink-0 font-bold text-accent">{spot.rank}</span>
++                  <span className="min-w-0 flex-1 whitespace-normal break-words font-medium leading-snug">{spot.name}</span>
++                  <Badge variant="secondary" className="ml-auto shrink-0 whitespace-nowrap text-[11px]">
++                    {Math.round(spot.effectiveVisits)} visits
++                  </Badge>
++                </button>
++              </li>
++            ))}
++          </ol>
++
++          {/* Note under the list */}
++          <p className="mt-3 text-center text-xs text-muted">
+             Activity is based on early data and grows as more skaters join.
+           </p>
+         </div>
+-      </div>
++      </aside>
+     </div>
+   );
+-}
+\ No newline at end of file
++}
+diff --git a/src/app/globals.css b/src/app/globals.css
+index dc4a7ac..2e7d3b8 100644
+--- a/src/app/globals.css
++++ b/src/app/globals.css
+@@ -602,9 +602,11 @@ input,
+ .map-full .map-compass { top: calc(5.75rem + env(safe-area-inset-top)); right: 1rem; }
+ .map-full .leaflet-bottom { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
+ .map-full .map-locate { bottom: calc(40dvh + 7.5rem + env(safe-area-inset-bottom)); }
++.map-full .heatmap-legend { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
+ 
+ @media (min-width: 1024px) {
+   .map-full .leaflet-bottom { bottom: 0; }
+   .map-full .map-locate { bottom: 6rem; }
+   .map-full .map-locate.left-4 { left: 430px; }
++  .map-full .heatmap-legend { bottom: 6rem; left: 430px; }
+ }
+diff --git a/src/components/AppChrome.tsx b/src/components/AppChrome.tsx
+index d3e93f8..aaea95b 100644
+--- a/src/components/AppChrome.tsx
++++ b/src/components/AppChrome.tsx
+@@ -79,8 +79,8 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
+ 
+   // The main tab pages swap the sidebar and edge-to-edge bars for floating pills.
+   const floatingNav = NAV_ITEMS.concat(SETTINGS_ITEM).some((item) => pathname.startsWith(item.href));
+-  // On Explore the map fills the screen and everything else floats over it.
+-  const fullMap = pathname === '/explore';
++  // On Explore and Heatmap the map fills the screen and everything else floats over it.
++  const fullMap = pathname === '/explore' || pathname === '/heatmap';
+ 
+   const displayName = user?.name ?? 'Guest';
+   const handle = user?.handle ?? 'guest';
+diff --git a/src/components/HeatmapMap.tsx b/src/components/HeatmapMap.tsx
+index 88269b2..f19b7ec 100644
+--- a/src/components/HeatmapMap.tsx
++++ b/src/components/HeatmapMap.tsx
+@@ -20,6 +20,9 @@ interface HeatmapMapProps {
+   onSpotClick: (id: string) => void;
+   height?: string;
+   showCompass?: boolean;
++  fullBleed?: boolean;
++  /** Pixels to move a focused spot away from the centre: [right, down]. */
++  getFocusOffset?: () => [number, number];
+ }
+ 
+ const DEFAULT_ZOOM = 11;
+@@ -83,6 +86,8 @@ export default function HeatmapMap({
+   onSpotClick,
+   height = '100%',
+   showCompass = true,
++  fullBleed = false,
++  getFocusOffset,
+ }: HeatmapMapProps) {
+   const containerRef = useRef<HTMLDivElement | null>(null);
+   const mapRef = useRef<L.Map | null>(null);
+@@ -311,7 +316,9 @@ export default function HeatmapMap({
+ 
+     const spot = spots.find((candidate) => candidate.id === selectedId);
+     if (spot) {
+-      map.flyTo([spot.lat, spot.lng], 16, { animate: true, duration: 0.8 });
++      const [dx, dy] = getFocusOffset?.() ?? [0, 0];
++      const center = map.unproject(map.project([spot.lat, spot.lng], 16).subtract([dx, dy]), 16);
++      map.flyTo(center, 16, { animate: true, duration: 0.8 });
+     }
+   }, [focusRequest, selectedSpotId, spots, mapReady]);
+ 
+@@ -566,7 +573,8 @@ export default function HeatmapMap({
+     <div
+       style={{ height, width: '100%' }}
+       className={cn(
+-        'relative z-0 isolate overflow-hidden rounded-[12px] border',
++        'relative z-0 isolate overflow-hidden',
++        !fullBleed && 'rounded-[12px] border',
+         lowDataMode && 'heatmap-low-data'
+       )}
+     >
+@@ -576,7 +584,7 @@ export default function HeatmapMap({
+         <button
+           type="button"
+           onClick={resetToAllSpots}
+-          className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
++          className="map-compass absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+           aria-label="Reset view to show all spots"
+           title="Show all spots"
+         >
+@@ -589,7 +597,7 @@ export default function HeatmapMap({
+ 
+       {/* Legend - vertical, collapsible, with same pulse animation as map */}
+       {mapReady && spots.length > 0 && (
+-        <div className="absolute bottom-3 left-3 lg:bottom-4 lg:left-4 z-[1000] bg-surface/95 backdrop-blur-sm rounded-lg border border-border shadow-lg overflow-hidden transition-all duration-300"
++        <div className="heatmap-legend absolute bottom-3 left-3 lg:bottom-4 lg:left-4 z-[1000] bg-surface/95 backdrop-blur-sm rounded-lg border border-border shadow-lg overflow-hidden transition-all duration-300"
+              style={{ width: legendCollapsed ? 'auto' : '160px' }}>
+           {/* Toggle header */}
+           <button
+diff --git a/src/components/HeatmapMapClient.tsx b/src/components/HeatmapMapClient.tsx
+index 833bac9..4c960e4 100644
+--- a/src/components/HeatmapMapClient.tsx
++++ b/src/components/HeatmapMapClient.tsx
+@@ -20,6 +20,8 @@ export default function HeatmapMapClient(props: {
+   focusRequest?: { id: string; request: number } | null;
+   onSpotClick: (id: string) => void;
+   height?: string;
++  fullBleed?: boolean;
++  getFocusOffset?: () => [number, number];
+ }) {
+   return <HeatmapMap {...props} />;
+ }
+\ No newline at end of file
