@@ -3,7 +3,7 @@
 import { Check, MapPin, X, Zap, Search } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import SpotMapClient from '@/components/SpotMapClient';
 import { Button } from '@/components/ui/button';
@@ -79,7 +79,7 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick }: {
 }) {
   return (
     <article
-      className={`rounded-[12px] border bg-surface p-3 transition-all duration-normal ease-out card-hover hover-lift ${
+      className={`shrink-0 rounded-[20px] border bg-surface p-3 transition-all duration-normal ease-out card-hover hover-lift ${
         isHighlighted ? 'border-accent ring-1 ring-accent shadow-md' : ''
       }`}
     >
@@ -165,6 +165,17 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
   const [sessionOpen, setSessionOpen] = useState(false);
   const [sessionSpot, setSessionSpot] = useState<string>(spots[0]?.id ?? '');
   const [starting, setStarting] = useState(false);
+
+  const panelRef = useRef<HTMLElement | null>(null);
+
+  // How far to shift a focused spot so the floating panel does not cover it.
+  function getFocusOffset(): [number, number] {
+    const panel = panelRef.current;
+    if (!panel) return [0, 0];
+    return window.matchMedia('(min-width: 1024px)').matches
+      ? [(panel.offsetWidth + 24) / 2, 0]
+      : [0, -(panel.offsetHeight / 2)];
+  }
 
   // Get search query from URL
   const searchQuery = searchParams.get('q')?.toLowerCase().trim() ?? '';
@@ -260,29 +271,46 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
   }
 
   return (
-    <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-hidden animate-fade-in-up">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 lg:flex-row lg:gap-6">
-      {/* Spot list: stacked below the map on phones, beside it on desktop. */}
+    <div className="relative min-h-0 flex-1 overflow-hidden">
+      {/* The map is the page background; the header, spot panel and nav float over it. */}
+      <section className="map-full absolute inset-0" aria-label="Map of spots">
+        <SpotMapClient
+          spots={mapSpots}
+          selectedId={selectedId}
+          focusRequest={focusRequest}
+          hoveredId={hoveredId}
+          onSelect={focusSpot}
+          onHover={setHoveredId}
+          onView={(id) => router.push(`/spot/${id}`)}
+          height="100%"
+          fullBleed
+          getFocusOffset={getFocusOffset}
+        />
+      </section>
+
+      {/* Floating spot panel: bottom sheet on phones, left column on desktop. */}
       <aside
-        className="order-2 min-h-0 w-full flex flex-[3_1_0%] flex-col gap-3 overflow-y-auto pr-1 pb-2 lg:order-none lg:w-[380px] lg:flex-none lg:shrink-0 animate-fade-in-right"
-        style={{ animationDelay: '150ms' }}
+        ref={panelRef}
+        aria-label="Find spots"
+        className="absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex h-[40dvh] flex-col overflow-hidden rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px]"
       >
-        <div className="flex shrink-0 justify-end lg:hidden">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
+          <div className="min-w-0">
+            <h1 className="truncate text-lg font-bold font-display lg:text-xl">Spots near you</h1>
+            <p className="truncate text-xs text-muted">Sorted by live activity</p>
+          </div>
           <button
             type="button"
             onClick={() => setSessionOpen(true)}
-            className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-lg hover-lift press-scale transition-all duration-fast"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-lg press-scale"
             aria-label="Start a skate session"
           >
             <Zap className="h-4 w-4" />
             Start a session
           </button>
         </div>
-        <div className="flex-shrink-0 animate-fade-in-up">
-          <h1 className="text-2xl font-bold font-display">Spots near you</h1>
-          <p className="mt-1 text-sm text-muted">Sorted by live activity</p>
-        </div>
 
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3">
         <div className="flex-shrink-0 flex flex-wrap gap-2 animate-stagger-fade-in" role="group" aria-label="Filter spots">
           {FILTER_PILLS.map((pill, index) => (
             <FilterPill
@@ -312,7 +340,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
           </div>
         )}
 
-        <div className="flex flex-col gap-3 pb-4 animate-stagger-fade-in">
+        <div className="flex shrink-0 flex-col gap-3 animate-stagger-fade-in">
           {loading ? (
             Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} index={i} />)
           ) : filtered.length === 0 ? (
@@ -348,7 +376,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
         </div>
 
         {bannerOpen && !loading && (
-          <div className="mt-2 flex items-center gap-3 rounded-[12px] border bg-surface p-4 animate-fade-in-up hover-lift-sm" style={{ animationDelay: '200ms' }}>
+          <div className="flex shrink-0 items-center gap-3 rounded-[20px] border bg-surface p-4 animate-fade-in-up hover-lift-sm" style={{ animationDelay: '200ms' }}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
               <MapPin className="h-4 w-4" />
             </span>
@@ -365,37 +393,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             </button>
           </div>
         )}
+        </div>
       </aside>
-
-      {/* Map column: desktop session action sits directly above the map. */}
-      <section
-        className="relative order-1 min-h-0 min-w-0 flex flex-[5_1_0%] flex-col gap-2 lg:order-none lg:flex-1 lg:gap-3"
-      >
-        <div className="hidden shrink-0 justify-end lg:flex animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-          <button
-            type="button"
-            onClick={() => setSessionOpen(true)}
-            className="inline-flex min-h-[48px] items-center gap-2 rounded-full bg-accent px-5 py-3 text-sm font-semibold text-accent-foreground shadow-lg hover-lift press-scale transition-all duration-fast"
-            aria-label="Start a skate session"
-          >
-            <Zap className="h-4 w-4 transition-transform group-hover:rotate-12" />
-            Start a session
-          </button>
-        </div>
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden animate-fade-in-up" style={{ animationDelay: '100ms' }}>
-          <SpotMapClient
-            spots={mapSpots}
-            selectedId={selectedId}
-            focusRequest={focusRequest}
-            hoveredId={hoveredId}
-            onSelect={focusSpot}
-            onHover={setHoveredId}
-            onView={(id) => router.push(`/spot/${id}`)}
-            height="100%"
-          />
-        </div>
-      </section>
-      </div>
 
       <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
         <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">

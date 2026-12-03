@@ -97,7 +97,7 @@ export default function MapLocationControl({ map, onLocateMe }: MapLocationContr
 				type="button"
 				onClick={handleLocateMe}
 				disabled={locating || !map}
-				className="absolute bottom-4 right-4 z-[1000] inline-flex items-center gap-2 rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+				className="map-locate absolute bottom-4 right-4 z-[1000] inline-flex items-center gap-2 rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
 				aria-label={hasLocation ? 'Recenter to my location' : 'Show my location'}
 			>
 				{locating ? (
@@ -116,7 +116,7 @@ export default function MapLocationControl({ map, onLocateMe }: MapLocationContr
 				)}
 			</button>
 			{locateError && (
-				<div className="absolute bottom-4 left-4 right-16 z-[1000]">
+				<div className="map-locate absolute bottom-4 left-4 right-16 z-[1000]">
 					<div role="status" className="mx-auto max-w-xs rounded-md bg-destructive/90 p-3 text-center text-sm text-destructive-foreground shadow-lg">
 						{locateError}
 					</div>

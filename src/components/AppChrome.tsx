@@ -77,8 +77,10 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
-  // Explore and Heatmap swap the sidebar and edge-to-edge bars for floating pills.
-  const floatingNav = pathname === '/explore' || pathname === '/heatmap';
+  // The main tab pages swap the sidebar and edge-to-edge bars for floating pills.
+  const floatingNav = NAV_ITEMS.concat(SETTINGS_ITEM).some((item) => pathname.startsWith(item.href));
+  // On Explore the map fills the screen and everything else floats over it.
+  const fullMap = pathname === '/explore';
 
   const displayName = user?.name ?? 'Guest';
   const handle = user?.handle ?? 'guest';
@@ -220,14 +222,20 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         className={cn(
           'flex min-w-0 flex-1 flex-col transition-all duration-300',
           !floatingNav && (sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[240px]'),
-          pathname === '/explore' ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
+          fullMap ? 'relative h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
         )}
       >
         <header
           className={cn(
-            'sticky z-[60] flex shrink-0 items-center gap-2 lg:gap-4',
+            'z-[60] flex shrink-0 items-center gap-2 lg:gap-4',
+            fullMap ? 'absolute inset-x-0' : 'sticky',
             floatingNav
-              ? 'top-[calc(0.75rem+env(safe-area-inset-top))] mx-3 mt-[calc(0.75rem+env(safe-area-inset-top))] rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:top-4 lg:mx-6 lg:mt-4'
+              ? cn(
+                  'nav-drop-in mx-3 rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:mx-6',
+                  fullMap
+                    ? 'top-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4'
+                    : 'top-[calc(0.75rem+env(safe-area-inset-top))] mt-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4 lg:mt-4'
+                )
               : 'top-0 border-b bg-background px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] lg:px-6 lg:pt-3'
           )}
         >
@@ -330,8 +338,8 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         </header>
         <main
           className={
-            pathname === '/explore'
-              ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 lg:px-6 lg:pt-4'
+            fullMap
+              ? 'absolute inset-0 flex flex-col overflow-hidden'
               : cn(
                   'flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-6 lg:pt-8',
                   floatingNav ? 'lg:pb-28' : 'lg:pb-8'

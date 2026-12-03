@@ -25,22 +25,32 @@ export default function MobileTabBar({ floating = false }: { floating?: boolean 
 
   if (!mounted) return null;
 
+  const isActive = (href: string) =>
+    pathname.startsWith(href) || (href === '/explore' && pathname.startsWith('/spot'));
+  const activeIndex = TABS.findIndex((tab) => isActive(tab.href));
+
   return createPortal(
     <nav
       aria-label="Main"
       className={cn(
         'fixed z-[70]',
         floating
-          ? 'inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto max-w-md rounded-full border bg-surface/90 p-1.5 shadow-xl backdrop-blur-md lg:bottom-4'
+          ? 'nav-rise-in inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] mx-auto max-w-md rounded-full border bg-surface/90 p-1.5 shadow-xl backdrop-blur-md lg:bottom-4'
           : 'inset-x-0 bottom-0 border-t bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden'
       )}
     >
-      <ul className="mx-auto flex max-w-xl items-stretch justify-around">
+      <ul className="relative mx-auto flex max-w-xl items-stretch justify-around">
+        {/* Orange highlight that slides to the current page. */}
+        {floating && activeIndex >= 0 && (
+          <li
+            aria-hidden="true"
+            className="nav-indicator pointer-events-none absolute inset-y-0 left-0 rounded-full bg-accent"
+            style={{ width: `${100 / TABS.length}%`, transform: `translateX(${activeIndex * 100}%)` }}
+          />
+        )}
         {TABS.map((tab) => {
           // Spot pages belong to Explore
-          const active =
-            pathname.startsWith(tab.href) ||
-            (tab.href === '/explore' && pathname.startsWith('/spot'));
+          const active = isActive(tab.href);
           const Icon = tab.icon;
           return (
             <li key={tab.href} className="flex-1">
@@ -52,7 +62,7 @@ export default function MobileTabBar({ floating = false }: { floating?: boolean 
                   'group relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium',
                   floating ? 'min-h-[52px] rounded-full transition-colors' : 'min-h-[56px]',
                   active ? 'text-accent' : 'text-muted',
-                  floating && (active ? 'bg-accent text-accent-foreground' : 'hover:text-foreground')
+                  floating && (active ? 'text-accent-foreground' : 'hover:text-foreground')
                 )}
               >
                 {active && !floating && (
@@ -61,7 +71,12 @@ export default function MobileTabBar({ floating = false }: { floating?: boolean 
                     className="tab-marker absolute top-0 h-0.5 w-8 rounded-full bg-accent"
                   />
                 )}
-                <Icon className="h-5 w-5 transition-transform duration-150 group-active:scale-90" />
+                <Icon
+                  className={cn(
+                    'h-5 w-5 transition-transform duration-150 group-hover:-translate-y-0.5 group-active:scale-90',
+                    floating && active && 'nav-pop'
+                  )}
+                />
                 {tab.label}
               </Link>
             </li>
