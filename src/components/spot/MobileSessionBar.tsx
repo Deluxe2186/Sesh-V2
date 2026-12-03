@@ -8,7 +8,7 @@ import { SELF_ID, useSessions } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import type { Level, Stance } from '@/types';
 
-// Sticky bar above the tab bar (phones only): live count + Join / Leave.
+// Floating pill above the nav (phones only): live count + Join / Leave.
 export default function MobileSessionBar({ spotId }: { spotId: string }) {
   const { user } = useAuth();
   const { settings, toggle } = useSettings();
@@ -45,7 +45,7 @@ export default function MobileSessionBar({ spotId }: { spotId: string }) {
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(56px+env(safe-area-inset-bottom))] z-30 border-t bg-surface px-4 py-2 lg:hidden animate-slide-in-up">
+    <div className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:hidden animate-slide-in-up">
       <div className="mx-auto flex max-w-xl items-center gap-3 animate-stagger-fade-in">
         <div className="flex min-w-0 flex-1 items-center gap-2 text-sm stagger-1 animate-fade-in-up">
           <span

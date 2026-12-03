@@ -17,8 +17,8 @@ export default function MarketingNav() {
   // During SSR and before auth is ready, show only logo
   if (!ready || !mounted) {
     return (
-      <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur animate-fade-in-down">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
+      <header className="nav-drop-in sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto mt-[calc(0.75rem+env(safe-area-inset-top))] w-[calc(100%-1.5rem)] max-w-6xl rounded-full border bg-surface/90 shadow-lg backdrop-blur-md">
+        <div className="flex h-16 w-full items-center pl-5 pr-2.5 sm:pl-7 sm:pr-3">
           <Link href="/" className="text-2xl font-bold font-display press-scale transition-colors duration-fast hover:text-accent" aria-label="Sesh home">
             sesh<span className="text-accent">.</span>
           </Link>
@@ -32,8 +32,8 @@ export default function MarketingNav() {
   const isLoggedIn = !!user;
 
   return (
-    <header className="sticky top-0 z-50 border-b bg-background/90 backdrop-blur animate-fade-in-down">
-      <div className="mx-auto flex h-16 w-full max-w-6xl items-center px-4 sm:px-6">
+    <header className="nav-drop-in sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto mt-[calc(0.75rem+env(safe-area-inset-top))] w-[calc(100%-1.5rem)] max-w-6xl rounded-full border bg-surface/90 shadow-lg backdrop-blur-md">
+      <div className="flex h-16 w-full items-center pl-5 pr-2.5 sm:pl-7 sm:pr-3">
         <Link href="/" className="text-2xl font-bold font-display press-scale transition-colors duration-fast hover:text-accent" aria-label="Sesh home">
           sesh<span className="text-accent">.</span>
         </Link>
