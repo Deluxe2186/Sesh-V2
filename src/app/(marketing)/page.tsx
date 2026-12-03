@@ -158,7 +158,7 @@ export default function LandingPage() {
         </section>
 
         {/* Thin strip */}
-        <div className="border-y bg-surface animate-fade-in-up" style={{ animationDelay: '500ms' }}>
+        <div className="mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-full border bg-surface shadow-md animate-fade-in-up" style={{ animationDelay: '500ms' }}>
           <div className="mx-auto flex w-full max-w-6xl items-center justify-center gap-2 px-6 py-3 text-sm font-medium text-muted">
             <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" aria-hidden="true" />
             Built for Lagos. Works with low data.
@@ -166,7 +166,7 @@ export default function LandingPage() {
         </div>
 
         {/* How it works - editorial layout, not card grid */}
-        <section id="how-it-works" className="mx-auto w-full max-w-6xl px-6 py-20 md:py-28 animate-stagger-fade-in" aria-labelledby="how-it-works-heading">
+        <section id="how-it-works" className="scroll-mt-24 mx-auto w-full max-w-6xl px-6 py-20 md:py-28 animate-stagger-fade-in" aria-labelledby="how-it-works-heading">
           <header className="mb-16 max-w-2xl">
             <h2 id="how-it-works-heading" className="text-3xl font-bold font-display md:text-4xl stagger-1 animate-fade-in-up">
               How it works
@@ -209,7 +209,7 @@ export default function LandingPage() {
         <section className="mx-auto w-full max-w-6xl px-6 pb-20 md:pb-28 animate-stagger-fade-in" aria-labelledby="audiences-heading">
           <h2 id="audiences-heading" className="sr-only">Who Sesh is for</h2>
           <div className="grid gap-6 md:grid-cols-2">
-            <article id="for-skaters" className="rounded-[16px] border bg-surface p-6 md:p-8 card-hover hover-lift">
+            <article id="for-skaters" className="scroll-mt-24 rounded-[16px] border bg-surface p-6 md:p-8 card-hover hover-lift">
               <h2 className="text-2xl font-bold font-display stagger-1 animate-fade-in-up">For skaters</h2>
               <p className="mt-3 text-muted leading-[160%] stagger-2 animate-fade-in-up">
                 Stop guessing if the spot is lit. See live counts, read notes
@@ -235,7 +235,7 @@ export default function LandingPage() {
               </Link>
             </article>
 
-            <article id="for-brands" className="rounded-[16px] bg-accent/5 p-6 md:p-8 border border-accent/20 card-hover hover-lift">
+            <article id="for-brands" className="scroll-mt-24 rounded-[16px] bg-accent/5 p-6 md:p-8 border border-accent/20 card-hover hover-lift">
               <h2 className="text-2xl font-bold font-display stagger-1 animate-fade-in-up">For brands</h2>
               <p className="mt-3 text-muted leading-[160%] stagger-2 animate-fade-in-up">
                 Sponsor weekly challenges and reach Nigerian skaters directly.
@@ -266,8 +266,8 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t bg-surface animate-fade-in-up" role="contentinfo">
-        <div className="mx-auto flex h-20 w-full max-w-6xl flex-col items-center justify-center gap-2 px-6 text-sm text-muted md:flex-row md:justify-between">
+      <footer className="mx-auto mb-3 w-[calc(100%-1.5rem)] max-w-6xl rounded-[32px] border bg-surface shadow-lg animate-fade-in-up md:rounded-full" role="contentinfo">
+        <div className="flex min-h-[5rem] w-full flex-col items-center justify-center gap-2 px-6 py-4 text-sm text-muted md:flex-row md:justify-between">
           <span className="font-bold text-foreground font-display">
             Sesh. Built in Lagos.
           </span>
