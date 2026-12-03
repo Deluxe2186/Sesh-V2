@@ -8,6 +8,7 @@ import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
 import { useSettings } from '@/lib/settings';
+import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import {
   PULSE_DURATION,
   getActivityLevel,
@@ -25,6 +26,7 @@ interface HeatmapMapProps {
   selectedSpotId: string | null;
   focusRequest?: { id: string; request: number } | null;
   onSpotClick: (id: string) => void;
+  onView?: (id: string) => void;
   height?: string;
   showCompass?: boolean;
   fullBleed?: boolean;
@@ -41,6 +43,7 @@ export default function HeatmapMap({
   selectedSpotId,
   focusRequest = null,
   onSpotClick,
+  onView,
   height = '100%',
   showCompass = true,
   fullBleed = false,
@@ -50,6 +53,7 @@ export default function HeatmapMap({
   const mapRef = useRef<L.Map | null>(null);
   const markersRef = useRef<Record<string, L.Marker>>({});
   const onSpotClickRef = useRef(onSpotClick);
+  const onViewRef = useRef(onView);
   const [mapReady, setMapReady] = useState(false);
   const { settings } = useSettings();
   const lowDataMode = settings.lowDataMode;
@@ -75,7 +79,25 @@ export default function HeatmapMap({
 
   useEffect(() => {
     onSpotClickRef.current = onSpotClick;
-  }, [onSpotClick]);
+    onViewRef.current = onView;
+  }, [onSpotClick, onView]);
+
+  // "View spot" button inside the hover card
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    function handleClick(e: MouseEvent) {
+      const target = (e.target as HTMLElement)?.closest('[data-sesh-popup-link]') as HTMLElement | null;
+      if (!target) return;
+      e.preventDefault();
+      const id = target.getAttribute('data-sesh-popup-link');
+      if (id) onViewRef.current?.(id);
+    }
+
+    container.addEventListener('click', handleClick);
+    return () => container.removeEventListener('click', handleClick);
+  }, []);
 
   // Initialize map
   useEffect(() => {
@@ -138,7 +160,8 @@ export default function HeatmapMap({
     ratio: number,
     spotId: string,
     isSelected: boolean,
-    isHovered: boolean
+    isHovered: boolean,
+    spot: Spot
   ) => {
     const level = getActivityLevel(ratio);
     const color = level.color;
@@ -188,6 +211,14 @@ export default function HeatmapMap({
 
     marker.on('click', () => onSpotClickRef.current(spotId));
 
+    // Hover card, same as the Explore map
+    const popup = L.popup({
+      className: SPOT_POPUP_CLASS,
+      closeButton: false,
+      offset: [0, -(coreSize / 2 + 8)],
+    }).setContent(spotPopupHtml(spot));
+    bindHoverPopup(mapRef.current!, marker, popup);
+
     return marker;
   }, []);
 
@@ -215,7 +246,8 @@ export default function HeatmapMap({
           ratio,
           spot.id,
           isSelected,
-          false
+          false,
+          spot
         );
         markersRef.current[spot.id] = marker;
       } else {
@@ -227,7 +259,8 @@ export default function HeatmapMap({
           ratio,
           spot.id,
           isSelected,
-          false
+          false,
+          spot
         );
         markersRef.current[spot.id] = marker;
       }

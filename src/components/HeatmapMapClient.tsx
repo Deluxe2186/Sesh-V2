@@ -19,6 +19,7 @@ export default function HeatmapMapClient(props: {
   selectedSpotId: string | null;
   focusRequest?: { id: string; request: number } | null;
   onSpotClick: (id: string) => void;
+  onView?: (id: string) => void;
   height?: string;
   fullBleed?: boolean;
   getFocusOffset?: () => [number, number];

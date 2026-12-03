@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { MapPin, Sunrise, Sun, Sunset, Moon, Calendar } from 'lucide-react';
 import { getSpots } from '@/lib/api.client';
 import type { Spot, BusyByTime } from '@/types';
-import { Badge } from '@/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import HeatmapMapClient from '@/components/HeatmapMapClient';
 import ActivityLegend from '@/components/ActivityLegend';
@@ -26,6 +27,7 @@ export default function HeatmapPage() {
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string; request: number } | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
+  const router = useRouter();
 
   // Push a focused spot out from under the floating panel.
   function getFocusOffset(): [number, number] {
@@ -34,6 +36,15 @@ export default function HeatmapPage() {
     return window.matchMedia('(min-width: 1024px)').matches
       ? [(panel.offsetWidth + 24) / 2, 0]
       : [0, -(panel.offsetHeight / 2)];
+  }
+
+  // First click picks a spot and zooms to it. Clicking the same one again opens it.
+  function handleListClick(id: string) {
+    if (selectedSpotId === id) {
+      router.push(`/spot/${id}`);
+    } else {
+      focusSpot(id);
+    }
   }
 
   function focusSpot(id: string) {
@@ -138,6 +149,7 @@ export default function HeatmapPage() {
           selectedSpotId={selectedSpotId}
           focusRequest={focusRequest}
           onSpotClick={focusSpot}
+          onView={(id) => router.push(`/spot/${id}`)}
           height="100%"
           fullBleed
           getFocusOffset={getFocusOffset}
@@ -218,23 +230,38 @@ export default function HeatmapPage() {
             <span className="min-w-0">Top spots this week</span>
           </h2>
           <ol className="mt-3 flex min-w-0 flex-col gap-2">
-            {topSpots.map((spot) => (
-              <li key={spot.id} className="min-w-0">
-                <button
-                  onClick={() => focusSpot(spot.id)}
+            {topSpots.map((spot) => {
+              const isSelected = selectedSpotId === spot.id;
+              return (
+                <li
+                  key={spot.id}
                   className={cn(
-                    'flex w-full min-w-0 items-start gap-2 rounded-2xl border px-3 py-2.5 text-left text-sm transition-colors hover:border-accent',
-                    selectedSpotId === spot.id && 'border-accent bg-accent/5'
+                    'flex min-w-0 items-center gap-2 rounded-2xl border pr-2 transition-colors hover:border-accent',
+                    isSelected && 'border-accent bg-accent/5'
                   )}
                 >
-                  <span className="w-5 shrink-0 font-bold text-accent">{spot.rank}</span>
-                  <span className="min-w-0 flex-1 whitespace-normal break-words font-medium leading-snug">{spot.name}</span>
-                  <Badge variant="secondary" className="ml-auto shrink-0 whitespace-nowrap text-[11px]">
-                    {Math.round(spot.effectiveVisits)} visits
-                  </Badge>
-                </button>
-              </li>
-            ))}
+                  <button
+                    type="button"
+                    onClick={() => handleListClick(spot.id)}
+                    aria-pressed={isSelected}
+                    aria-label={isSelected ? `Open ${spot.name}` : `Show ${spot.name} on the map`}
+                    className="flex min-w-0 flex-1 items-start gap-2 rounded-2xl px-3 py-2.5 text-left text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                  >
+                    <span className="w-5 shrink-0 font-bold text-accent">{spot.rank}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block whitespace-normal break-words font-medium leading-snug">{spot.name}</span>
+                      <span className="block text-xs text-muted">{Math.round(spot.effectiveVisits)} visits</span>
+                    </span>
+                  </button>
+                  <Link
+                    href={`/spot/${spot.id}`}
+                    className="shrink-0 rounded-full bg-accent px-3 py-1.5 text-xs font-semibold text-accent-foreground press-scale"
+                  >
+                    View spot
+                  </Link>
+                </li>
+              );
+            })}
           </ol>
 
           {/* Note under the list */}
