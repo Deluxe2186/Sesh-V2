@@ -250,7 +250,7 @@ export default function HeatmapPage() {
       </aside>
 
       {/* Legend as its own floating card, bottom right of the map, on desktop */}
-      <div className="pointer-events-none absolute bottom-[9.5rem] right-4 z-10 hidden w-52 lg:block">
+      <div className="pointer-events-none absolute bottom-[9rem] right-4 z-10 hidden w-44 lg:block">
         <ActivityLegend className="pointer-events-auto" />
       </div>
     </div>
