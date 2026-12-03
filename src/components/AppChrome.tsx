@@ -77,6 +77,9 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const searchRef = useRef<HTMLInputElement | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
+  // Explore and Heatmap swap the sidebar and edge-to-edge bars for floating pills.
+  const floatingNav = pathname === '/explore' || pathname === '/heatmap';
+
   const displayName = user?.name ?? 'Guest';
   const handle = user?.handle ?? 'guest';
   const initials = displayName
@@ -145,6 +148,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[100dvh]">
       {/* Collapsible Sidebar - Desktop only (hidden on mobile, MobileTabBar handles mobile nav) */}
+      {!floatingNav && (
       <aside
         className={cn(
           'fixed inset-y-0 left-0 z-50 hidden flex-col border-r bg-surface px-4 py-4 transition-all duration-300 ease-in-out lg:flex',
@@ -210,21 +214,29 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           </div>
         </nav>
       </aside>
+      )}
 
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col transition-all duration-300',
-          sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[240px]',
+          !floatingNav && (sidebarCollapsed ? 'lg:ml-[72px]' : 'lg:ml-[240px]'),
           pathname === '/explore' ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
         )}
       >
-        <header className="sticky top-0 z-[60] flex items-center gap-2 border-b bg-background px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] lg:gap-4 lg:px-6 lg:pt-3">
+        <header
+          className={cn(
+            'sticky z-[60] flex shrink-0 items-center gap-2 lg:gap-4',
+            floatingNav
+              ? 'top-[calc(0.75rem+env(safe-area-inset-top))] mx-3 mt-[calc(0.75rem+env(safe-area-inset-top))] rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:top-4 lg:mx-6 lg:mt-4'
+              : 'top-0 border-b bg-background px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] lg:px-6 lg:pt-3'
+          )}
+        >
           {/* Mobile: logo, expanding search */}
           {!searchOpen && (
             <Link
               href="/"
               prefetch={false}
-              className="text-xl font-bold font-display lg:hidden"
+              className={cn('text-xl font-bold font-display', !floatingNav && 'lg:hidden')}
             >
               sesh<span className="text-accent">.</span>
             </Link>
@@ -259,7 +271,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           </button>
 
           {/* Desktop search */}
-          <form onSubmit={handleSearch} className="relative hidden w-full max-w-md lg:block">
+          <form onSubmit={handleSearch} className={cn('relative hidden w-full max-w-md lg:block', floatingNav && 'lg:ml-2')}>
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               type="search"
@@ -319,13 +331,16 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
         <main
           className={
             pathname === '/explore'
-              ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-[calc(4rem+env(safe-area-inset-bottom))] pt-3 lg:px-6 lg:pb-4 lg:pt-4'
-              : 'flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-6 lg:pb-8 lg:pt-8'
+              ? 'flex min-h-0 flex-1 flex-col overflow-hidden px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))] pt-3 lg:px-6 lg:pt-4'
+              : cn(
+                  'flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-6 lg:pt-8',
+                  floatingNav ? 'lg:pb-28' : 'lg:pb-8'
+                )
           }
         >
           {children}
         </main>
-        <MobileTabBar />
+        <MobileTabBar floating={floatingNav} />
       </div>
     </div>
   );
