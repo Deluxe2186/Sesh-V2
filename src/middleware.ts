@@ -36,7 +36,9 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   // Protected routes that require authentication
-  const protectedPaths = ['/profile', '/settings', '/add-spot', '/spot'];
+  // Spot pages are public so skaters can browse before signing up.
+  // Starting or joining a session asks them to sign in (see the session cards).
+  const protectedPaths = ['/profile', '/settings', '/add-spot'];
   const isProtectedPath = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );

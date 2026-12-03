@@ -1,6 +1,7 @@
 'use client';
 
 import { Ghost } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,8 @@ import type { Level, Stance } from '@/types';
 
 // Floating pill above the nav (phones only): live count + Join / Leave.
 export default function MobileSessionBar({ spotId }: { spotId: string }) {
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, ready: authReady } = useAuth();
   const { settings, toggle } = useSettings();
   const { getSessionForSpot, startSession, joinSession, leaveSession } =
     useSessions();
@@ -22,6 +24,12 @@ export default function MobileSessionBar({ spotId }: { spotId: string }) {
 
   function handleJoin() {
     if (ghost) return;
+    if (!authReady) return;
+    if (!user) {
+      toast('Sign in to join a session');
+      router.push(`/login?redirect=${encodeURIComponent(`/spot/${spotId}`)}`);
+      return;
+    }
     const named = settings.showByName;
     const member = {
       id: SELF_ID,

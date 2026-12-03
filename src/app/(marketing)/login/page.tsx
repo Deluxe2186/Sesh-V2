@@ -45,7 +45,11 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await logIn(email, password);
-      router.push('/explore');
+      // Send people back where they came from (e.g. the spot they tried to join).
+      // Only same-site paths are allowed.
+      const wanted = new URLSearchParams(window.location.search).get('redirect');
+      const safe = wanted && wanted.startsWith('/') && !wanted.startsWith('//');
+      router.push(safe ? wanted : '/explore');
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Could not log in.' });
     } finally {

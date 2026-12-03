@@ -1,6 +1,7 @@
 'use client';
 
 import { Ghost, LogOut, User, Users } from 'lucide-react';
+import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
@@ -29,7 +30,8 @@ function getInitials(name?: string): string {
 }
 
 export default function LiveSessionCard({ spotId }: { spotId: string }) {
-  const { user } = useAuth();
+  const router = useRouter();
+  const { user, ready: authReady } = useAuth();
   const { settings, toggle } = useSettings();
   const { sessions, getSessionForSpot, startSession, joinSession, leaveSession } =
     useSessions();
@@ -52,6 +54,12 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
 
   function handleJoin() {
     if (ghost) return;
+    if (!authReady) return;
+    if (!user) {
+      toast('Sign in to join a session');
+      router.push(`/login?redirect=${encodeURIComponent(`/spot/${spotId}`)}`);
+      return;
+    }
     if (session) {
       joinSession(spotId, buildMember());
       toast.success("You joined the session");
@@ -92,7 +100,7 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
           Session started {session ? relativeDuration(session.startedAt) : ''}
         </p>
       ) : (
-        <p className="mt-2 text-sm text-muted stagger-2 animate-fade-in-up">No one is here yet</p>
+        <p className="mt-2 text-sm text-muted stagger-2 animate-fade-in-up">No session yet. Start one.</p>
       )}
 
       {/* Avatars */}
@@ -191,7 +199,7 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
             className="w-full rounded-full press-scale hover-lift stagger-1 animate-fade-in-up"
             onClick={handleJoin}
           >
-            Start a session
+            Start the first session
           </Button>
         )}
       </div>
