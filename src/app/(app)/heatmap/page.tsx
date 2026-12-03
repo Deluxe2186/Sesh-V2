@@ -7,6 +7,7 @@ import type { Spot, BusyByTime } from '@/types';
 import { Badge } from '@/components/ui/badge';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import HeatmapMapClient from '@/components/HeatmapMapClient';
+import ActivityLegend from '@/components/ActivityLegend';
 import { cn } from '@/lib/utils';
 
 const TIME_OF_DAY_OPTIONS = [
@@ -241,7 +242,17 @@ export default function HeatmapPage() {
             Activity is based on early data and grows as more skaters join.
           </p>
         </div>
+
+        {/* Legend inside the sheet on phones */}
+        <div className="border-t p-4 lg:hidden">
+          <ActivityLegend flat />
+        </div>
       </aside>
+
+      {/* Legend as its own floating card, bottom right of the map, on desktop */}
+      <div className="pointer-events-none absolute bottom-[9.5rem] right-4 z-10 hidden w-52 lg:block">
+        <ActivityLegend className="pointer-events-auto" />
+      </div>
     </div>
   );
 }
