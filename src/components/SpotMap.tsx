@@ -18,6 +18,8 @@ interface SpotMapProps {
   showLocateMe?: boolean;
   onLocateMe?: (lat: number, lng: number) => void;
   showCompass?: boolean;
+  /** Turn off where the page already shows the spot's details. */
+  showHoverCard?: boolean;
   fullBleed?: boolean;
   /** Pixels to move a focused spot away from the centre: [right, down]. */
   getFocusOffset?: () => [number, number];
@@ -38,6 +40,7 @@ export default function SpotMap({
   showLocateMe = true,
   onLocateMe,
   showCompass = true,
+  showHoverCard = true,
   fullBleed = false,
   getFocusOffset,
 }: SpotMapProps) {
@@ -196,13 +199,15 @@ export default function SpotMap({
           markersRef.current[spot.id] = marker;
 
           // The card shows on hover, not on click.
-          const popup = L.popup({
-            className: SPOT_POPUP_CLASS,
-            closeButton: false,
-            offset: [0, -14],
-          }).setContent(spotPopupHtml(spot));
-          bindHoverPopup(map, marker, popup);
-          popupsRef.current[spot.id] = popup;
+          if (showHoverCard) {
+            const popup = L.popup({
+              className: SPOT_POPUP_CLASS,
+              closeButton: false,
+              offset: [0, -14],
+            }).setContent(spotPopupHtml(spot));
+            bindHoverPopup(map, marker, popup);
+            popupsRef.current[spot.id] = popup;
+          }
         } else {
           marker.setIcon(buildIcon(spot));
         }

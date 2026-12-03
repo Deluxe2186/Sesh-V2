@@ -21,6 +21,7 @@ export default function SpotMapClient(props: {
   onHover?: (id: string | null) => void;
   onView?: (id: string) => void;
   height?: string;
+  showHoverCard?: boolean;
   fullBleed?: boolean;
   getFocusOffset?: () => [number, number];
 }) {
