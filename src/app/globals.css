@@ -602,9 +602,11 @@ input,
 .map-full .map-compass { top: calc(5.75rem + env(safe-area-inset-top)); right: 1rem; }
 .map-full .leaflet-bottom { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
 .map-full .map-locate { bottom: calc(40dvh + 7.5rem + env(safe-area-inset-bottom)); }
+.map-full .heatmap-legend { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
 
 @media (min-width: 1024px) {
   .map-full .leaflet-bottom { bottom: 0; }
   .map-full .map-locate { bottom: 6rem; }
   .map-full .map-locate.left-4 { left: 430px; }
+  .map-full .heatmap-legend { bottom: 6rem; left: 430px; }
 }
