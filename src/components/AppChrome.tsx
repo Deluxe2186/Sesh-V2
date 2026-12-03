@@ -231,7 +231,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
             fullMap ? 'absolute inset-x-0' : 'sticky',
             floatingNav
               ? cn(
-                  'nav-drop-in mx-3 rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:mx-6',
+                  'nav-drop-in mx-3 rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:pointer-events-none lg:mx-6 lg:justify-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none',
                   fullMap
                     ? 'top-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4'
                     : 'top-[calc(0.75rem+env(safe-area-inset-top))] mt-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4 lg:mt-4'
@@ -244,7 +244,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               prefetch={false}
-              className={cn('text-xl font-bold font-display', !floatingNav && 'lg:hidden')}
+              className="text-xl font-bold font-display lg:hidden"
             >
               sesh<span className="text-accent">.</span>
             </Link>
@@ -278,20 +278,47 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
             )}
           </button>
 
-          {/* Desktop search */}
-          <form onSubmit={handleSearch} className={cn('relative hidden w-full max-w-md lg:block', floatingNav && 'lg:ml-2')}>
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-            <input
-              type="search"
-              aria-label="Search spots in Lagos"
-              placeholder="Search spots in Lagos"
-              value={searchQuery}
-              onChange={handleSearchChange}
-              onKeyDown={handleKeyDown}
-              className="h-10 w-full rounded-full border bg-surface pl-10 pr-4 text-sm outline-none focus:border-accent"
-            />
-          </form>
-          <div className={`items-center gap-2 lg:ml-auto lg:flex lg:gap-3 ${searchOpen ? 'hidden' : 'ml-auto flex'}`}>
+          {/* Desktop: floating nav gets a small centered pill (logo + search); the sidebar layout keeps the plain search */}
+          {floatingNav ? (
+            <div className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border bg-surface/90 py-1.5 pl-5 pr-1.5 shadow-lg backdrop-blur-md lg:flex">
+              <Link href="/" prefetch={false} className="font-display text-xl font-bold leading-none" aria-label="Sesh home">
+                sesh<span className="text-accent">.</span>
+              </Link>
+              <form onSubmit={handleSearch} className="relative w-64 xl:w-80">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+                <input
+                  type="search"
+                  aria-label="Search spots in Lagos"
+                  placeholder="Search spots in Lagos"
+                  value={searchQuery}
+                  onChange={handleSearchChange}
+                  onKeyDown={handleKeyDown}
+                  className="h-9 w-full rounded-full border bg-surface pl-10 pr-4 text-sm outline-none focus:border-accent"
+                />
+              </form>
+            </div>
+          ) : (
+            <form onSubmit={handleSearch} className="relative hidden w-full max-w-md lg:block">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+              <input
+                type="search"
+                aria-label="Search spots in Lagos"
+                placeholder="Search spots in Lagos"
+                value={searchQuery}
+                onChange={handleSearchChange}
+                onKeyDown={handleKeyDown}
+                className="h-10 w-full rounded-full border bg-surface pl-10 pr-4 text-sm outline-none focus:border-accent"
+              />
+            </form>
+          )}
+          <div
+            className={cn(
+              'items-center gap-2 lg:ml-auto lg:flex lg:gap-3',
+              searchOpen ? 'hidden' : 'ml-auto flex',
+              floatingNav &&
+                'lg:pointer-events-auto lg:rounded-full lg:border lg:bg-surface/90 lg:px-2 lg:py-1.5 lg:shadow-lg lg:backdrop-blur-md'
+            )}
+          >
             {settings.lowDataMode && (
               <Badge variant="secondary" className="gap-1 text-xs">
                 <WifiOff className="h-3 w-3" />
