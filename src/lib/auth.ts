@@ -185,16 +185,14 @@ export async function updateProfile(
   // preferred_obstacles is not stored in user_metadata
 
   if (Object.keys(metadataUpdates).length > 0) {
-    const { data: updateData, error: metadataError } = await supabase.auth.updateUser({
+    const { error: metadataError } = await supabase.auth.updateUser({
       data: metadataUpdates,
     });
     if (metadataError) {
       // Don't fail the whole request if metadata update fails, just log it
       console.warn('Failed to update user metadata:', metadataError.message);
-    } else if (updateData.session) {
-      // Session was refreshed with new metadata - the cookie will be updated automatically
-      // by the supabase-js client
     }
+    // On success the supabase-js client refreshes the session cookie by itself.
   }
 
   return { success: true };

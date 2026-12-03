@@ -2,7 +2,10 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { signUp as authSignUp, logIn as authLogIn, logOut as authLogOut, getUser, updateProfile as authUpdateProfile } from '@/lib/auth';
-import type { SeshUser, SignUpInput, Stance, Level } from '@/lib/auth';
+import type { SeshUser, SignUpInput } from '@/lib/auth';
+
+// Reuse the exact update type from auth.ts so the two can never drift apart.
+type ProfileUpdates = Parameters<typeof authUpdateProfile>[0];
 
 interface AuthContextValue {
   user: SeshUser | null;
@@ -10,7 +13,7 @@ interface AuthContextValue {
   signUp: (input: SignUpInput) => Promise<SeshUser | null>;
   logIn: (email: string, password: string) => Promise<SeshUser>;
   logOut: () => Promise<void>;
-  updateProfile: (updates: { stance?: Stance; level?: Level; name?: string; preferred_obstacles?: string[]; share_location?: boolean }) => Promise<{ success: boolean; error?: string }>;
+  updateProfile: (updates: ProfileUpdates) => Promise<{ success: boolean; error?: string }>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -51,7 +54,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
   }, []);
 
-  const updateProfile = useCallback(async (updates: { stance?: Stance; level?: Level; name?: string; preferred_obstacles?: string[]; share_location?: boolean }) => {
+  const updateProfile = useCallback(async (updates: ProfileUpdates) => {
     const result = await authUpdateProfile(updates);
     if (result.success && user) {
       // Update local state to reflect the changes immediately
