@@ -151,7 +151,7 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick, onDoubl
                   </span>
                 </>
               ) : (
-                <span className="text-muted">No one yet</span>
+                <span className="text-muted">No session yet</span>
               )}
             </div>
           </div>
@@ -175,7 +175,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
   const searchParams = useSearchParams();
   const { sessions, startSession } = useSessions();
   const { settings } = useSettings();
-  const { user } = useAuth();
+  const { user, ready: authReady } = useAuth();
   const [loading, setLoading] = useState(true);
   const [activePills, setActivePills] = useState<Set<FilterId>>(
     () => new Set<FilterId>(['all'])
@@ -273,6 +273,12 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
 
   function handleStartSession() {
     if (!sessionSpot) return;
+    if (!authReady) return;
+    if (!user) {
+      toast('Sign in to start a session');
+      router.push(`/login?redirect=${encodeURIComponent(`/spot/${sessionSpot}`)}`);
+      return;
+    }
     if (settings.ghostMode) {
       toast.error('Ghost mode is on. Turn it off to start a session.');
       return;
