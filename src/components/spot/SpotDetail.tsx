@@ -127,6 +127,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
             selectedId={selectedMapSpotId}
             focusRequest={focusRequest}
             onSelect={focusSpotOnMap}
+            showHoverCard={false}
             height="100%"
           />
         </div>
