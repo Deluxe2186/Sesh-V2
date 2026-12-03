@@ -610,3 +610,53 @@ input,
   .map-full .map-locate.left-4 { left: 430px; }
   .map-full .heatmap-legend { bottom: 6rem; left: 430px; }
 }
+
+/* ========================================
+   SCROLLBARS - slim, rounded, theme-aware
+   ======================================== */
+
+/* Chrome, Edge, Safari */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 12px 0; /* keeps the bar clear of rounded panel corners */
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--border);
+  border-radius: 9999px;
+  /* the transparent border makes the thumb look thinner and inset */
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--muted);
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--accent);
+  background-clip: padding-box;
+}
+
+/* removes the arrow buttons and the white corner square */
+::-webkit-scrollbar-button {
+  display: none;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+}
