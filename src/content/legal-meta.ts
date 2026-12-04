@@ -2,5 +2,5 @@
 export const OPERATOR = 'Oluwayanmife Oluwafemi Arayela';
 export const CONTACT_EMAIL = 'seshapp.help@gmail.com';
 export const EFFECTIVE_DATE = '4 December 2026';
-/** Replace with your own domain once you have one. */
-export const SITE_URL = 'sesh.netlify.app';
+/** Update if you move to your own domain. */
+export const SITE_URL = 'seshng.netlify.app';
