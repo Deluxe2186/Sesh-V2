@@ -115,7 +115,7 @@ export default function SignupPage() {
                 type="text"
                 value={name}
                 onChange={setName}
-                placeholder="Yanmife"
+                placeholder="Your name"
                 error={errors.name}
                 autoComplete="name"
               />
@@ -125,7 +125,7 @@ export default function SignupPage() {
                 type="text"
                 value={handle}
                 onChange={setHandle}
-                placeholder="@yanmife"
+                placeholder="@yourhandle"
                 error={errors.handle}
                 autoComplete="username"
               />
