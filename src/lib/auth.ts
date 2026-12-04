@@ -22,6 +22,8 @@ export interface SignUpInput {
   email: string;
   password: string;
   shareLocation: boolean;
+  /** When the user ticked the Terms and Privacy box, as an ISO date. */
+  termsAcceptedAt?: string;
 }
 
 // Singleton Supabase client for client-side use
@@ -78,6 +80,7 @@ export async function signUp(input: SignUpInput): Promise<SeshUser | null> {
         name: input.name.trim(),
         handle,
         shareLocation: input.shareLocation,
+        termsAcceptedAt: input.termsAcceptedAt,
         onboardingCompleted: false, // New users need onboarding
       },
     },
@@ -170,13 +173,16 @@ export async function updateProfile(
 
   if (!user) return { success: false, error: 'Must be logged in' };
 
-  // Update profiles table
-  const { error } = await supabase
-    .from('profiles')
-    .update(updates)
-    .eq('id', user.id);
+  // The profiles table uses snake_case column names, so onboardingCompleted
+  // has to be renamed before it is sent to the database.
+  const { onboardingCompleted, ...columns } = updates;
+  const row: Record<string, unknown> = { ...columns };
+  if (onboardingCompleted !== undefined) row.onboarding_completed = onboardingCompleted;
 
-  if (error) return { success: false, error: error.message };
+  if (Object.keys(row).length > 0) {
+    const { error } = await supabase.from('profiles').update(row).eq('id', user.id);
+    if (error) return { success: false, error: error.message };
+  }
 
   // Also update auth user_metadata so middleware sees updated values
   // Map profile fields to user_metadata keys

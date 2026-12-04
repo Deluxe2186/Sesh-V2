@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { TERMS_FLAG } from '@/lib/terms';
 
 export default function AuthCallback() {
   const router = useRouter();
@@ -14,7 +15,21 @@ export default function AuthCallback() {
 
     if (code) {
       const supabase = createClient();
-      supabase.auth.exchangeCodeForSession(code).then(() => {
+      supabase.auth.exchangeCodeForSession(code).then(async () => {
+        // Carry over the Terms acceptance recorded before a Google sign-in.
+        let acceptedAt: string | null = null;
+        try {
+          acceptedAt = localStorage.getItem(TERMS_FLAG);
+        } catch {}
+        if (acceptedAt) {
+          const { data } = await supabase.auth.getUser();
+          if (data.user && !data.user.user_metadata?.termsAcceptedAt) {
+            await supabase.auth.updateUser({ data: { termsAcceptedAt: acceptedAt } });
+          }
+          try {
+            localStorage.removeItem(TERMS_FLAG);
+          } catch {}
+        }
         router.push(next);
         router.refresh();
       });
