@@ -687,3 +687,62 @@ input,
 [data-theme='dark'] .sesh-popup .leaflet-popup-content-wrapper {
   border: 1px solid var(--border);
 }
+/* ========================================
+   MAP ZOOM CONTROLS - match the floating pills the rest of the app uses
+   ======================================== */
+.leaflet-control-zoom.leaflet-bar {
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.25);
+}
+
+.leaflet-control-zoom.leaflet-bar a,
+.leaflet-control-zoom.leaflet-bar a:hover {
+  width: 44px;
+  height: 44px;
+  line-height: 44px;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 1.25rem;
+  font-weight: 600;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+/* hairline between + and -, instead of Leaflet's boxed divider */
+.leaflet-control-zoom.leaflet-bar a + a {
+  border-top: 1px solid var(--border);
+}
+
+.leaflet-control-zoom.leaflet-bar a:hover,
+.leaflet-control-zoom.leaflet-bar a:focus-visible {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.leaflet-control-zoom.leaflet-bar a:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.leaflet-control-zoom.leaflet-bar a.leaflet-disabled {
+  color: var(--border);
+  background: transparent;
+}
+
+/* Tighter on pointer devices, where 44px targets are not needed */
+@media (min-width: 1024px) {
+  .leaflet-control-zoom.leaflet-bar a,
+  .leaflet-control-zoom.leaflet-bar a:hover {
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    font-size: 1.125rem;
+  }
+}
