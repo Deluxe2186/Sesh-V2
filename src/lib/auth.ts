@@ -63,6 +63,42 @@ function mapSupabaseUser(user: { id: string; email?: string | null; user_metadat
   };
 }
 
+/**
+ * The profiles row is the real record; user_metadata is only a cache of it.
+ * On an account whose metadata write failed (or predates a column) the cache
+ * says onboarding never happened, which sent returning users back through it
+ * on every new device. Merge the row over the cache, and treat an account
+ * that already has a stance and a level as onboarded whatever the flag says.
+ */
+async function withProfile(user: SeshUser): Promise<SeshUser> {
+  const supabase = getSupabase();
+  try {
+    const { data } = await supabase
+      .from('profiles')
+      .select('name, handle, stance, level, onboarding_completed')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (!data) return user;
+
+    const stance = (data.stance as Stance | null) ?? user.stance;
+    const level = (data.level as Level | null) ?? user.level;
+
+    return {
+      ...user,
+      name: (data.name as string) || user.name,
+      handle: (data.handle as string) || user.handle,
+      stance: stance ?? undefined,
+      level: level ?? undefined,
+      onboardingCompleted:
+        Boolean(data.onboarding_completed) || Boolean(stance && level),
+    };
+  } catch {
+    // Offline or blocked by policy: fall back to what the session carries.
+    return user;
+  }
+}
+
 export async function signUp(input: SignUpInput): Promise<SeshUser | null> {
   const supabase = getSupabase();
   const handle = sanitizeHandle(input.handle);
@@ -136,7 +172,7 @@ export async function logIn(email: string, password: string): Promise<SeshUser> 
 
   if (!data.user) throw new Error('Login failed');
 
-  return mapSupabaseUser(data.user);
+  return withProfile(mapSupabaseUser(data.user));
 }
 
 export async function logOut(): Promise<void> {
@@ -149,7 +185,7 @@ export async function getUser(): Promise<SeshUser | null> {
   const supabase = getSupabase();
   const { data: { session } } = await supabase.auth.getSession();
   if (!session?.user) return null;
-  return mapSupabaseUser(session.user);
+  return withProfile(mapSupabaseUser(session.user));
 }
 
 /**

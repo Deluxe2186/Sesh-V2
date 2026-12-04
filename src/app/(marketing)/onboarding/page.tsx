@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import type { Obstacle } from '@/types';
 
 type Stance = 'Regular' | 'Goofy';
 type Level = 'Beginner' | 'Intermediate' | 'Advanced';
@@ -56,11 +57,24 @@ const LEVEL_OPTIONS: LevelOption[] = [
   },
 ];
 
+const OBSTACLE_OPTIONS: Obstacle[] = [
+  'Stairs',
+  'Ramp',
+  'Rail',
+  'Ledge',
+  'Gap',
+  'Flatground',
+  'Bank',
+  'Manual pad',
+  'Bowl',
+];
+
 export default function OnboardingPage() {
   const { user, ready, updateProfile } = useAuth();
   const router = useRouter();
   const [selectedStance, setSelectedStance] = useState<Stance | null>(null);
   const [selectedLevel, setSelectedLevel] = useState<Level | null>(null);
+  const [selectedObstacles, setSelectedObstacles] = useState<Obstacle[]>([]);
   const [saving, setSaving] = useState(false);
 
   // Guard: redirect if not signed in (wait for auth to be ready)
@@ -95,6 +109,14 @@ export default function OnboardingPage() {
     setSelectedLevel(level);
   };
 
+  const toggleObstacle = (obstacle: Obstacle) => {
+    setSelectedObstacles((current) =>
+      current.includes(obstacle)
+        ? current.filter((o) => o !== obstacle)
+        : [...current, obstacle]
+    );
+  };
+
   const canContinue = selectedStance !== null && selectedLevel !== null;
 
   const handleContinue = async () => {
@@ -104,6 +126,7 @@ export default function OnboardingPage() {
       const result = await updateProfile({
         stance: selectedStance!,
         level: selectedLevel!,
+        preferred_obstacles: selectedObstacles,
         onboardingCompleted: true,
       });
       if (result.success) {
@@ -185,6 +208,11 @@ export default function OnboardingPage() {
                 'h-2 w-2 rounded-full transition-colors duration-fast',
                 selectedLevel ? 'bg-accent' : 'bg-border'
               )} />
+              <span className="h-px w-12 bg-border" />
+              <span className={cn(
+                'h-2 w-2 rounded-full transition-colors duration-fast',
+                selectedObstacles.length > 0 ? 'bg-accent' : 'bg-border'
+              )} />
             </div>
 
             {/* Stance Selection */}
@@ -252,6 +280,36 @@ export default function OnboardingPage() {
                     )}
                   </button>
                 ))}
+              </div>
+            </fieldset>
+
+            {/* Preferred obstacles */}
+            <fieldset className="mt-8 stagger-8 animate-fade-in-up">
+              <legend className="text-sm font-medium mb-1">What do you like to skate?</legend>
+              <p className="mb-4 text-xs text-muted">
+                Optional. We use this to suggest spots that suit you.
+              </p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Preferred obstacles">
+                {OBSTACLE_OPTIONS.map((obstacle) => {
+                  const isSelected = selectedObstacles.includes(obstacle);
+                  return (
+                    <button
+                      key={obstacle}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => toggleObstacle(obstacle)}
+                      className={cn(
+                        'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all duration-fast press-scale',
+                        isSelected
+                          ? 'border-accent bg-accent text-accent-foreground shadow-sm'
+                          : 'border-border bg-background hover:border-accent/30 hover:bg-surface-elevated'
+                      )}
+                    >
+                      {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      {obstacle}
+                    </button>
+                  );
+                })}
               </div>
             </fieldset>
 
