@@ -6,7 +6,8 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { useSettings } from '@/lib/settings';
-import { getSpots, getCurrentUser, updateProfile, getRecentSessions } from '@/lib/api.client';
+import { getSpots, getCurrentUser, updateProfile, getRecentSessions, getProfileStats } from '@/lib/api.client';
+import type { ProfileStats } from '@/lib/api.client';
 import type { Spot, Obstacle } from '@/types';
 import {
   Card,
@@ -80,6 +81,12 @@ export default function ProfilePage() {
     date: string;
     hours: number;
   }[]>([]);
+  const [profileStats, setProfileStats] = useState<ProfileStats>({
+    sessionHours: 0,
+    spotsVisited: 0,
+    spotsAdded: 0,
+    sessionsJoined: 0,
+  });
   const [notifyWeekly, setNotifyWeekly] = useState(false);
   const [notifyCosmetics, setNotifyCosmetics] = useState(false);
   const [editableUser, setEditableUser] = useState<{
@@ -142,8 +149,10 @@ export default function ProfilePage() {
         setRecommendedSpots([]);
       }
 
-      // Fetch real recent sessions from Supabase
+      // Fetch real recent sessions and counters from Supabase
       if (fullUserData) {
+        setProfileStats(await getProfileStats(fullUserData.id));
+
         const recentSessionsData = await getRecentSessions(fullUserData.id);
         setRecentSessions(
           recentSessionsData.map((s) => ({
@@ -238,12 +247,12 @@ export default function ProfilePage() {
     toast.success("We'll let you know");
   };
 
-  // Mock stats - in a real app these would come from the API
+  // Real counters from the user's own sessions and spots. Zero until they skate.
   const stats = [
-    { label: 'Session hours', value: '24h', icon: Clock },
-    { label: 'Spots visited', value: '8', icon: MapPin },
-    { label: 'Spots added', value: '3', icon: Plus },
-    { label: 'Sessions joined', value: '12', icon: Users },
+    { label: 'Session hours', value: `${profileStats.sessionHours}h`, icon: Clock },
+    { label: 'Spots visited', value: String(profileStats.spotsVisited), icon: MapPin },
+    { label: 'Spots added', value: String(profileStats.spotsAdded), icon: Plus },
+    { label: 'Sessions joined', value: String(profileStats.sessionsJoined), icon: Users },
   ];
 
   const initials = user ? getInitials(user.name) : '?';
