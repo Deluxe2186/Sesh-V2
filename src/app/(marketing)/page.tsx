@@ -254,20 +254,23 @@ export default function LandingPage() {
           <span className="font-bold text-foreground font-display">
             Sesh. Built in Lagos.
           </span>
-          <nav className="flex items-center gap-5" aria-label="Footer navigation">
-            <Link href="/login" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+          <nav
+            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
+            aria-label="Footer navigation"
+          >
+            <Link href="/login" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
               Log in
             </Link>
-            <Link href="/signup" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+            <Link href="/signup" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
               Sign up
             </Link>
-            <a href="#how-it-works" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+            <a href="#how-it-works" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
               How it works
             </a>
-            <Link href="/terms" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+            <Link href="/terms" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
               Terms
             </Link>
-            <Link href="/privacy" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+            <Link href="/privacy" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
               Privacy
             </Link>
           </nav>
