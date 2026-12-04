@@ -256,27 +256,27 @@ export default function SettingsPage() {
               type="single"
               value={settings.theme}
               onValueChange={(value) => update({ theme: value as 'light' | 'dark' | 'auto' })}
-              className="flex gap-2"
+              className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto"
             >
               {THEME_MODES.map((mode, index) => (
                 <ToggleGroupItem
                   key={mode.value}
                   value={mode.value}
-                  className="flex items-center gap-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast stagger-1 animate-fade-in-up"
+                  className="flex min-w-0 items-center justify-center gap-1.5 px-2 data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast stagger-1 animate-fade-in-up sm:gap-2 sm:px-3"
                   style={{ animationDelay: `${index * 60}ms` }}
                 >
-                  <mode.icon className="h-4 w-4 transition-transform duration-fast hover:scale-110" />
-                  {mode.label}
+                  <mode.icon className="h-4 w-4 shrink-0 transition-transform duration-fast hover:scale-110" />
+                  <span className="truncate">{mode.label}</span>
                 </ToggleGroupItem>
               ))}
             </ToggleGroup>
 
             {/* Auto Theme Rules - shown when Auto is selected */}
             {settings.theme === 'auto' && (
-              <div className="rounded-lg border bg-secondary p-4 space-y-3 stagger-4 animate-fade-in-up">
-                <div className="flex items-center justify-between stagger-1 animate-fade-in-up">
+              <div className="mt-3 rounded-lg border bg-secondary p-4 space-y-3 stagger-4 animate-fade-in-up">
+                <div className="flex flex-wrap items-center justify-between gap-2 stagger-1 animate-fade-in-up">
                   <span className="text-sm font-medium">Auto rules</span>
-                  <Badge variant="outline" className="text-xs press-scale">
+                  <Badge variant="outline" className="max-w-full text-xs press-scale">
                     Right now: {currentPeriod.period.charAt(0).toUpperCase() + currentPeriod.period.slice(1)}, using {currentPeriod.theme}
                   </Badge>
                 </div>
@@ -288,20 +288,20 @@ export default function SettingsPage() {
                       <div
                         key={rule.key}
                         className={cn(
-                          'flex items-center justify-between rounded-lg p-3 text-sm transition-all duration-fast press-scale',
+                          'flex flex-wrap items-center justify-between gap-x-3 gap-y-2 rounded-lg p-3 text-sm transition-all duration-fast press-scale',
                           isCurrent ? 'bg-accent/10 border-accent' : 'bg-background hover:bg-accent/5'
                         )}
                         style={{ animationDelay: `${index * 50}ms` }}
                       >
-                        <div className="flex items-center gap-3">
-                          <span className="w-16 font-medium">{rule.label}</span>
-                          <span className="text-muted">{rule.time}</span>
-                          <Badge variant="outline" className="text-xs press-scale">
+                        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="w-12 shrink-0 font-medium sm:w-16">{rule.label}</span>
+                          <span className="whitespace-nowrap text-muted">{rule.time}</span>
+                          <Badge variant="outline" className="shrink-0 text-xs press-scale">
                             {rule.theme}
                           </Badge>
                         </div>
                         {isCurrent && (
-                          <div className="flex items-center gap-1 text-accent text-xs stagger-1 animate-fade-in-up">
+                          <div className="flex shrink-0 items-center gap-1 text-accent text-xs stagger-1 animate-fade-in-up">
                             <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" />
                             Active
                           </div>
