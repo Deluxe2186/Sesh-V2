@@ -197,12 +197,12 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
 
         {/* Sidebar */}
         <div className="order-1 flex w-full shrink-0 flex-col gap-4 lg:order-none lg:w-[360px] animate-fade-in-left">
-          <LiveSessionCard spotId={spot.id} />
+          <LiveSessionCard spot={spot} />
           <DevTools spotId={spot.id} />
         </div>
       </div>
 
-      <MobileSessionBar spotId={spot.id} />
+      <MobileSessionBar spot={spot} />
     </div>
   );
 }

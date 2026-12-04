@@ -2,13 +2,15 @@
 
 import { Ghost, LogOut, User, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
 import { useSessions, SELF_ID } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
+import { checkSpotProximity } from '@/lib/proximity';
 import { relativeDuration } from '@/lib/time';
-import type { Level, Stance } from '@/types';
+import type { Level, Spot, Stance } from '@/types';
 
 interface AvatarRow {
   id: string;
@@ -29,7 +31,8 @@ function getInitials(name?: string): string {
     .toUpperCase();
 }
 
-export default function LiveSessionCard({ spotId }: { spotId: string }) {
+export default function LiveSessionCard({ spot }: { spot: Spot }) {
+  const spotId = spot.id;
   const router = useRouter();
   const { user, ready: authReady } = useAuth();
   const { settings, toggle } = useSettings();
@@ -40,6 +43,7 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
   const count = session?.members.length ?? 0;
   const isJoined = session?.members.some((m) => m.id === SELF_ID) ?? false;
   const ghost = settings.ghostMode;
+  const [checking, setChecking] = useState(false);
 
   function buildMember() {
     const named = settings.showByName;
@@ -52,7 +56,7 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
     };
   }
 
-  function handleJoin() {
+  async function handleJoin() {
     if (ghost) return;
     if (!authReady) return;
     if (!user) {
@@ -60,6 +64,15 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
       router.push(`/login?redirect=${encodeURIComponent(`/spot/${spotId}`)}`);
       return;
     }
+
+    setChecking(true);
+    const nearby = await checkSpotProximity(spot);
+    setChecking(false);
+    if (!nearby.ok) {
+      toast.error(nearby.message);
+      return;
+    }
+
     if (session) {
       joinSession(spotId, buildMember());
       toast.success("You joined the session");
@@ -194,15 +207,17 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
           <Button
             className="w-full rounded-full press-scale hover-lift stagger-1 animate-fade-in-up"
             onClick={handleJoin}
+            disabled={checking}
           >
-            Join session
+            {checking ? 'Checking you are here...' : 'Join session'}
           </Button>
         ) : (
           <Button
             className="w-full rounded-full press-scale hover-lift stagger-1 animate-fade-in-up"
             onClick={handleJoin}
+            disabled={checking}
           >
-            Start the first session
+            {checking ? 'Checking you are here...' : 'Start the first session'}
           </Button>
         )}
       </div>
