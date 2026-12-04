@@ -66,6 +66,10 @@ export async function signUp(input: SignUpInput): Promise<SeshUser | null> {
   const handle = sanitizeHandle(input.handle);
   const email = input.email.trim().toLowerCase();
 
+  // The database rejects a taken username with a vague error, so check first.
+  const { data: taken } = await supabase.from('profiles').select('id').eq('handle', handle).limit(1);
+  if (taken?.length) throw new Error('That username is already taken.');
+
   const { data, error } = await supabase.auth.signUp({
     email,
     password: input.password,

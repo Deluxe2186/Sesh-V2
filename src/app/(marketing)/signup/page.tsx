@@ -40,6 +40,8 @@ export default function SignupPage() {
       next.handle = 'Pick a username.';
     } else if (!/^[a-zA-Z0-9_]+$/.test(handle.replace(/^@/, '').trim())) {
       next.handle = 'Use letters, numbers and underscores only.';
+    } else if (!/^.{3,30}$/.test(handle.replace(/^@/, '').trim())) {
+      next.handle = 'Use 3 to 30 characters.';
     }
     if (!email.trim()) {
       next.email = 'Enter your email.';
