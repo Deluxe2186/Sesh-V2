@@ -5,16 +5,19 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
+import DobField from '@/components/DobField';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/components/AuthProvider';
+import { MIN_AGE, ageFrom, blockAge, isAgeBlocked } from '@/lib/age';
 
 interface Errors {
   name?: string;
   handle?: string;
   email?: string;
   password?: string;
+  dob?: string;
   form?: string;
 }
 
@@ -25,6 +28,7 @@ export default function SignupPage() {
   const [handle, setHandle] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [dob, setDob] = useState('');
   const [shareLocation, setShareLocation] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -36,6 +40,8 @@ export default function SignupPage() {
       next.handle = 'Pick a username.';
     } else if (!/^[a-zA-Z0-9_]+$/.test(handle.replace(/^@/, '').trim())) {
       next.handle = 'Use letters, numbers and underscores only.';
+    } else if (!/^.{3,30}$/.test(handle.replace(/^@/, '').trim())) {
+      next.handle = 'Use 3 to 30 characters.';
     }
     if (!email.trim()) {
       next.email = 'Enter your email.';
@@ -46,6 +52,15 @@ export default function SignupPage() {
       next.password = 'Create a password.';
     } else if (password.length < 6) {
       next.password = 'Password must be at least 6 characters.';
+    }
+    const age = ageFrom(dob);
+    if (Number.isNaN(age)) {
+      next.dob = 'Enter a real date, with a 4-digit year.';
+    } else if (age < MIN_AGE) {
+      blockAge();
+      next.dob = `You must be ${MIN_AGE} or older to join this test of Sesh.`;
+    } else if (isAgeBlocked()) {
+      next.dob = 'An under-18 date was entered on this browser. Try again in 24 hours.';
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -132,6 +147,15 @@ export default function SignupPage() {
                 placeholder="••••••••"
                 error={errors.password}
                 autoComplete="new-password"
+              />
+
+              {/* Checked in the browser only; the date of birth is not saved. */}
+              <DobField
+                error={errors.dob}
+                onChange={(v) => {
+                  setDob(v);
+                  setErrors((prev) => ({ ...prev, dob: undefined }));
+                }}
               />
 
               <label
