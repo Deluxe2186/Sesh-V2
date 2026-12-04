@@ -22,6 +22,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { PanelCollapseToggle, usePanelCollapsed } from '@/components/PanelCollapseToggle';
 import { useSessions, SELF_ID } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import { useAuth } from '@/components/AuthProvider';
@@ -189,6 +190,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
   const [starting, setStarting] = useState(false);
 
   const panelRef = useRef<HTMLElement | null>(null);
+  const { collapsed, toggle: toggleCollapsed } = usePanelCollapsed('explore');
 
   // How far to shift a focused spot so the floating panel does not cover it.
   function getFocusOffset(): [number, number] {
@@ -320,9 +322,15 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       <aside
         ref={panelRef}
         aria-label="Find spots"
-        className="absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex h-[40dvh] flex-col overflow-hidden rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px]"
+        className={`absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex ${
+          collapsed ? 'h-auto' : 'h-[40dvh]'
+        } flex-col overflow-hidden rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px]`}
       >
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b px-4 py-3">
+        <div
+          className={`flex shrink-0 items-center justify-between gap-3 px-4 py-3 ${
+            collapsed ? '' : 'border-b'
+          }`}
+        >
           <div className="min-w-0">
             <h1 className="truncate text-lg font-bold font-display lg:text-xl">Spots near you</h1>
             <p className="truncate text-xs text-muted flex items-center gap-1.5">Sorted by live activity <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span></p>
@@ -336,9 +344,20 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             <Zap className="h-4 w-4" />
             Start a session
           </button>
+          <PanelCollapseToggle
+            collapsed={collapsed}
+            onToggle={toggleCollapsed}
+            controls="explore-spot-list"
+            label="the spot list"
+          />
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3">
+        <div
+          id="explore-spot-list"
+          className={`${
+            collapsed ? 'hidden' : 'flex'
+          } min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain p-3`}
+        >
         <div className="flex-shrink-0 flex flex-wrap gap-2 animate-stagger-fade-in" role="group" aria-label="Filter spots">
           {FILTER_PILLS.map((pill, index) => (
             <FilterPill

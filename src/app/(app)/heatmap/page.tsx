@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { MapPin, Sunrise, Sun, Sunset, Moon, Calendar } from 'lucide-react';
 import { getSpots } from '@/lib/api.client';
 import type { Spot, BusyByTime } from '@/types';
+import { PanelCollapseToggle, usePanelCollapsed } from '@/components/PanelCollapseToggle';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import HeatmapMapClient from '@/components/HeatmapMapClient';
 import ActivityLegend from '@/components/ActivityLegend';
@@ -27,6 +28,7 @@ export default function HeatmapPage() {
   const [selectedSpotId, setSelectedSpotId] = useState<string | null>(null);
   const [focusRequest, setFocusRequest] = useState<{ id: string; request: number } | null>(null);
   const panelRef = useRef<HTMLElement | null>(null);
+  const { collapsed, toggle: toggleCollapsed } = usePanelCollapsed('heatmap');
   const router = useRouter();
 
   // Push a focused spot out from under the floating panel.
@@ -160,18 +162,33 @@ export default function HeatmapPage() {
       <aside
         ref={panelRef}
         aria-label="Heatmap filters and top spots"
-        className="absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex h-[40dvh] flex-col overflow-y-auto overscroll-contain rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:pointer-events-none lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px] lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none"
+        className={`absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex ${
+          collapsed ? 'h-auto' : 'h-[40dvh]'
+        } flex-col overflow-y-auto overscroll-contain rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:pointer-events-none lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px] lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none`}
       >
         {/* Controls */}
-        <div className="shrink-0 space-y-4 border-b p-4 lg:pointer-events-auto lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md">
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold font-display lg:text-xl">Heatmap</h1>
-            <p className="truncate text-xs text-muted flex items-center gap-1.5">
-              Skate activity across {spots.length} Lagos spots
-              <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span>
-            </p>
+        <div
+          className={`shrink-0 space-y-4 p-4 lg:pointer-events-auto lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md ${
+            collapsed ? '' : 'border-b'
+          }`}
+        >
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="truncate text-lg font-bold font-display lg:text-xl">Heatmap</h1>
+              <p className="truncate text-xs text-muted flex items-center gap-1.5">
+                Skate activity across {spots.length} Lagos spots
+                <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span>
+              </p>
+            </div>
+            <PanelCollapseToggle
+              collapsed={collapsed}
+              onToggle={toggleCollapsed}
+              controls="heatmap-controls heatmap-top-spots"
+              label="the heatmap filters"
+            />
           </div>
 
+          <div id="heatmap-controls" className={collapsed ? 'hidden' : 'space-y-4'}>
           {/* Time of Day Selector */}
           <div>
             <p className="mb-3 text-sm font-medium">Time of day</p>
@@ -222,10 +239,16 @@ export default function HeatmapPage() {
 
           {/* Description Sentence */}
           <p className="border-t pt-3 text-sm text-muted">{description}</p>
+          </div>
         </div>
 
         {/* Top Spots This Week */}
-        <div className="min-w-0 p-4 lg:pointer-events-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md">
+        <div
+          id="heatmap-top-spots"
+          className={`min-w-0 p-4 lg:pointer-events-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md ${
+            collapsed ? 'hidden' : ''
+          }`}
+        >
           <h2 className="flex min-w-0 items-start gap-2 text-base font-semibold leading-snug">
             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
             <span className="min-w-0 flex items-center gap-1.5">Top spots this week <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span></span>
