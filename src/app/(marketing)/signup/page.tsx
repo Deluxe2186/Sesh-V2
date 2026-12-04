@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
+import DobField from '@/components/DobField';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PasswordField } from '@/components/ui/PasswordField';
@@ -52,10 +53,12 @@ export default function SignupPage() {
     }
     const age = ageFrom(dob);
     if (Number.isNaN(age)) {
-      next.dob = 'Enter your date of birth.';
-    } else if (isAgeBlocked() || age < MIN_AGE) {
+      next.dob = 'Enter a real date, with a 4-digit year.';
+    } else if (age < MIN_AGE) {
       blockAge();
       next.dob = `You must be ${MIN_AGE} or older to join this test of Sesh.`;
+    } else if (isAgeBlocked()) {
+      next.dob = 'An under-18 date was entered on this browser. Try again in 24 hours.';
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -145,14 +148,12 @@ export default function SignupPage() {
               />
 
               {/* Checked in the browser only; the date of birth is not saved. */}
-              <Field
-                id="dob"
-                label="Date of birth"
-                type="date"
-                value={dob}
-                onChange={setDob}
+              <DobField
                 error={errors.dob}
-                autoComplete="bday"
+                onChange={(v) => {
+                  setDob(v);
+                  setErrors((prev) => ({ ...prev, dob: undefined }));
+                }}
               />
 
               <label
