@@ -98,7 +98,7 @@ export default function LandingPage() {
                     Lagos · Live map
                   </span>
                   <span className="rounded-full bg-[var(--live)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--live)]">
-                    8 spots active
+                    Find the session
                   </span>
                 </div>
                 <div
@@ -145,7 +145,7 @@ export default function LandingPage() {
                       </p>
                       <p className="flex items-center gap-1 text-xs text-muted">
                         <Users className="h-3 w-3" />
-                        5 skating now
+                        Built for Lagos
                       </p>
                     </div>
                     <MapPin className="ml-auto h-4 w-4 text-accent" />
