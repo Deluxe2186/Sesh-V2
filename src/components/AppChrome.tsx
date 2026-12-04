@@ -2,21 +2,14 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
-import { LogOut, Search, WifiOff, X } from 'lucide-react';
+import { Search, WifiOff, X } from 'lucide-react';
 import { useRef, useState, useEffect } from 'react';
+import AccountMenu from '@/components/AccountMenu';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { useAuth } from '@/components/AuthProvider';
 import { useSettings } from '@/lib/settings';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 
@@ -24,7 +17,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const { user, logOut } = useAuth();
+  const { user } = useAuth();
   const { settings } = useSettings();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -32,15 +25,6 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   // On Explore and Heatmap the map fills the screen and everything else floats over it.
   const fullMap = pathname === '/explore' || pathname === '/heatmap';
-
-  const displayName = user?.name ?? 'Guest';
-  const handle = user?.handle ?? 'guest';
-  const initials = displayName
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
 
   // Guard: redirect to onboarding if signed in but missing stance/level
   // (except on onboarding page itself, login, signup, and marketing pages)
@@ -91,11 +75,6 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     if (e.key === 'Enter') {
       handleSearch(e as unknown as React.FormEvent);
     }
-  }
-
-  async function handleLogOut() {
-    await logOut();
-    router.push('/login');
   }
 
   return (
@@ -190,38 +169,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
             <div className="hidden lg:block">
               <ThemeQuickToggle />
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <button
-                  type="button"
-                  aria-label="Account menu"
-                  className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground lg:h-9 lg:w-9"
-                  title={`@${handle}`}
-                >
-                  {initials}
-                </button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuLabel className="flex flex-col gap-0.5">
-                  <span className="text-sm font-medium">{displayName}</span>
-                  <span className="text-xs font-normal text-muted">
-                    @{handle}
-                  </span>
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <Link href="/profile">
-                  <DropdownMenuItem>Profile</DropdownMenuItem>
-                </Link>
-                <Link href="/settings">
-                  <DropdownMenuItem>Settings</DropdownMenuItem>
-                </Link>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={handleLogOut} className="text-muted">
-                  <LogOut className="mr-2 h-4 w-4" />
-                  Log out
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
+            <AccountMenu className="lg:h-9 lg:w-9" />
           </div>
         </header>
         <main

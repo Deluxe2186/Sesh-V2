@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import AccountMenu from '@/components/AccountMenu';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
@@ -56,14 +57,7 @@ export default function MarketingNav() {
             <ThemeQuickToggle />
           </div>
           {isLoggedIn ? (
-            <Link href="/explore" className="flex h-11 w-11 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground press-scale" title={`@${user.handle}`}>
-              {user.name
-                .split(' ')
-                .map((part) => part[0])
-                .join('')
-                .slice(0, 2)
-                .toUpperCase()}
-            </Link>
+            <AccountMenu />
           ) : (
             <>
               <Link href="/login">
