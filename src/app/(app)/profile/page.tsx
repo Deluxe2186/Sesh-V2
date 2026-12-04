@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
 import { useSettings } from '@/lib/settings';
+import { formatDuration } from '@/lib/time';
 import { getSpots, getCurrentUser, updateProfile, getRecentSessions, getProfileStats } from '@/lib/api.client';
 import type { ProfileStats } from '@/lib/api.client';
 import type { Spot, Obstacle } from '@/types';
@@ -64,11 +65,6 @@ function getInitials(name: string): string {
     .toUpperCase();
 }
 
-function formatHours(hours: number): string {
-  if (hours < 1) return `${Math.round(hours * 60)} min`;
-  return `${hours}h`;
-}
-
 export default function ProfilePage() {
   const { user, logOut } = useAuth();
   const { settings } = useSettings();
@@ -79,7 +75,7 @@ export default function ProfilePage() {
     spotName: string;
     area: string;
     date: string;
-    hours: number;
+    durationMin: number;
   }[]>([]);
   const [profileStats, setProfileStats] = useState<ProfileStats>({
     sessionHours: 0,
@@ -159,7 +155,7 @@ export default function ProfilePage() {
             spotName: s.spotName || 'Unknown Spot',
             area: s.area || '',
             date: new Date(s.date).toLocaleDateString(),
-            hours: s.durationMin / 60,
+            durationMin: s.durationMin,
           }))
         );
       }
@@ -512,7 +508,7 @@ export default function ProfilePage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium">{formatHours(session.hours)}</p>
+                  <p className="font-medium">{formatDuration(session.durationMin)}</p>
                   <p className="text-xs text-muted">{session.date}</p>
                 </div>
               </div>
