@@ -166,8 +166,9 @@ export default function HeatmapPage() {
         <div className="shrink-0 space-y-4 border-b p-4 lg:pointer-events-auto lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md">
           <div className="min-w-0">
             <h1 className="truncate text-lg font-bold font-display lg:text-xl">Heatmap</h1>
-            <p className="truncate text-xs text-muted">
+            <p className="truncate text-xs text-muted flex items-center gap-1.5">
               Skate activity across {spots.length} Lagos spots
+              <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span>
             </p>
           </div>
 
@@ -227,7 +228,7 @@ export default function HeatmapPage() {
         <div className="min-w-0 p-4 lg:pointer-events-auto lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:overscroll-contain lg:rounded-[28px] lg:border lg:bg-surface/90 lg:p-5 lg:shadow-xl lg:backdrop-blur-md">
           <h2 className="flex min-w-0 items-start gap-2 text-base font-semibold leading-snug">
             <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
-            <span className="min-w-0">Top spots this week</span>
+            <span className="min-w-0 flex items-center gap-1.5">Top spots this week <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span></span>
           </h2>
           <ol className="mt-3 flex min-w-0 flex-col gap-2">
             {topSpots.map((spot) => {

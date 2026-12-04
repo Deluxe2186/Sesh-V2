@@ -84,7 +84,10 @@ export default function LiveSessionCard({ spotId }: { spotId: string }) {
         <span className="text-5xl font-bold leading-none font-display transition-colors duration-normal group-hover:text-accent">
           {count}
         </span>
-        <span className="pb-1 text-sm font-medium text-muted">skating now</span>
+        <span className="pb-1 text-sm font-medium text-muted flex items-center gap-1.5">
+          skating now
+          <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span>
+        </span>
       </div>
 
       {count > 0 ? (
