@@ -33,13 +33,6 @@ const STEPS = [
   },
 ];
 
-// Real numbers from our survey of 30 Lagos skaters (20 to 25 November 2026)
-const TRUST_SIGNALS = [
-  { label: 'would use Sesh', value: '79%' },
-  { label: 'have found an empty spot or a bad session', value: '83%' },
-  { label: 'Lagos skaters surveyed', value: '30' },
-];
-
 export default function LandingPage() {
   return (
     <div className="flex min-h-[100dvh] flex-col bg-background">
@@ -60,18 +53,8 @@ export default function LandingPage() {
               No more showing up to empty plazas. No more missed sessions.
             </p>
 
-            {/* Trust signals - minimal, inline */}
-            <div className="mt-8 flex flex-wrap items-center gap-4 text-sm text-muted justify-center md:justify-start stagger-4 animate-fade-in-up" role="list" aria-label="Trust signals">
-              {TRUST_SIGNALS.map((signal, i) => (
-                <span key={i} className="flex items-center gap-1.5" role="listitem">
-                  <span className="font-semibold">{signal.value}</span>
-                  <span>{signal.label}</span>
-                </span>
-              ))}
-            </div>
-
             {/* Primary CTA */}
-            <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start stagger-5 animate-fade-in-up">
+            <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start stagger-4 animate-fade-in-up">
               <Link href="/explore">
                 <Button size="lg" className="rounded-full px-8 text-base min-h-[48px] w-full sm:w-auto press-scale" aria-label="Open the live map to see active spots">
                   Open the map
