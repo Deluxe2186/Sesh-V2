@@ -9,12 +9,14 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/components/AuthProvider';
+import { MIN_AGE, ageFrom, blockAge, isAgeBlocked } from '@/lib/age';
 
 interface Errors {
   name?: string;
   handle?: string;
   email?: string;
   password?: string;
+  dob?: string;
   form?: string;
 }
 
@@ -25,6 +27,7 @@ export default function SignupPage() {
   const [handle, setHandle] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [dob, setDob] = useState('');
   const [shareLocation, setShareLocation] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -46,6 +49,13 @@ export default function SignupPage() {
       next.password = 'Create a password.';
     } else if (password.length < 6) {
       next.password = 'Password must be at least 6 characters.';
+    }
+    const age = ageFrom(dob);
+    if (Number.isNaN(age)) {
+      next.dob = 'Enter your date of birth.';
+    } else if (isAgeBlocked() || age < MIN_AGE) {
+      blockAge();
+      next.dob = `You must be ${MIN_AGE} or older to join this test of Sesh.`;
     }
     setErrors(next);
     return Object.keys(next).length === 0;
@@ -132,6 +142,17 @@ export default function SignupPage() {
                 placeholder="••••••••"
                 error={errors.password}
                 autoComplete="new-password"
+              />
+
+              {/* Checked in the browser only; the date of birth is not saved. */}
+              <Field
+                id="dob"
+                label="Date of birth"
+                type="date"
+                value={dob}
+                onChange={setDob}
+                error={errors.dob}
+                autoComplete="bday"
               />
 
               <label
