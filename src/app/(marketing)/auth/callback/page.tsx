@@ -13,9 +13,23 @@ export default function AuthCallback() {
     const code = searchParams.get('code');
     const next = searchParams.get('next') || '/explore';
 
+    // Google and Supabase hand failures back on the query string rather than
+    // as a code, so pass the real reason on instead of a generic message.
+    const oauthError =
+      searchParams.get('error_description') || searchParams.get('error');
+    if (oauthError) {
+      router.push(`/login?error=${encodeURIComponent(oauthError)}`);
+      return;
+    }
+
     if (code) {
       const supabase = createClient();
-      supabase.auth.exchangeCodeForSession(code).then(async () => {
+      supabase.auth.exchangeCodeForSession(code).then(async ({ error }) => {
+        if (error) {
+          router.push(`/login?error=${encodeURIComponent(error.message)}`);
+          return;
+        }
+
         // Carry over the Terms acceptance recorded before a Google sign-in.
         let acceptedAt: string | null = null;
         try {
@@ -34,7 +48,9 @@ export default function AuthCallback() {
         router.refresh();
       });
     } else {
-      router.push(`/login?error=${encodeURIComponent('Invalid confirmation link')}`);
+      router.push(
+        `/login?error=${encodeURIComponent('That sign-in link was missing its code. Try again.')}`
+      );
     }
   }, [router, searchParams]);
 

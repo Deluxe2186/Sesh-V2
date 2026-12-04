@@ -2,8 +2,8 @@
 
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useState } from 'react';
 import GoogleButton from '@/components/GoogleButton';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,15 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
+  const searchParams = useSearchParams();
+
+  // A failed Google sign-in comes back here with the reason on the URL.
+  const incomingError = searchParams.get('error');
+  useEffect(() => {
+    if (incomingError) {
+      setErrors((current) => ({ ...current, form: incomingError }));
+    }
+  }, [incomingError]);
 
   function validate(): boolean {
     const next: Errors = {};
