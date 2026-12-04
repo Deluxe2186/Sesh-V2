@@ -22,6 +22,8 @@ export interface SignUpInput {
   email: string;
   password: string;
   shareLocation: boolean;
+  /** When the user ticked the Terms and Privacy box, as an ISO date. */
+  termsAcceptedAt?: string;
 }
 
 // Singleton Supabase client for client-side use
@@ -78,6 +80,7 @@ export async function signUp(input: SignUpInput): Promise<SeshUser | null> {
         name: input.name.trim(),
         handle,
         shareLocation: input.shareLocation,
+        termsAcceptedAt: input.termsAcceptedAt,
         onboardingCompleted: false, // New users need onboarding
       },
     },

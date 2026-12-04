@@ -281,6 +281,12 @@ export default function LandingPage() {
             <a href="#how-it-works" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
               How it works
             </a>
+            <Link href="/terms" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+              Terms
+            </Link>
+            <Link href="/privacy" className="hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 rounded transition-colors duration-fast">
+              Privacy
+            </Link>
           </nav>
         </div>
       </footer>

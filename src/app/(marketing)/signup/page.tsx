@@ -6,6 +6,8 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
 import DobField from '@/components/DobField';
+import GoogleButton from '@/components/GoogleButton';
+import { TERMS_FLAG } from '@/lib/terms';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { PasswordField } from '@/components/ui/PasswordField';
@@ -18,6 +20,7 @@ interface Errors {
   email?: string;
   password?: string;
   dob?: string;
+  accepted?: string;
   form?: string;
 }
 
@@ -30,6 +33,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState('');
   const [dob, setDob] = useState('');
   const [shareLocation, setShareLocation] = useState(false);
+  const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -62,6 +66,7 @@ export default function SignupPage() {
     } else if (isAgeBlocked()) {
       next.dob = 'An under-18 date was entered on this browser. Try again in 24 hours.';
     }
+    if (!accepted) next.accepted = 'Please accept the Terms and Privacy Policy.';
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -77,6 +82,7 @@ export default function SignupPage() {
         email,
         password,
         shareLocation,
+        termsAcceptedAt: new Date().toISOString(),
       });
       if (user) {
         router.push('/onboarding');
@@ -174,6 +180,35 @@ export default function SignupPage() {
                 </span>
               </label>
 
+              <label
+                htmlFor="accept-terms"
+                className="flex cursor-pointer items-start gap-3 rounded-[12px] border bg-background p-3 transition-all duration-fast hover:border-accent/30"
+              >
+                <Checkbox
+                  id="accept-terms"
+                  checked={accepted}
+                  onCheckedChange={(v) => {
+                    setAccepted(v === true);
+                    setErrors((prev) => ({ ...prev, accepted: undefined }));
+                  }}
+                  className="mt-0.5"
+                />
+                <span className="text-sm leading-[150%] text-muted">
+                  I am 18 or older and I accept the{' '}
+                  <Link href="/terms" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                    Terms of Use
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="text-accent hover:underline">
+                    Privacy Policy
+                  </Link>
+                  .
+                </span>
+              </label>
+              {errors.accepted && (
+                <span className="text-xs text-[var(--warning)]">{errors.accepted}</span>
+              )}
+
               <Button
                 type="submit"
                 className="mt-2 w-full rounded-full press-scale hover-lift stagger-6 animate-fade-in-up"
@@ -182,6 +217,23 @@ export default function SignupPage() {
                 {submitting ? 'Creating account…' : 'Create account'}
               </Button>
             </form>
+
+            <div className="my-5 flex items-center gap-3 text-xs text-muted">
+              <span className="h-px flex-1 bg-border" />
+              or
+              <span className="h-px flex-1 bg-border" />
+            </div>
+
+            <GoogleButton
+              next="/onboarding"
+              disabled={!accepted || !dob}
+              disabledHint="Enter your date of birth and accept the Terms first."
+              onBeforeSignIn={() => {
+                try {
+                  localStorage.setItem(TERMS_FLAG, new Date().toISOString());
+                } catch {}
+              }}
+            />
 
             <p className="mt-4 text-center text-xs text-muted stagger-7 animate-fade-in-up">
               Your location is never shared unless you choose to.
