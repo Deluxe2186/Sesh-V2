@@ -1,0 +1,197 @@
+'use client';
+
+import { createClient } from '@/lib/supabase/client';
+
+const BUCKET = 'spot-media';
+
+export interface ReviewMedia {
+  id: string;
+  kind: 'image' | 'video';
+  path: string;
+  url: string;
+  sizeBytes: number;
+}
+
+export interface ReviewSpot {
+  id: string;
+  name: string;
+  area: string;
+  status: 'pending_review' | 'approved' | 'rejected';
+  lat: number;
+  lng: number;
+  obstacles: string[];
+  surface: string;
+  shelter: string;
+  securityLevel: string;
+  securityNote: string;
+  bestTime: string;
+  notes: string;
+  howToFind: string;
+  approximateLocation: boolean;
+  createdAt: string;
+  submittedBy: { name: string; handle: string } | null;
+  media: ReviewMedia[];
+}
+
+function publicUrl(path: string): string {
+  return createClient().storage.from(BUCKET).getPublicUrl(path).data.publicUrl;
+}
+
+/** Whether the signed-in user may use the review queue. */
+export async function isAdmin(): Promise<boolean> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return false;
+
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('is_admin')
+    .eq('id', user.id)
+    .maybeSingle();
+
+  if (error) return false;
+  return Boolean(data?.is_admin);
+}
+
+type SpotRow = {
+  id: string;
+  name: string;
+  area: string;
+  status: ReviewSpot['status'];
+  lat: number;
+  lng: number;
+  obstacles: string[] | null;
+  surface: string | null;
+  shelter: string | null;
+  security_level: string | null;
+  security_note: string | null;
+  best_time: string | null;
+  notes: string | null;
+  how_to_find: string | null;
+  approximate_location: boolean | null;
+  created_at: string;
+  profiles: { name: string | null; handle: string | null } | { name: string | null; handle: string | null }[] | null;
+  spot_media:
+    | { id: string; kind: 'image' | 'video'; path: string; size_bytes: number }[]
+    | null;
+};
+
+function mapSpot(row: SpotRow): ReviewSpot {
+  const submitter = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
+  return {
+    id: row.id,
+    name: row.name,
+    area: row.area,
+    status: row.status,
+    lat: row.lat,
+    lng: row.lng,
+    obstacles: row.obstacles ?? [],
+    surface: row.surface ?? '',
+    shelter: row.shelter ?? '',
+    securityLevel: row.security_level ?? '',
+    securityNote: row.security_note ?? '',
+    bestTime: row.best_time ?? '',
+    notes: row.notes ?? '',
+    howToFind: row.how_to_find ?? '',
+    approximateLocation: Boolean(row.approximate_location),
+    createdAt: row.created_at,
+    submittedBy: submitter?.handle
+      ? { name: submitter.name ?? '', handle: submitter.handle }
+      : null,
+    media: (row.spot_media ?? []).map((m) => ({
+      id: m.id,
+      kind: m.kind,
+      path: m.path,
+      url: publicUrl(m.path),
+      sizeBytes: m.size_bytes,
+    })),
+  };
+}
+
+const SELECT = `
+  id, name, area, status, lat, lng, obstacles, surface, shelter,
+  security_level, security_note, best_time, notes, how_to_find,
+  approximate_location, created_at,
+  profiles:created_by (name, handle),
+  spot_media (id, kind, path, size_bytes)
+`;
+
+/** Every submission, oldest pending first so the queue reads top to bottom. */
+export async function getSubmissions(
+  status?: ReviewSpot['status']
+): Promise<ReviewSpot[]> {
+  const supabase = createClient();
+  let query = supabase.from('spots').select(SELECT).order('created_at', { ascending: false });
+  if (status) query = query.eq('status', status);
+
+  const { data, error } = await query;
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as unknown as SpotRow[]).map(mapSpot);
+}
+
+export async function setSpotStatus(
+  spotId: string,
+  status: ReviewSpot['status']
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from('spots')
+    .update({ status, verified: status === 'approved' })
+    .eq('id', spotId);
+  if (error) throw new Error(error.message);
+}
+
+/** Removes the storage file first, then the row that points at it. */
+export async function removeSpotMedia(media: ReviewMedia): Promise<void> {
+  const supabase = createClient();
+
+  const { error: fileError } = await supabase.storage.from(BUCKET).remove([media.path]);
+  if (fileError) throw new Error(fileError.message);
+
+  const { error } = await supabase.from('spot_media').delete().eq('id', media.id);
+  if (error) throw new Error(error.message);
+}
+
+/**
+ * Adds a photo or video to a spot. The file goes under the admin's own uid
+ * folder, which the bucket's insert policy already permits.
+ */
+export async function addSpotMedia(spotId: string, file: File): Promise<ReviewMedia> {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) throw new Error('Must be signed in');
+
+  const kind: ReviewMedia['kind'] = file.type.startsWith('video/') ? 'video' : 'image';
+  const extension = file.name.includes('.') ? file.name.split('.').pop() : undefined;
+  const safeExtension = extension?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'bin';
+  const path = `${user.id}/${spotId}-${Date.now()}.${safeExtension}`;
+
+  const { error: uploadError } = await supabase.storage
+    .from(BUCKET)
+    .upload(path, file, { contentType: file.type, upsert: false });
+  if (uploadError) throw new Error(uploadError.message);
+
+  const { data, error } = await supabase
+    .from('spot_media')
+    .insert({ spot_id: spotId, kind, path, size_bytes: file.size })
+    .select('id, kind, path, size_bytes')
+    .single();
+
+  if (error) {
+    // Don't leave an orphan file behind if the row fails.
+    await supabase.storage.from(BUCKET).remove([path]);
+    throw new Error(error.message);
+  }
+
+  return {
+    id: data.id,
+    kind: data.kind as ReviewMedia['kind'],
+    path: data.path,
+    url: publicUrl(data.path),
+    sizeBytes: data.size_bytes,
+  };
+}
