@@ -26,3 +26,17 @@ export function relativeDuration(startedAt: string): string {
   if (remMins === 0) return `${hours} hr ago`;
   return `${hours} hr ${remMins} min ago`;
 }
+
+/**
+ * A session length in whole minutes, read the way people say it:
+ * "45m", "1h", "1h 23m", "2h 05m".
+ */
+export function formatDuration(minutes: number): string {
+  const total = Math.max(0, Math.round(minutes));
+  if (total < 60) return `${total}m`;
+
+  const hours = Math.floor(total / 60);
+  const rest = total % 60;
+  if (rest === 0) return `${hours}h`;
+  return `${hours}h ${String(rest).padStart(2, '0')}m`;
+}
