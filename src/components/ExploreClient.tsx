@@ -25,6 +25,7 @@ import {
 import { PanelCollapseToggle, usePanelCollapsed } from '@/components/PanelCollapseToggle';
 import { useSessions, SELF_ID } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
+import { checkSpotProximity } from '@/lib/proximity';
 import { useAuth } from '@/components/AuthProvider';
 import type { Obstacle, Spot } from '@/types';
 import { toast } from 'sonner';
@@ -273,7 +274,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
     }));
   }
 
-  function handleStartSession() {
+  async function handleStartSession() {
     if (!sessionSpot) return;
     if (!authReady) return;
     if (!user) {
@@ -285,7 +286,21 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       toast.error('Ghost mode is on. Turn it off to start a session.');
       return;
     }
+
+    const target = spots.find((s) => s.id === sessionSpot);
+    if (!target) {
+      toast.error("Couldn't find that spot. Pick another one.");
+      return;
+    }
+
     setStarting(true);
+    const nearby = await checkSpotProximity(target);
+    if (!nearby.ok) {
+      setStarting(false);
+      toast.error(nearby.message);
+      return;
+    }
+
     const named = settings.showByName;
     startSession(sessionSpot, {
       id: SELF_ID,
@@ -450,7 +465,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             <DialogTitle>Are you at a skate spot?</DialogTitle>
             <DialogDescription>
               Pick where you are and start a session so other skaters can find
-              you.
+              you. We check your location to confirm you are at the spot.
             </DialogDescription>
           </DialogHeader>
           <div className="flex flex-col gap-2 py-2 animate-stagger-fade-in">
@@ -481,7 +496,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
               onClick={handleStartSession}
               disabled={starting || !sessionSpot}
             >
-              {starting ? 'Starting…' : 'Start session'}
+              {starting ? 'Checking you are there…' : 'Start session'}
             </Button>
           </DialogFooter>
         </DialogContent>

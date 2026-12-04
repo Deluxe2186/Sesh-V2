@@ -2,15 +2,18 @@
 
 import { Ghost } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { SELF_ID, useSessions } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
-import type { Level, Stance } from '@/types';
+import { checkSpotProximity } from '@/lib/proximity';
+import type { Level, Spot, Stance } from '@/types';
 
 // Floating pill above the nav (phones only): live count + Join / Leave.
-export default function MobileSessionBar({ spotId }: { spotId: string }) {
+export default function MobileSessionBar({ spot }: { spot: Spot }) {
+  const spotId = spot.id;
   const router = useRouter();
   const { user, ready: authReady } = useAuth();
   const { settings, toggle } = useSettings();
@@ -21,8 +24,9 @@ export default function MobileSessionBar({ spotId }: { spotId: string }) {
   const count = session?.members.length ?? 0;
   const isJoined = session?.members.some((m) => m.id === SELF_ID) ?? false;
   const ghost = settings.ghostMode;
+  const [checking, setChecking] = useState(false);
 
-  function handleJoin() {
+  async function handleJoin() {
     if (ghost) return;
     if (!authReady) return;
     if (!user) {
@@ -30,6 +34,15 @@ export default function MobileSessionBar({ spotId }: { spotId: string }) {
       router.push(`/login?redirect=${encodeURIComponent(`/spot/${spotId}`)}`);
       return;
     }
+
+    setChecking(true);
+    const nearby = await checkSpotProximity(spot);
+    setChecking(false);
+    if (!nearby.ok) {
+      toast.error(nearby.message);
+      return;
+    }
+
     const named = settings.showByName;
     const member = {
       id: SELF_ID,
@@ -82,8 +95,12 @@ export default function MobileSessionBar({ spotId }: { spotId: string }) {
             Leave
           </Button>
         ) : (
-          <Button className="min-h-[44px] rounded-full press-scale hover-lift stagger-2 animate-fade-in-up" onClick={handleJoin}>
-            {count > 0 ? 'Join' : 'Start session'}
+          <Button
+            className="min-h-[44px] rounded-full press-scale hover-lift stagger-2 animate-fade-in-up"
+            onClick={handleJoin}
+            disabled={checking}
+          >
+            {checking ? 'Checking...' : count > 0 ? 'Join' : 'Start session'}
           </Button>
         )}
       </div>
