@@ -372,6 +372,62 @@ export async function getRecentSessions(userId: string): Promise<RecentSessionRo
   }
 }
 
+export interface ProfileStats {
+  sessionHours: number;
+  spotsVisited: number;
+  spotsAdded: number;
+  sessionsJoined: number;
+}
+
+/**
+ * Real profile counters, worked out from the user's own rows.
+ * A brand new account gets zeros rather than made-up numbers.
+ */
+export async function getProfileStats(userId: string): Promise<ProfileStats> {
+  const supabase = getBrowserClient();
+  const empty: ProfileStats = {
+    sessionHours: 0,
+    spotsVisited: 0,
+    spotsAdded: 0,
+    sessionsJoined: 0,
+  };
+
+  try {
+    const [sessionsResult, spotsResult] = await Promise.all([
+      supabase
+        .from('sessions')
+        .select('spot_id, started_at, ended_at')
+        .eq('user_id', userId),
+      supabase
+        .from('spots')
+        .select('id', { count: 'exact', head: true })
+        .eq('created_by', userId),
+    ]);
+
+    if (sessionsResult.error) throw sessionsResult.error;
+
+    const sessions = sessionsResult.data ?? [];
+    let totalMs = 0;
+    const spotIds = new Set<string>();
+
+    for (const s of sessions) {
+      if (s.spot_id) spotIds.add(s.spot_id);
+      if (!s.ended_at) continue; // still live, not counted yet
+      const ms = new Date(s.ended_at).getTime() - new Date(s.started_at).getTime();
+      if (ms > 0) totalMs += ms;
+    }
+
+    return {
+      sessionHours: Math.round(totalMs / 3600000),
+      spotsVisited: spotIds.size,
+      spotsAdded: spotsResult.count ?? 0,
+      sessionsJoined: sessions.length,
+    };
+  } catch {
+    return empty;
+  }
+}
+
 /**
  * Report security issue - limited to one per user per spot per hour
  */
