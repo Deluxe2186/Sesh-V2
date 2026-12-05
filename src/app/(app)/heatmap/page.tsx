@@ -184,7 +184,7 @@ export default function HeatmapPage() {
             <PanelCollapseToggle
               collapsed={collapsed}
               onToggle={toggleCollapsed}
-              controls="heatmap-controls heatmap-top-spots"
+              controls="heatmap-controls heatmap-top-spots heatmap-legend"
               label="the heatmap filters"
             />
           </div>
@@ -296,7 +296,10 @@ export default function HeatmapPage() {
         </div>
 
         {/* Legend inside the sheet on phones */}
-        <div className="border-t p-4 lg:hidden">
+        <div
+          id="heatmap-legend"
+          className={`border-t p-4 lg:hidden ${collapsed ? 'hidden' : ''}`}
+        >
           <ActivityLegend flat />
         </div>
       </aside>

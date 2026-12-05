@@ -600,12 +600,14 @@ input,
 .map-full .leaflet-left { left: auto; right: 6px; }
 .map-full .leaflet-top { top: calc(9rem + env(safe-area-inset-top)); }
 .map-full .map-compass { top: calc(5.75rem + env(safe-area-inset-top)); right: 1rem; }
-.map-full .leaflet-bottom { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
+/* The attribution belongs in the corner. Only the locate button and legend
+   are lifted clear of the bottom sheet. */
+.map-full .leaflet-bottom { bottom: 0; }
+.map-full .leaflet-bottom.leaflet-right { right: 0; }
 .map-full .map-locate { bottom: calc(40dvh + 7.5rem + env(safe-area-inset-bottom)); }
 .map-full .heatmap-legend { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
 
 @media (min-width: 1024px) {
-  .map-full .leaflet-bottom { bottom: 0; }
   .map-full .map-locate { bottom: 6rem; }
   .map-full .map-locate.left-4 { left: 430px; }
   .map-full .heatmap-legend { bottom: 6rem; left: 430px; }
@@ -688,65 +690,47 @@ input,
   border: 1px solid var(--border);
 }
 /* ========================================
-   MAP CONTROLS - match the floating pills the rest of the app uses
+   MAP ZOOM CONTROLS - restyled only. No transitions, hover or focus effects:
+   on touch they stuck after a tap and made the buttons feel broken.
    ======================================== */
 .leaflet-control-zoom.leaflet-bar {
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 9999px;
   background: var(--surface);
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
   box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.25);
 }
 
 .leaflet-control-zoom.leaflet-bar a,
 .leaflet-control-zoom.leaflet-bar a:hover,
 .leaflet-control-zoom.leaflet-bar a:focus,
-.leaflet-control-zoom.leaflet-bar a:active {
+.leaflet-control-zoom.leaflet-bar a:active,
+.leaflet-control-zoom.leaflet-bar a:visited {
   width: 44px;
   height: 44px;
   line-height: 44px;
   border: none;
   border-radius: 0;
-  background: transparent;
-  color: var(--muted);
+  background: var(--surface);
+  color: var(--foreground);
   font-size: 1.25rem;
   font-weight: 600;
-  /* Stops the grey flash and the double-tap delay on phones, which made the
-     buttons feel like they were misfiring. */
+  transition: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   user-select: none;
 }
 
-/* hairline between + and -, instead of Leaflet's boxed divider */
 .leaflet-control-zoom.leaflet-bar a + a {
   border-top: 1px solid var(--border);
-}
-
-/* Hover only where there is a real pointer: on touch it sticks after a tap. */
-@media (hover: hover) {
-  .leaflet-control-zoom.leaflet-bar a:hover {
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-}
-
-.leaflet-control-zoom.leaflet-bar a:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
 }
 
 .leaflet-control-zoom.leaflet-bar a.leaflet-disabled,
 .leaflet-control-zoom.leaflet-bar a.leaflet-disabled:hover {
   color: var(--border);
-  background: transparent;
   cursor: default;
 }
 
-/* Tighter on pointer devices, where 44px targets are not needed */
 @media (min-width: 1024px) {
   .leaflet-control-zoom.leaflet-bar a,
   .leaflet-control-zoom.leaflet-bar a:hover,
