@@ -689,59 +689,6 @@ input,
 [data-theme='dark'] .sesh-popup .leaflet-popup-content-wrapper {
   border: 1px solid var(--border);
 }
-/* ========================================
-   MAP ZOOM CONTROLS - restyled only. No transitions, hover or focus effects:
-   on touch they stuck after a tap and made the buttons feel broken.
-   ======================================== */
-.leaflet-control-zoom.leaflet-bar {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  background: var(--surface);
-  box-shadow: 0 10px 20px -8px rgb(0 0 0 / 0.25);
-}
-
-.leaflet-control-zoom.leaflet-bar a,
-.leaflet-control-zoom.leaflet-bar a:hover,
-.leaflet-control-zoom.leaflet-bar a:focus,
-.leaflet-control-zoom.leaflet-bar a:active,
-.leaflet-control-zoom.leaflet-bar a:visited {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-  border: none;
-  border-radius: 0;
-  background: var(--surface);
-  color: var(--foreground);
-  font-size: 1.25rem;
-  font-weight: 600;
-  transition: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  user-select: none;
-}
-
-.leaflet-control-zoom.leaflet-bar a + a {
-  border-top: 1px solid var(--border);
-}
-
-.leaflet-control-zoom.leaflet-bar a.leaflet-disabled,
-.leaflet-control-zoom.leaflet-bar a.leaflet-disabled:hover {
-  color: var(--border);
-  cursor: default;
-}
-
-@media (min-width: 1024px) {
-  .leaflet-control-zoom.leaflet-bar a,
-  .leaflet-control-zoom.leaflet-bar a:hover,
-  .leaflet-control-zoom.leaflet-bar a:focus,
-  .leaflet-control-zoom.leaflet-bar a:active {
-    width: 36px;
-    height: 36px;
-    line-height: 36px;
-    font-size: 1.125rem;
-  }
-}
 
 /* ========================================
    MAP ATTRIBUTION - required by OpenStreetMap, kept legible bottom right
