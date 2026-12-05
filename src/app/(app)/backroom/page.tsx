@@ -683,17 +683,29 @@ function EditRequestCard({
       )}
 
       <ul className="mt-4 space-y-2">
-        {(Object.keys(request.changes) as EditableField[]).map((field) => {
-          const value = request.changes[field];
-          return (
-            <li key={field} className="text-sm">
-              <span className="text-muted">{EDITABLE_FIELDS[field] ?? field}: </span>
-              <span className="font-medium">
-                {Array.isArray(value) ? value.join(', ') || 'none' : String(value) || 'empty'}
-              </span>
-            </li>
-          );
-        })}
+        {/* A moved pin is one correction, not two numbers. */}
+        {request.changes.lat !== undefined && request.changes.lng !== undefined && (
+          <li className="text-sm">
+            <span className="text-muted">Location: </span>
+            <span className="font-medium">
+              {Number(request.changes.lat).toFixed(5)},{' '}
+              {Number(request.changes.lng).toFixed(5)}
+            </span>
+          </li>
+        )}
+        {(Object.keys(request.changes) as EditableField[])
+          .filter((field) => field !== 'lat' && field !== 'lng')
+          .map((field) => {
+            const value = request.changes[field];
+            return (
+              <li key={field} className="text-sm">
+                <span className="text-muted">{EDITABLE_FIELDS[field] ?? field}: </span>
+                <span className="font-medium">
+                  {Array.isArray(value) ? value.join(', ') || 'none' : String(value) || 'empty'}
+                </span>
+              </li>
+            );
+          })}
       </ul>
 
       {request.status === 'open' && (

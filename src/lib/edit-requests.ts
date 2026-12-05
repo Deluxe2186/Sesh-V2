@@ -14,6 +14,8 @@ export const EDITABLE_FIELDS = {
   best_time: 'Best time',
   notes: 'Description',
   how_to_find: 'How to find it',
+  lat: 'Latitude',
+  lng: 'Longitude',
 } as const;
 
 export type EditableField = keyof typeof EDITABLE_FIELDS;

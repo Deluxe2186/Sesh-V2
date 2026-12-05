@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
 import { MapPin } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
@@ -23,6 +24,8 @@ interface SpotMapPickerProps {
   onApproximateChange: (value: boolean) => void;
   height?: string;
   disabled?: boolean;
+  /** Hidden where the viewer cannot set it, such as a skater's suggestion. */
+  showApproximate?: boolean;
 }
 
 export default function SpotMapPicker({
@@ -33,6 +36,7 @@ export default function SpotMapPicker({
   onApproximateChange,
   height = '320px',
   disabled = false,
+  showApproximate = true,
 }: SpotMapPickerProps) {
   const [mapError, setMapError] = useState<string | null>(null);
   // Unique per instance: the review queue can have several editors open.
@@ -59,7 +63,7 @@ export default function SpotMapPicker({
         )}
       </div>
       <div className="flex items-center gap-3 text-sm">
-        <div className="flex items-center gap-2">
+        <div className={cn('flex items-center gap-2', !showApproximate && 'hidden')}>
           <Switch
             id={switchId}
             checked={approximate}

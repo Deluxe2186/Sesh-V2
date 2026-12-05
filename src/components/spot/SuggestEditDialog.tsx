@@ -16,6 +16,7 @@ import { Label } from '@/components/ui/label';
 import { submitEditRequest, type ProposedChanges } from '@/lib/edit-requests';
 import type { Spot } from '@/types';
 import { cn } from '@/lib/utils';
+import SpotMapPicker from '@/components/SpotMapPicker';
 
 const OBSTACLES = [
   'Stairs',
@@ -61,6 +62,8 @@ export default function SuggestEditDialog({
   const [securityNote, setSecurityNote] = useState(spot.securityNote);
   const [bestTime, setBestTime] = useState(spot.bestTime);
   const [notes, setNotes] = useState(spot.notes);
+  const [lat, setLat] = useState(spot.lat);
+  const [lng, setLng] = useState(spot.lng);
   const [why, setWhy] = useState('');
   const [sending, setSending] = useState(false);
 
@@ -75,6 +78,13 @@ export default function SuggestEditDialog({
   if (securityNote.trim() !== spot.securityNote) changes.security_note = securityNote.trim();
   if (bestTime.trim() !== spot.bestTime) changes.best_time = bestTime.trim();
   if (notes.trim() !== spot.notes) changes.notes = notes.trim();
+  const movedMetres =
+    Math.hypot(lat - spot.lat, (lng - spot.lng) * Math.cos((spot.lat * Math.PI) / 180)) *
+    111_320;
+  if (movedMetres > 5) {
+    changes.lat = String(lat);
+    changes.lng = String(lng);
+  }
 
   const changeCount = Object.keys(changes).length;
 
@@ -198,6 +208,41 @@ export default function SuggestEditDialog({
               onChange={(e) => setNotes(e.target.value)}
             />
           </label>
+
+          <div>
+            <span className="text-sm font-medium">Location</span>
+            <p className="mb-2 text-xs text-muted">
+              Tap the map if the pin is in the wrong place.
+            </p>
+            <SpotMapPicker
+              lat={lat}
+              lng={lng}
+              onChange={(nextLat, nextLng) => {
+                setLat(nextLat);
+                setLng(nextLng);
+              }}
+              approximate={false}
+              onApproximateChange={() => {}}
+              showApproximate={false}
+              height="220px"
+              disabled={sending}
+            />
+            {movedMetres > 5 && (
+              <p className="mt-1 text-xs text-muted">
+                Moved about {Math.round(movedMetres)}m.{' '}
+                <button
+                  type="button"
+                  className="underline"
+                  onClick={() => {
+                    setLat(spot.lat);
+                    setLng(spot.lng);
+                  }}
+                >
+                  Put it back
+                </button>
+              </p>
+            )}
+          </div>
 
           <div>
             <Label htmlFor="suggest-why" className="text-sm font-medium">
