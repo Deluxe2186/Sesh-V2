@@ -20,7 +20,14 @@ import {
 import { SubmissionFile } from '@/types';
 import { toast } from 'sonner';
 
-interface FileWithPreview extends CompressedFileResult {
+/**
+ * A file in the picker. The upload bytes are optional here, unlike on
+ * CompressedFileResult: a file restored from a saved draft has been through
+ * JSON and only its thumbnail survives.
+ */
+interface FileWithPreview extends Omit<CompressedFileResult, 'blob' | 'mimeType'> {
+  blob?: Blob;
+  mimeType?: string;
   preview: string; // object URL for preview
   status: 'pending' | 'compressing' | 'done' | 'error';
   error?: string;
