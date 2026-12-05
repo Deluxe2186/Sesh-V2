@@ -211,16 +211,7 @@ export default function Step3Proof({
     }
   };
 
-  const totalDataMB = calculateTotalDataMB(
-    filesWithPreview.map((f) => ({
-      name: f.name,
-      originalSize: f.originalSize,
-      compressedSize: f.compressedSize,
-      thumbnail: f.thumbnail,
-      type: f.type,
-      duration: f.duration,
-    }))
-  );
+  const totalDataMB = calculateTotalDataMB(filesWithPreview);
 
   const imageCount = filesWithPreview.filter((f) => f.type === 'image').length;
   const videoCount = filesWithPreview.filter((f) => f.type === 'video').length;

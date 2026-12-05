@@ -234,7 +234,9 @@ export async function processFiles(files: FileList | File[]): Promise<Compressed
 /**
  * Calculate total data size in MB
  */
-export function calculateTotalDataMB(files: CompressedFileResult[]): number {
+// Only the size is read, so anything carrying one works: a processed result,
+// a picker entry, or a SubmissionFile restored from a draft.
+export function calculateTotalDataMB(files: { compressedSize: number }[]): number {
   const totalBytes = files.reduce((sum, f) => sum + f.compressedSize, 0);
   return Math.round((totalBytes / (1024 * 1024)) * 100) / 100; // Round to 2 decimal places
 }
