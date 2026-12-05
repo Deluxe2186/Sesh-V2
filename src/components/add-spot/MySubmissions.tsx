@@ -37,9 +37,12 @@ const STATUS_CONFIG: Record<SubmissionStatus, { label: string; variant: 'default
 
 interface MySubmissionsProps {
   className?: string;
+  /** Lets the page switch to the Add Spot tab, which the URL alone cannot do
+   *  when the draft id is already in it. */
+  onEditDraft?: (id: string) => void;
 }
 
-export default function MySubmissions({ className }: MySubmissionsProps) {
+export default function MySubmissions({ className, onEditDraft }: MySubmissionsProps) {
   const { user } = useAuth();
   const router = useRouter();
   const [submissions, setSubmissions] = useState<SpotSubmission[]>([]);
@@ -105,7 +108,9 @@ export default function MySubmissions({ className }: MySubmissionsProps) {
       toast.error("Couldn't open that draft. It may have been deleted.");
       return;
     }
-    // The page switches to the Add Spot tab when it sees ?draft=.
+    // Tell the page directly: pushing the same ?draft= twice changes nothing,
+    // so relying on the URL left the second click looking dead.
+    onEditDraft?.(id);
     router.push(`/add-spot?draft=${id}`);
   };
 

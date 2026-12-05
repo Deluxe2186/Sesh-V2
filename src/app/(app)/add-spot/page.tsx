@@ -45,7 +45,7 @@ export default function AddSpotPage() {
         </TabsContent>
 
         <TabsContent value="submissions" className="mt-6 animate-fade-in-up stagger-3">
-          <MySubmissions />
+          <MySubmissions onEditDraft={() => setActiveTab('add')} />
         </TabsContent>
       </Tabs>
     </div>
