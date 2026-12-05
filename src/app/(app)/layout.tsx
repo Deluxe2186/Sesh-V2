@@ -1,5 +1,6 @@
 import AppChrome from '@/components/AppChrome';
 import AutoJoinMount from '@/components/AutoJoinMount';
+import { SearchProvider } from '@/lib/search';
 
 export default async function AppLayout({
   children,
@@ -7,9 +8,11 @@ export default async function AppLayout({
   children: React.ReactNode;
 }) {
   return (
-    <AppChrome>
-      <AutoJoinMount />
-      {children}
-    </AppChrome>
+    <SearchProvider>
+      <AppChrome>
+        <AutoJoinMount />
+        {children}
+      </AppChrome>
+    </SearchProvider>
   );
 }

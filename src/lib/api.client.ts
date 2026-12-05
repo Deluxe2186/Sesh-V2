@@ -912,3 +912,33 @@ export async function deleteDraft(id: string): Promise<void> {
   const drafts = readDrafts();
   writeDrafts(drafts.filter((d) => d.id !== id));
 }
+export interface SpotSearchEntry {
+  id: string;
+  name: string;
+  area: string;
+}
+
+// Fetched once per page load. The list is small and never changes mid-session,
+// so suggestions can then be filtered locally with no network at all.
+let searchIndexPromise: Promise<SpotSearchEntry[]> | null = null;
+
+/** Names and areas of approved spots, for the search box's suggestions. */
+export function getSpotSearchIndex(): Promise<SpotSearchEntry[]> {
+  if (!searchIndexPromise) {
+    searchIndexPromise = (async () => {
+      const supabase = getBrowserClient();
+      const { data, error } = await supabase
+        .from('spots')
+        .select('id, name, area')
+        .eq('status', 'approved')
+        .order('name');
+
+      if (error) {
+        searchIndexPromise = null; // let a later attempt retry
+        return [];
+      }
+      return (data ?? []) as SpotSearchEntry[];
+    })();
+  }
+  return searchIndexPromise;
+}

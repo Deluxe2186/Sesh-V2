@@ -3,7 +3,9 @@
 import Link from 'next/link';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Search, WifiOff, X } from 'lucide-react';
-import { useRef, useState, useEffect } from 'react';
+import { getSpotSearchIndex, type SpotSearchEntry } from '@/lib/api.client';
+import { useSearch } from '@/lib/search';
+import { useRef, useState, useEffect, useMemo } from 'react';
 import AccountMenu from '@/components/AccountMenu';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
@@ -21,6 +23,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const { settings } = useSettings();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const { setQuery: setSharedQuery } = useSearch();
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   // On Explore and Heatmap the map fills the screen and everything else floats over it.
@@ -53,12 +56,82 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   // Initialize search query from URL params
   useEffect(() => {
     const q = searchParams.get('q');
+    if (q) setSharedQuery(q);
     if (q) setSearchQuery(q);
   }, [searchParams]);
+
+  // Suggestions come from a list fetched once, so typing filters locally with
+  // no network and no delay.
+  const [index, setIndex] = useState<SpotSearchEntry[]>([]);
+  const [showSuggestions, setShowSuggestions] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    void getSpotSearchIndex().then((entries) => {
+      if (!cancelled) setIndex(entries);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const suggestions = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const starts: SpotSearchEntry[] = [];
+    const contains: SpotSearchEntry[] = [];
+    for (const entry of index) {
+      const name = entry.name.toLowerCase();
+      const area = entry.area.toLowerCase();
+      if (name.startsWith(q)) starts.push(entry);
+      else if (name.includes(q) || area.includes(q)) contains.push(entry);
+      if (starts.length >= 6) break;
+    }
+    return [...starts, ...contains].slice(0, 6);
+  }, [searchQuery, index]);
+
+  function pickSuggestion(entry: SpotSearchEntry) {
+    setShowSuggestions(false);
+    setSearchOpen(false);
+    router.push(`/spot/${entry.id}`);
+  }
+
+  function renderSuggestions() {
+    if (!showSuggestions || suggestions.length === 0) return null;
+    return (
+      <ul
+        role="listbox"
+        aria-label="Matching spots"
+        className="absolute left-0 right-0 top-full z-[75] mt-2 overflow-hidden rounded-[16px] border bg-surface shadow-xl"
+      >
+        {suggestions.map((entry) => (
+          <li key={entry.id}>
+            <button
+              type="button"
+              role="option"
+              aria-selected={false}
+              // onMouseDown, because onBlur would close the list before a
+              // click could land.
+              onMouseDown={(e) => {
+                e.preventDefault();
+                pickSuggestion(entry);
+              }}
+              className="flex w-full min-h-[44px] items-center justify-between gap-3 px-4 py-2 text-left text-sm hover:bg-secondary"
+            >
+              <span className="truncate font-medium">{entry.name}</span>
+              <span className="shrink-0 text-xs text-muted">{entry.area}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    );
+  }
 
   function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     const query = searchQuery.trim();
+    setSharedQuery(query);
+    setShowSuggestions(false);
     if (query) {
       router.push(`/explore?q=${encodeURIComponent(query)}`);
     } else {
@@ -68,7 +141,11 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   }
 
   function handleSearchChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setSearchQuery(e.target.value);
+    const value = e.target.value;
+    setSearchQuery(value);
+    setShowSuggestions(true);
+    // Filters the list behind as you type, with no server round-trip.
+    setSharedQuery(value);
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -117,8 +194,11 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
                 value={searchQuery}
                 onChange={handleSearchChange}
                 onKeyDown={handleKeyDown}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setShowSuggestions(false)}
                 className="h-11 w-full rounded-full border bg-surface pl-10 pr-4 text-base outline-none focus:border-accent"
               />
+              {renderSuggestions()}
             </form>
           )}
           <button
@@ -148,8 +228,11 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
                 value={searchQuery}
                 onChange={handleSearchChange}
                 onKeyDown={handleKeyDown}
+                onFocus={() => setShowSuggestions(true)}
+                onBlur={() => setShowSuggestions(false)}
                 className="h-9 w-full rounded-full border bg-surface pl-10 pr-4 text-sm outline-none focus:border-accent"
               />
+              {renderSuggestions()}
             </form>
           </div>
           <div

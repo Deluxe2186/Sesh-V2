@@ -26,6 +26,7 @@ import { PanelCollapseToggle, usePanelCollapsed } from '@/components/PanelCollap
 import { useSessions, SELF_ID } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
+import { useSearch } from '@/lib/search';
 import { useAuth } from '@/components/AuthProvider';
 import type { Obstacle, Spot } from '@/types';
 import { toast } from 'sonner';
@@ -202,8 +203,10 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       : [0, -(panel.offsetHeight / 2)];
   }
 
-  // Get search query from URL
-  const searchQuery = searchParams.get('q')?.toLowerCase().trim() ?? '';
+  // What is being typed right now wins; ?q= covers a shared link or a reload.
+  const { query: liveQuery } = useSearch();
+  const urlQuery = searchParams.get('q') ?? '';
+  const searchQuery = (liveQuery || urlQuery).toLowerCase().trim();
 
   useEffect(() => {
     const t = setTimeout(() => setLoading(false), 350);
@@ -463,7 +466,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       </aside>
 
       <Dialog open={sessionOpen} onOpenChange={setSessionOpen}>
-        <DialogContent className="w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Are you at a skate spot?</DialogTitle>
             <DialogDescription>
