@@ -9,7 +9,11 @@ export interface CompressedFileResult {
   name: string;
   originalSize: number;
   compressedSize: number;
-  thumbnail: string; // base64 data URL, max 200px
+  /** The bytes to upload: a resized JPEG for images, the original file for video. */
+  blob: Blob;
+  /** Content type of `blob`, so the upload is not mislabelled. */
+  mimeType: string;
+  thumbnail: string; // base64 data URL, max 200px — preview only, never uploaded
   type: 'image' | 'video';
   duration?: number; // for video, in seconds
 }
@@ -53,10 +57,6 @@ export async function compressImage(file: File): Promise<CompressedFileResult> {
         }
         ctx.drawImage(img, 0, 0, width, height);
 
-        // Convert to JPEG with quality 0.8
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
-        const compressedSize = Math.round((compressedDataUrl.length * 3) / 4); // approximate bytes from base64
-
         // Create thumbnail (200px max)
         const thumbMax = 200;
         let thumbWidth = width;
@@ -83,13 +83,27 @@ export async function compressImage(file: File): Promise<CompressedFileResult> {
         thumbCtx.drawImage(img, 0, 0, thumbWidth, thumbHeight);
         const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.7);
 
-        resolve({
-          name: file.name,
-          originalSize: file.size,
-          compressedSize,
-          thumbnail,
-          type: 'image',
-        });
+        // The 1600px render is what gets uploaded. toBlob gives real bytes, so
+        // compressedSize is the true size rather than an estimate.
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('Failed to compress image'));
+              return;
+            }
+            resolve({
+              name: file.name,
+              originalSize: file.size,
+              compressedSize: blob.size,
+              blob,
+              mimeType: 'image/jpeg',
+              thumbnail,
+              type: 'image',
+            });
+          },
+          'image/jpeg',
+          0.8
+        );
       };
       img.onerror = () => reject(new Error('Failed to load image'));
       img.src = e.target?.result as string;
@@ -182,6 +196,8 @@ export async function processVideo(file: File): Promise<CompressedFileResult> {
         name: file.name,
         originalSize: file.size,
         compressedSize: file.size, // No actual video compression in browser
+        blob: file, // the real video; the poster frame is preview only
+        mimeType: file.type || 'video/mp4',
         thumbnail,
         type: 'video',
         duration: Math.round(video.duration),

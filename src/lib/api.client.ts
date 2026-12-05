@@ -598,14 +598,20 @@ function validateSubmission(submission: SpotSubmission): string | null {
   }
   if (submission.files) {
     for (const file of submission.files) {
-      if (file.originalSize > 31457280) { // 30MB
-        return `File ${file.name} exceeds 30MB limit`;
-      }
-      if (!file.type.startsWith('image/') && !file.type.startsWith('video/')) {
+      // SubmissionFile.type is 'image' | 'video', not a MIME type. Comparing it
+      // with startsWith('image/') was always false, so this rejected every
+      // submission that had files.
+      if (file.type !== 'image' && file.type !== 'video') {
         return `File ${file.name} must be an image or video`;
       }
-      if (file.type.startsWith('video/') && file.duration && file.duration > 3600) {
-        return `Video ${file.name} exceeds 1 hour limit`;
+      // What matters is the size of what we upload, not of the original the
+      // user picked: photos are resized to 1600px first.
+      const uploadSize = file.blob?.size ?? file.compressedSize;
+      if (uploadSize > 31457280) { // 30MB, the bucket's own limit
+        return `File ${file.name} is too large to upload`;
+      }
+      if (file.type === 'video' && file.duration && file.duration > 30) {
+        return `Video ${file.name} exceeds the 30 second limit`;
       }
     }
   }
@@ -668,20 +674,20 @@ export async function submitSpot(
       const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
       const storagePath = `${user.id}/${submissionId}/${fileName}`;
 
-      // Convert base64 thumbnail back to blob for upload
-      // Note: In production, you'd upload the original compressed file, not the thumbnail
-      // For now, we use the thumbnail as the uploaded file
-      const base64Data = file.thumbnail.split(',')[1];
-      const binary = atob(base64Data);
-      const bytes = new Uint8Array(binary.length);
-      for (let j = 0; j < binary.length; j++) bytes[j] = binary.charCodeAt(j);
-      const blob = new Blob([bytes], { type: file.type.startsWith('video/') ? 'video/mp4' : 'image/jpeg' });
+      // Upload the real file: the resized JPEG for a photo, the original for a
+      // video. `thumbnail` is a 200px preview and must never be what we store.
+      if (!file.blob) {
+        throw new Error(
+          `${file.name} is missing its file data. Please re-add it and try again.`
+        );
+      }
+      const contentType =
+        file.mimeType || (file.type === 'video' ? 'video/mp4' : 'image/jpeg');
 
-      // Upload to Supabase Storage
       const { error: uploadError } = await supabase.storage
         .from('spot-media')
-        .upload(storagePath, blob, {
-          contentType: file.type.startsWith('video/') ? 'video/mp4' : 'image/jpeg',
+        .upload(storagePath, file.blob, {
+          contentType,
           upsert: false,
         });
 
@@ -694,9 +700,9 @@ export async function submitSpot(
       onProgress?.([...uploadProgress]);
 
       mediaRows.push({
-        kind: file.type.startsWith('video/') ? 'video' : 'image',
+        kind: file.type === 'video' ? 'video' : 'image',
         path: storagePath,
-        size_bytes: file.originalSize,
+        size_bytes: file.blob.size,
         duration_s: file.duration,
       });
     }

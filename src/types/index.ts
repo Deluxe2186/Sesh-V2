@@ -100,7 +100,13 @@ export interface SubmissionFile {
   name: string;
   originalSize: number;
   compressedSize: number;
-  thumbnail: string; // base64 data URL, max 200px
+  /**
+   * The bytes to upload. Optional because a submission read back from local
+   * storage has been through JSON and no longer carries it.
+   */
+  blob?: Blob;
+  mimeType?: string;
+  thumbnail: string; // base64 data URL, max 200px — preview only, never uploaded
   type: 'image' | 'video';
   duration?: number; // for video, in seconds
 }

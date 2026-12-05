@@ -27,7 +27,14 @@ interface FileWithPreview extends CompressedFileResult {
 }
 
 const step3Schema = z.object({
-  files: z.array(z.any()).min(2, 'At least 2 photos are required'),
+  // The hint promises "Photos: min 2. Video: optional", so count photos rather
+  // than files — a photo plus a video used to satisfy this.
+  files: z
+    .array(z.any())
+    .refine(
+      (files) => files.filter((f) => f?.type === 'image').length >= 2,
+      'Add at least 2 photos. A video is optional and does not count towards this.'
+    ),
 });
 
 type Step3Data = z.infer<typeof step3Schema>;
@@ -81,6 +88,10 @@ export default function Step3Proof({
         name: f.name,
         originalSize: f.originalSize,
         compressedSize: f.compressedSize,
+        // Carry the real bytes through: without these the submit step has only
+        // the 200px preview to upload.
+        blob: f.blob,
+        mimeType: f.mimeType,
         thumbnail: f.thumbnail,
         type: f.type,
         duration: f.duration,
@@ -108,6 +119,9 @@ export default function Step3Proof({
       name: file.name,
       originalSize: file.size,
       compressedSize: 0,
+      // Replaced by the processed result; the original stands in until then.
+      blob: file,
+      mimeType: file.type,
       thumbnail: '',
       type: file.type.startsWith('video/') ? 'video' : 'image',
       preview: URL.createObjectURL(file),
@@ -242,7 +256,7 @@ export default function Step3Proof({
             Click or drag photos & videos here
           </p>
           <p className="text-xs text-muted">
-            Photos: min 2, max 50MB each. Video: optional, max 30s, 25MB.
+            Photos: at least 2, up to 50MB each (we shrink them for you). Video: optional, up to 30 seconds and 25MB — trim a long clip before adding it.
           </p>
         </div>
         {isProcessing && (
