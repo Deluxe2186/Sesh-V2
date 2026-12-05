@@ -39,6 +39,9 @@ const DESCRIPTION =
   'Find live skate spots across Lagos. See which plazas, stairs and rails have crews skating right now.';
 
 export const metadata: Metadata = {
+  // Without this, the share image resolves against localhost:3000, so a link
+  // pasted into a group chat previews with a broken thumbnail.
+  metadataBase: new URL('https://seshng.netlify.app'),
   title: { default: TITLE, template: '%s | Sesh' },
   description: DESCRIPTION,
   applicationName: 'Sesh',
