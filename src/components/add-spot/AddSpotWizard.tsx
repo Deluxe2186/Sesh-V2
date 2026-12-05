@@ -204,6 +204,9 @@ export default function AddSpotWizard() {
         error instanceof Error ? error.message : 'Failed to submit spot for review'
       );
       setIsSubmitting(false);
+      // Let the review step know, so it does not show the success screen for
+      // a submission that never saved.
+      throw error;
     }
   }, [user, formData, draftId]);
 

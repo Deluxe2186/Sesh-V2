@@ -87,7 +87,13 @@ export default function Step4Review({
   }, [submitted, submissionId, router]);
 
   const handleSubmit = async () => {
-    await onSubmit();
+    try {
+      await onSubmit();
+    } catch {
+      // The wizard has already said what went wrong. Stay on this step so the
+      // spot can be fixed and sent again, rather than claiming success.
+      return;
+    }
     setSubmitted(true);
   };
 
