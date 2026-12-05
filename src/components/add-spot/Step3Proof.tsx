@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
 import { Camera, Video, X, Loader2, Check, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { useForm } from 'react-hook-form';
@@ -109,6 +109,20 @@ export default function Step3Proof({
     [onChange]
   );
 
+  // Push the picker's contents up whenever they change. Previously only
+  // removeFile did this, so adding photos never reached the wizard and the
+  // review step always said 0 files.
+  useEffect(() => {
+    updateParent(filesWithPreview);
+  }, [filesWithPreview, updateParent]);
+
+  // Restore a saved draft's files into the picker on first render.
+  useEffect(() => {
+    syncExistingFiles();
+    // Runs once; syncExistingFiles no-ops unless the picker is still empty.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // Process new files
   const handleFiles = async (newFiles: FileList | File[]) => {
     const { valid, errors } = validateFiles(newFiles);
@@ -179,9 +193,7 @@ export default function Step3Proof({
       if (file.preview.startsWith('blob:')) {
         URL.revokeObjectURL(file.preview);
       }
-      const next = prev.filter((_, i) => i !== index);
-      updateParent(next);
-      return next;
+      return prev.filter((_, i) => i !== index);
     });
   };
 
