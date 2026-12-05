@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect } from 'react';
+
 import {
   StepForward, // Stairs
   ArrowUpRight, // Ramp
@@ -56,10 +58,15 @@ export default function Step2Obstacles({
     mode: 'onChange',
   });
 
-  // Sync form changes to parent
-  const onChangeProxy = (value: Step2Data) => {
-    onChange(value);
-  };
+  // Sync form changes to parent, the same way Step 1 does. This was defined as
+  // an unused onChangeProxy, so picked obstacles never reached the wizard and
+  // submitting always failed with "At least one obstacle is required".
+  useEffect(() => {
+    const subscription = form.watch((value) => {
+      onChange(value as Step2Data);
+    });
+    return () => subscription.unsubscribe();
+  }, [form, onChange]);
 
   return (
     <Form {...form}>
