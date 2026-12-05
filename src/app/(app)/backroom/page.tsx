@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ImagePlus, MapPin, ShieldAlert, Trash2, X } from 'lucide-react';
+import { Check, ImagePlus, MapPin, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -11,8 +11,10 @@ import {
   isAdmin as checkAdmin,
   removeSpotMedia,
   setSpotStatus,
+  updateSpotDetails,
   type ReviewMedia,
   type ReviewSpot,
+  type SpotEdits,
 } from '@/lib/admin';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -32,6 +34,233 @@ const STATUS_LABEL: Record<ReviewSpot['status'], string> = {
   approved: 'Approved',
   rejected: 'Rejected',
 };
+
+const OBSTACLE_CHOICES = [
+  'Stairs',
+  'Ramp',
+  'Rail',
+  'Ledge',
+  'Gap',
+  'Flatground',
+  'Bank',
+  'Manual pad',
+  'Bowl',
+];
+const SURFACES = ['Smooth', 'Average', 'Rough'];
+const SHELTERS = ['Open', 'Partly covered', 'Covered'];
+const SECURITY_LEVELS = ['Low', 'Medium', 'High'];
+
+function Field({
+  label,
+  children,
+}: {
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="text-sm font-medium">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+const inputClass =
+  'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent';
+
+function EditSpotForm({
+  spot,
+  onCancel,
+  onSaved,
+}: {
+  spot: ReviewSpot;
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
+  const [edits, setEdits] = useState<SpotEdits>({
+    name: spot.name,
+    area: spot.area,
+    obstacles: spot.obstacles,
+    surface: spot.surface || 'Average',
+    shelter: spot.shelter || 'Open',
+    securityLevel: spot.securityLevel || 'Low',
+    securityNote: spot.securityNote,
+    bestTime: spot.bestTime,
+    notes: spot.notes,
+    howToFind: spot.howToFind,
+  });
+  const [saving, setSaving] = useState(false);
+
+  function set<K extends keyof SpotEdits>(key: K, value: SpotEdits[K]) {
+    setEdits((current) => ({ ...current, [key]: value }));
+  }
+
+  function toggleObstacle(obstacle: string) {
+    set(
+      'obstacles',
+      edits.obstacles.includes(obstacle)
+        ? edits.obstacles.filter((o) => o !== obstacle)
+        : [...edits.obstacles, obstacle]
+    );
+  }
+
+  async function handleSave() {
+    if (!edits.name.trim()) {
+      toast.error('A spot needs a name');
+      return;
+    }
+    setSaving(true);
+    try {
+      await updateSpotDetails(spot.id, edits);
+      toast.success('Spot updated');
+      onSaved();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save that');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 space-y-4 rounded-[12px] border bg-secondary p-4">
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Name">
+          <input
+            className={inputClass}
+            value={edits.name}
+            onChange={(e) => set('name', e.target.value)}
+          />
+        </Field>
+        <Field label="Area">
+          <input
+            className={inputClass}
+            value={edits.area}
+            onChange={(e) => set('area', e.target.value)}
+          />
+        </Field>
+      </div>
+
+      <div>
+        <span className="text-sm font-medium">Obstacles</span>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {OBSTACLE_CHOICES.map((obstacle) => {
+            const on = edits.obstacles.includes(obstacle);
+            return (
+              <button
+                key={obstacle}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleObstacle(obstacle)}
+                className={cn(
+                  'min-h-[40px] rounded-full border px-3.5 text-sm font-medium transition-all duration-fast press-scale',
+                  on
+                    ? 'border-accent bg-accent text-accent-foreground'
+                    : 'border-border bg-background hover:border-accent/40'
+                )}
+              >
+                {obstacle}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Field label="Surface">
+          <select
+            className={inputClass}
+            value={edits.surface}
+            onChange={(e) => set('surface', e.target.value)}
+          >
+            {SURFACES.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Shelter">
+          <select
+            className={inputClass}
+            value={edits.shelter}
+            onChange={(e) => set('shelter', e.target.value)}
+          >
+            {SHELTERS.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Security">
+          <select
+            className={inputClass}
+            value={edits.securityLevel}
+            onChange={(e) => set('securityLevel', e.target.value)}
+          >
+            {SECURITY_LEVELS.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+        </Field>
+      </div>
+
+      <Field label="Best time">
+        <input
+          className={inputClass}
+          value={edits.bestTime}
+          onChange={(e) => set('bestTime', e.target.value)}
+        />
+      </Field>
+
+      <Field label="Security note">
+        <input
+          className={inputClass}
+          value={edits.securityNote}
+          onChange={(e) => set('securityNote', e.target.value)}
+        />
+      </Field>
+
+      <Field label="Description">
+        <textarea
+          className={inputClass}
+          rows={3}
+          value={edits.notes}
+          onChange={(e) => set('notes', e.target.value)}
+        />
+      </Field>
+
+      <Field label="How to find it">
+        <textarea
+          className={inputClass}
+          rows={2}
+          value={edits.howToFind}
+          onChange={(e) => set('howToFind', e.target.value)}
+        />
+      </Field>
+
+      <div className="flex flex-wrap gap-2">
+        <Button
+          className="min-h-[44px] rounded-full press-scale"
+          onClick={handleSave}
+          disabled={saving}
+        >
+          {saving ? 'Saving…' : 'Save changes'}
+        </Button>
+        <Button
+          variant="ghost"
+          className="min-h-[44px] rounded-full press-scale"
+          onClick={onCancel}
+          disabled={saving}
+        >
+          Cancel
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 function MediaStrip({
   spot,
@@ -159,6 +388,7 @@ function SubmissionCard({
   onChanged: () => void;
 }) {
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
 
   async function decide(status: ReviewSpot['status']) {
     setBusy(true);
@@ -249,9 +479,29 @@ function SubmissionCard({
         </div>
       )}
 
+      {editing ? (
+        <EditSpotForm
+          spot={spot}
+          onCancel={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            onChanged();
+          }}
+        />
+      ) : null}
+
       <MediaStrip spot={spot} onChanged={onChanged} />
 
       <footer className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
+        <Button
+          variant="outline"
+          className="min-h-[44px] rounded-full press-scale"
+          onClick={() => setEditing((v) => !v)}
+          disabled={busy}
+        >
+          <Pencil className="mr-2 h-4 w-4" />
+          {editing ? 'Close editor' : 'Edit details'}
+        </Button>
         {spot.status !== 'approved' && (
           <Button
             type="button"

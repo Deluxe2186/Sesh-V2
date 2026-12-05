@@ -195,3 +195,45 @@ export async function addSpotMedia(spotId: string, file: File): Promise<ReviewMe
     sizeBytes: data.size_bytes,
   };
 }
+
+/** The fields a reviewer may correct on a submitted spot. */
+export interface SpotEdits {
+  name: string;
+  area: string;
+  obstacles: string[];
+  surface: string;
+  shelter: string;
+  securityLevel: string;
+  securityNote: string;
+  bestTime: string;
+  notes: string;
+  howToFind: string;
+}
+
+/**
+ * Corrects a spot's details. Reviewers fix typos and mis-tagged obstacles;
+ * status and media are changed by their own calls.
+ */
+export async function updateSpotDetails(
+  spotId: string,
+  edits: SpotEdits
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from('spots')
+    .update({
+      name: edits.name.trim(),
+      area: edits.area.trim(),
+      obstacles: edits.obstacles,
+      surface: edits.surface,
+      shelter: edits.shelter,
+      security_level: edits.securityLevel,
+      security_note: edits.securityNote.trim(),
+      best_time: edits.bestTime.trim(),
+      notes: edits.notes.trim(),
+      how_to_find: edits.howToFind.trim(),
+    })
+    .eq('id', spotId);
+
+  if (error) throw new Error(error.message);
+}
