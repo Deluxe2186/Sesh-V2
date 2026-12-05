@@ -177,7 +177,7 @@ export default function MySubmissions({ className }: MySubmissionsProps) {
                         disabled={submittingId === submission.id || deletingId === submission.id}
                         className="rounded-full"
                       >
-                        {submission.status === 'ready_to_send' ? 'Send now' : 'Edit'}
+                        Edit
                       </Button>
                       <Button
                         variant="outline"
