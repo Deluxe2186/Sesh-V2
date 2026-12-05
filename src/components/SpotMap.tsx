@@ -1,4 +1,5 @@
 import 'leaflet/dist/leaflet.css';
+import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
 
 import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
@@ -74,6 +75,10 @@ export default function SpotMap({
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
       zoom: DEFAULT_ZOOM,
+      // Keep the view inside Nigeria: dragging past the edge springs back.
+      maxBounds: NIGERIA_LEAFLET_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: NIGERIA_MIN_ZOOM,
       scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
       touchZoom: true, // Enable pinch-to-zoom on mobile
       zoomControl: true, // Keep default zoom buttons

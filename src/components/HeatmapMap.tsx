@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
+import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
 import { useSettings } from '@/lib/settings';
 import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import {
@@ -106,6 +107,10 @@ export default function HeatmapMap({
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
       zoom: DEFAULT_ZOOM,
+      // Keep the view inside Nigeria: dragging past the edge springs back.
+      maxBounds: NIGERIA_LEAFLET_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: NIGERIA_MIN_ZOOM,
       scrollWheelZoom: true,
       touchZoom: true,
       zoomControl: true,

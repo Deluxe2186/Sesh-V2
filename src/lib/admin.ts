@@ -1,6 +1,7 @@
 'use client';
 
 import { createClient } from '@/lib/supabase/client';
+import { isInNigeria } from '@/lib/location';
 
 const BUCKET = 'spot-media';
 
@@ -221,6 +222,10 @@ export async function updateSpotDetails(
   spotId: string,
   edits: SpotEdits
 ): Promise<void> {
+  if (!isInNigeria(edits.lat, edits.lng)) {
+    throw new Error('That pin is outside Nigeria.');
+  }
+
   const supabase = createClient();
   const { error } = await supabase
     .from('spots')

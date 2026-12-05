@@ -1,6 +1,7 @@
 'use client';
 
 import { createClient } from '@/lib/supabase/client';
+import { isInNigeria } from '@/lib/location';
 
 /** Column names a skater may propose a change to, with readable labels. */
 export const EDITABLE_FIELDS = {
@@ -46,6 +47,11 @@ export async function submitEditRequest(
   if (!user) throw new Error('Sign in to suggest an edit');
   if (Object.keys(changes).length === 0) {
     throw new Error('Nothing has been changed yet');
+  }
+  if (changes.lat !== undefined && changes.lng !== undefined) {
+    if (!isInNigeria(Number(changes.lat), Number(changes.lng))) {
+      throw new Error('That pin is outside Nigeria.');
+    }
   }
 
   const { error } = await supabase.from('spot_edit_requests').insert({

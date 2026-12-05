@@ -132,3 +132,34 @@ export function useAutoJoin(spots: Spot[]): void {
     user,
   ]);
 }
+
+/**
+ * Nigeria's bounding box, with a small margin so border towns are not cut off.
+ * Sesh is a Lagos app today, but a country-sized box means Abuja or Port
+ * Harcourt need no change here, while still ruling out a pin dropped in
+ * another continent.
+ */
+export const NIGERIA_BOUNDS = {
+  south: 3.9,
+  west: 2.5,
+  north: 14.1,
+  east: 14.8,
+} as const;
+
+/** Leaflet wants [[south, west], [north, east]]. */
+export const NIGERIA_LEAFLET_BOUNDS: [[number, number], [number, number]] = [
+  [NIGERIA_BOUNDS.south, NIGERIA_BOUNDS.west],
+  [NIGERIA_BOUNDS.north, NIGERIA_BOUNDS.east],
+];
+
+/** Zoomed out past this and you are looking at other countries. */
+export const NIGERIA_MIN_ZOOM = 6;
+
+export function isInNigeria(lat: number, lng: number): boolean {
+  return (
+    lat >= NIGERIA_BOUNDS.south &&
+    lat <= NIGERIA_BOUNDS.north &&
+    lng >= NIGERIA_BOUNDS.west &&
+    lng <= NIGERIA_BOUNDS.east
+  );
+}

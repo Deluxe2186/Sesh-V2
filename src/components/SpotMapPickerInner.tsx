@@ -8,6 +8,7 @@ import L from 'leaflet';
 // only looked right after visiting a page that had already pulled it in.
 import 'leaflet/dist/leaflet.css';
 import { cn } from '@/lib/utils';
+import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
 import MapLocationControl from '@/components/MapLocationControl';
 
 interface SpotMapPickerInnerProps {
@@ -106,6 +107,10 @@ export default function SpotMapPickerInner({
     const map = L.map(container, {
       center: LAGOS_CENTER,
       zoom: DEFAULT_ZOOM,
+      // Keep the view inside Nigeria: dragging past the edge springs back.
+      maxBounds: NIGERIA_LEAFLET_BOUNDS,
+      maxBoundsViscosity: 1,
+      minZoom: NIGERIA_MIN_ZOOM,
       scrollWheelZoom: true, // Enable scroll wheel zoom on desktop
       touchZoom: true, // Enable pinch-to-zoom on mobile
       zoomControl: true, // Keep default zoom buttons

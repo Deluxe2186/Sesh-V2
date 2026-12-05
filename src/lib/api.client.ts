@@ -1,6 +1,7 @@
 'use client';
 
 import { createClient } from '@/lib/supabase/client';
+import { isInNigeria } from '@/lib/location';
 import { cacheSpots, getCachedSpots } from '@/lib/offlineCache';
 import type {
   SecurityReport,
@@ -586,6 +587,13 @@ function validateSubmission(submission: SpotSubmission): string | null {
   }
   if (!submission.bestTime?.trim() || submission.bestTime.length > 200) {
     return 'Best time is required (max 200 characters)';
+  }
+  if (
+    submission.lat !== undefined &&
+    submission.lng !== undefined &&
+    !isInNigeria(submission.lat, submission.lng)
+  ) {
+    return 'That pin is outside Nigeria. Move it to where the spot actually is.';
   }
   if (!submission.obstacles || submission.obstacles.length === 0) {
     return 'At least one obstacle is required';
