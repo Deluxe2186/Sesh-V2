@@ -45,6 +45,25 @@ export default function SpotMapPickerInner({
     onChangeRef.current = onChange;
   }, [onChange]);
 
+  // Re-runs init once the container actually has a height. Without this a
+  // picker that mounts hidden (a wizard step, or the review form opening)
+  // bails out on the first pass and never builds a map at all.
+  const [containerHasSize, setContainerHasSize] = useState(false);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    if (container.offsetHeight > 0) {
+      setContainerHasSize(true);
+      return;
+    }
+    const watcher = new ResizeObserver(() => {
+      if (container.offsetHeight > 0) setContainerHasSize(true);
+    });
+    watcher.observe(container);
+    return () => watcher.disconnect();
+  }, []);
+
   // Initialize map once when container is ready
   useEffect(() => {
     const container = containerRef.current;
@@ -97,13 +116,32 @@ export default function SpotMapPickerInner({
       });
     });
 
+    // The picker mounts inside a wizard step and, in the review queue, inside
+    // a form that opens on a click. Leaflet measures the container once at
+    // init, so without this it lays tiles out for the wrong size and the map
+    // renders in broken strips.
+    const observer =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            if (mapRef.current === map) map.invalidateSize();
+          })
+        : null;
+    observer?.observe(container);
+
+    // One pass after layout settles, for browsers that fire no resize at all.
+    const settle = window.setTimeout(() => {
+      if (mapRef.current === map) map.invalidateSize();
+    }, 150);
+
     return () => {
+      observer?.disconnect();
+      window.clearTimeout(settle);
       if (mapRef.current) {
         mapRef.current.remove();
         mapRef.current = null;
       }
     };
-  }, []);
+  }, [containerHasSize]);
 
   // Function to reset map to default Lagos view
   const resetToDefault = () => {
