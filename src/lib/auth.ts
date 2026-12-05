@@ -175,6 +175,33 @@ export async function logIn(email: string, password: string): Promise<SeshUser> 
   return withProfile(mapSupabaseUser(data.user));
 }
 
+/**
+ * Sends the reset link. Supabase replies the same way whether or not the
+ * address has an account, and so do we: telling a stranger which emails are
+ * registered is a gift to anyone guessing.
+ *
+ * The link lands on /auth/callback, which exchanges the code for a session
+ * and then forwards to /reset-password.
+ */
+export async function sendPasswordReset(email: string): Promise<void> {
+  const supabase = getSupabase();
+  const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
+    '/reset-password'
+  )}`;
+
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+    redirectTo,
+  });
+  if (error) throw new Error(error.message);
+}
+
+/** Sets a new password for whoever the current recovery session belongs to. */
+export async function updatePassword(newPassword: string): Promise<void> {
+  const supabase = getSupabase();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+  if (error) throw new Error(error.message);
+}
+
 export async function logOut(): Promise<void> {
   const supabase = getSupabase();
   const { error } = await supabase.auth.signOut();

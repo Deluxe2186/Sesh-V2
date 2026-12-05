@@ -105,6 +105,13 @@ export default function LoginPage() {
                 autoComplete="current-password"
               />
 
+              <Link
+                href="/forgot-password"
+                className="-mt-1 self-end text-sm text-muted hover:text-foreground hover:underline transition-colors duration-fast"
+              >
+                Forgot your password?
+              </Link>
+
               <Button
                 type="submit"
                 className="mt-2 w-full rounded-full press-scale hover-lift stagger-4 animate-fade-in-up"
