@@ -3,6 +3,10 @@
 import React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+// Without this the tiles have no positioning rules and the map renders in
+// staggered strips. The other two maps import it; this one never did, so it
+// only looked right after visiting a page that had already pulled it in.
+import 'leaflet/dist/leaflet.css';
 import { cn } from '@/lib/utils';
 import MapLocationControl from '@/components/MapLocationControl';
 
