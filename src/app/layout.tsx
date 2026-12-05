@@ -66,6 +66,7 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
     siteName: 'Sesh',
     type: 'website',
+    url: '/',
     images: [{ url: '/icons/icon-512.png', width: 512, height: 512 }],
   },
   twitter: {
