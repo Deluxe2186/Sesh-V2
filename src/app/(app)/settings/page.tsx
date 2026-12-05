@@ -1,9 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Sun, Moon, Monitor, User, LogOut, Shield, Wifi, WifiOff, Trash2, Save, Settings as SettingsIcon } from 'lucide-react';
+import { Sun, Moon, Monitor, User, LogOut, Shield, Wifi, WifiOff, Trash2, Save, Settings as SettingsIcon, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { deleteMyAccount } from '@/lib/account';
 import { useSettings } from '@/lib/settings';
 import type { User as UserType } from '@/types';
 import type { SeshUser } from '@/lib/auth';
@@ -196,6 +197,25 @@ export default function SettingsPage() {
     clearOfflineCache();
     setCachedSpotsCount(0);
     toast.success('Cached data cleared');
+  };
+
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleteText, setDeleteText] = useState('');
+  const [deleting, setDeleting] = useState(false);
+
+  const handleDeleteAccount = async () => {
+    if (deleteText.trim().toUpperCase() !== 'DELETE') return;
+    setDeleting(true);
+    try {
+      await deleteMyAccount();
+      await logOut();
+      router.push('/?deleted=1');
+    } catch (error) {
+      setDeleting(false);
+      toast.error(
+        error instanceof Error ? error.message : 'Could not delete your account'
+      );
+    }
   };
 
   const handleLogOut = async () => {
@@ -552,6 +572,67 @@ export default function SettingsPage() {
               <LogOut className="mr-2 h-4 w-4 transition-transform duration-fast hover:-translate-x-1" />
               Log out
             </Button>
+          </div>
+
+          {/* Delete account */}
+          <div className="rounded-[12px] border border-destructive/30 bg-destructive/5 p-4 stagger-4 animate-fade-in-up">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+              <div className="min-w-0 flex-1">
+                <p className="font-medium">Delete your account</p>
+                <p className="mt-1 text-sm text-muted">
+                  This removes your profile, your sessions and your settings, and cannot be
+                  undone. Spots you added stay on the map for other skaters, without your name.
+                </p>
+
+                {!confirmDelete ? (
+                  <Button
+                    variant="outline"
+                    className="mt-4 min-h-[44px] rounded-full border-destructive/40 text-destructive press-scale hover:bg-destructive/10"
+                    onClick={() => setConfirmDelete(true)}
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete account
+                  </Button>
+                ) : (
+                  <div className="mt-4 space-y-3">
+                    <Label htmlFor="confirm-delete" className="text-sm">
+                      Type DELETE to confirm
+                    </Label>
+                    <input
+                      id="confirm-delete"
+                      type="text"
+                      value={deleteText}
+                      onChange={(e) => setDeleteText(e.target.value)}
+                      autoComplete="off"
+                      className="w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-destructive"
+                      placeholder="DELETE"
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        variant="destructive"
+                        className="min-h-[44px] rounded-full press-scale"
+                        disabled={deleteText.trim().toUpperCase() !== 'DELETE' || deleting}
+                        onClick={handleDeleteAccount}
+                      >
+                        {deleting ? 'Deleting…' : 'Delete my account for good'}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="min-h-[44px] rounded-full press-scale"
+                        onClick={() => {
+                          setConfirmDelete(false);
+                          setDeleteText('');
+                        }}
+                        disabled={deleting}
+                      >
+                        Cancel
+                      </Button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         </CardContent>
       </Card>
