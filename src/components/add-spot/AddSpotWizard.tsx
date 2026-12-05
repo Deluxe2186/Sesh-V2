@@ -198,7 +198,11 @@ export default function AddSpotWizard() {
       // Step4Review will handle the success screen and redirect
     } catch (error) {
       console.error('Failed to submit spot:', error);
-      toast.error('Failed to submit spot for review');
+      // Show what actually went wrong. A generic message here hid a validation
+      // bug that silently stopped every submission from saving.
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to submit spot for review'
+      );
       setIsSubmitting(false);
     }
   }, [user, formData, draftId]);

@@ -648,11 +648,6 @@ export async function submitSpot(
   const validationError = validateSubmission(submission);
   if (validationError) throw new Error(validationError);
 
-  // Keep draft until fully succeeded
-  const drafts = readDrafts();
-  const filteredDrafts = drafts.filter((d) => d.id !== submission.id);
-  writeDrafts(filteredDrafts);
-
   const now = new Date().toISOString();
   const submissionId = submission.id || `submission-${Date.now()}`;
   const userId = submission.userId || user.id;
@@ -774,6 +769,10 @@ export async function submitSpot(
 
     submissions.push(submissionToSave);
     writeSubmissions(submissions);
+
+    // Only now is it safe to drop the draft. Removing it earlier lost the
+    // user's work whenever an upload failed part way through.
+    writeDrafts(readDrafts().filter((d) => d.id !== submission.id));
 
     return submissionToSave;
   } catch (error) {
