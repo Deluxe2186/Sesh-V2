@@ -271,6 +271,7 @@ function MediaStrip({
 }) {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   async function handleRemove(media: ReviewMedia) {
     setBusy(true);
@@ -282,6 +283,7 @@ function MediaStrip({
       toast.error(error instanceof Error ? error.message : 'Could not remove it');
     } finally {
       setBusy(false);
+      setConfirmRemoveId(null);
     }
   }
 
@@ -358,15 +360,37 @@ function MediaStrip({
                   />
                 )}
               </div>
-              <button
-                type="button"
-                onClick={() => handleRemove(media)}
-                disabled={busy}
-                aria-label="Remove this file"
-                className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted shadow-sm transition-colors hover:text-destructive"
-              >
-                <Trash2 className="h-4 w-4" />
-              </button>
+              {confirmRemoveId === media.id ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[12px] bg-background/95 p-1 text-center">
+                  <span className="text-[11px] font-medium leading-tight">Remove?</span>
+                  <button
+                    type="button"
+                    onClick={() => handleRemove(media)}
+                    disabled={busy}
+                    className="rounded-full bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground"
+                  >
+                    Remove
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRemoveId(null)}
+                    disabled={busy}
+                    className="text-[11px] text-muted underline"
+                  >
+                    Keep
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmRemoveId(media.id)}
+                  disabled={busy}
+                  aria-label="Remove this file"
+                  className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted shadow-sm transition-colors hover:text-destructive"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
               {media.kind === 'video' && (
                 <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
                   Video
@@ -389,6 +413,7 @@ function SubmissionCard({
 }) {
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(false);
 
   async function decide(status: ReviewSpot['status']) {
     setBusy(true);
@@ -400,6 +425,7 @@ function SubmissionCard({
       toast.error(error instanceof Error ? error.message : 'Could not save that');
     } finally {
       setBusy(false);
+      setConfirmReject(false);
     }
   }
 
@@ -513,18 +539,43 @@ function SubmissionCard({
             Approve
           </Button>
         )}
-        {spot.status !== 'rejected' && (
-          <Button
-            type="button"
-            variant="outline"
-            className="min-h-[44px] rounded-full press-scale"
-            onClick={() => decide('rejected')}
-            disabled={busy}
-          >
-            <X className="mr-2 h-4 w-4" />
-            Reject
-          </Button>
-        )}
+        {spot.status !== 'rejected' &&
+          (confirmReject ? (
+            <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-destructive/40 bg-destructive/5 px-3 py-1.5">
+              <span className="text-sm">
+                Take {spot.status === 'approved' ? 'this off the map' : 'this out of the queue'}?
+              </span>
+              <Button
+                type="button"
+                variant="destructive"
+                className="min-h-[40px] rounded-full press-scale"
+                onClick={() => decide('rejected')}
+                disabled={busy}
+              >
+                {busy ? 'Rejecting…' : 'Yes, reject'}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-[40px] rounded-full press-scale"
+                onClick={() => setConfirmReject(false)}
+                disabled={busy}
+              >
+                Keep it
+              </Button>
+            </span>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-[44px] rounded-full press-scale"
+              onClick={() => setConfirmReject(true)}
+              disabled={busy}
+            >
+              <X className="mr-2 h-4 w-4" />
+              Reject
+            </Button>
+          ))}
         {spot.status === 'approved' && (
           <Link href={`/spot/${spot.id}`} className="ml-auto">
             <Button variant="ghost" className="min-h-[44px] rounded-full press-scale">
