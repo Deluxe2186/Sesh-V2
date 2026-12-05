@@ -41,6 +41,7 @@ export default function SpotMapPickerInner({
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const markerRef = useRef<L.Marker | null>(null);
+  const hasCenteredRef = useRef(false);
   const onChangeRef = useRef(onChange);
   const [mapReady, setMapReady] = useState(false);
 
@@ -67,6 +68,35 @@ export default function SpotMapPickerInner({
     watcher.observe(container);
     return () => watcher.disconnect();
   }, []);
+
+  // Creates the pin, or moves it if it already exists. Used both by a click
+  // and when the picker opens on a spot that already has a location.
+  const placeMarker = (markerLat: number, markerLng: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+
+    if (markerRef.current) {
+      markerRef.current.setLatLng([markerLat, markerLng]);
+      return;
+    }
+
+    const markerIcon = L.divIcon({
+      className: 'sesh-marker',
+      html: `
+        <div style="
+          width: 28px;
+          height: 28px;
+          background: #FF5A1F;
+          border: 3px solid #FFFFFF;
+          border-radius: 50%;
+          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        " />
+      `,
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
+    });
+    markerRef.current = L.marker([markerLat, markerLng], { icon: markerIcon }).addTo(map);
+  };
 
   // Initialize map once when container is ready
   useEffect(() => {
@@ -95,28 +125,7 @@ export default function SpotMapPickerInner({
         const newLat = e.latlng.lat;
         const newLng = e.latlng.lng;
         onChangeRef.current?.(newLat, newLng);
-
-        // Update marker position
-        if (markerRef.current) {
-          markerRef.current.setLatLng([newLat, newLng]);
-        } else if (mapRef.current) {
-          const markerIcon = L.divIcon({
-            className: 'sesh-marker',
-            html: `
-              <div style="
-                width: 28px;
-                height: 28px;
-                background: #FF5A1F;
-                border: 3px solid #FFFFFF;
-                border-radius: 50%;
-                box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-              " />
-            `,
-            iconSize: [28, 28],
-            iconAnchor: [14, 14],
-          });
-          markerRef.current = L.marker([newLat, newLng], { icon: markerIcon }).addTo(mapRef.current!);
-        }
+        placeMarker(newLat, newLng);
       });
     });
 
@@ -154,19 +163,25 @@ export default function SpotMapPickerInner({
     map.setView(LAGOS_CENTER, DEFAULT_ZOOM, { animate: true });
   };
 
-  // Initialize map with location if provided
+  // Show where the spot already is, so a reviewer can see what they are
+  // correcting before they pick somewhere new.
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !mapReady) return;
+    if (lat === null || lng === null) return;
 
-    if (lat !== null && lng !== null) {
-      const initialZoom = 16;
-      try {
-        map.setView([lat, lng], initialZoom);
-      } catch (err) {
-        console.warn('setView failed:', err);
-      }
+    placeMarker(lat, lng);
+
+    // Only on the first fix, or every click would drag the view back.
+    if (hasCenteredRef.current) return;
+    hasCenteredRef.current = true;
+    try {
+      map.setView([lat, lng], 16);
+    } catch (err) {
+      console.warn('setView failed:', err);
     }
+    // placeMarker reads refs only, so it does not belong in the deps.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [lat, lng, mapReady]);
 
   return (
