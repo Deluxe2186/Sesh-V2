@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { Plus, ListChecks } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import AddSpotWizard from '@/components/add-spot/AddSpotWizard';
@@ -8,6 +9,15 @@ import MySubmissions from '@/components/add-spot/MySubmissions';
 
 export default function AddSpotPage() {
   const [activeTab, setActiveTab] = useState<string>('add');
+  const searchParams = useSearchParams();
+  const draftId = searchParams.get('draft');
+
+  // Edit on a submission pushes ?draft=... while we are already on this page,
+  // so without this the wizard loads the draft behind the submissions tab and
+  // the button looks dead.
+  useEffect(() => {
+    if (draftId) setActiveTab('add');
+  }, [draftId]);
 
   return (
     <div className="space-y-6 animate-stagger-fade-in">

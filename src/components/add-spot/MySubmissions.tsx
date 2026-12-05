@@ -101,11 +101,12 @@ export default function MySubmissions({ className }: MySubmissionsProps) {
 
   const handleEditDraft = async (id: string) => {
     const draft = await getDraft(id);
-    if (draft) {
-      // Navigate to add-spot with draft data
-      // For now, just navigate - the wizard should handle pre-filling
-      router.push(`/add-spot?draft=${id}`);
+    if (!draft) {
+      toast.error("Couldn't open that draft. It may have been deleted.");
+      return;
     }
+    // The page switches to the Add Spot tab when it sees ?draft=.
+    router.push(`/add-spot?draft=${id}`);
   };
 
   const formatDate = (dateString: string) => {
