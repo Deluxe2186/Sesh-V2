@@ -50,8 +50,6 @@ const config: Config = {
       fontFamily: {
         display: ['var(--font-space-grotesk)', 'sans-serif'],
         sans: ['var(--font-inter)', 'sans-serif'],
-        anton: ['var(--font-anton)', 'sans-serif'],
-        permanentMarker: ['var(--font-permanent-marker)', 'sans-serif'],
       },
       // Every colour comes from a CSS variable (so light/dark switching works).
       // The function form is required so opacity modifiers such as bg-accent/20

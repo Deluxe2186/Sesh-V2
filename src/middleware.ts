@@ -63,14 +63,18 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Only the paths this middleware actually decides anything about.
+  //
+  // It previously ran on nearly every request and called supabase.auth
+  // .getUser() each time, which is a round-trip to Supabase's auth server
+  // before the page could even start rendering — on the landing page, the
+  // map, every spot, /terms, /privacy. Those pages read public data with the
+  // anon key and do their own auth in the browser, so none of them needed it.
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public folder
-     */
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)',
+    '/profile/:path*',
+    '/settings/:path*',
+    '/add-spot/:path*',
+    '/login',
+    '/signup',
   ],
 };

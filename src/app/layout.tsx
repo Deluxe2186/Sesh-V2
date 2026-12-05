@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, Space_Grotesk, Anton, Permanent_Marker } from 'next/font/google';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import { AuthProvider } from '@/components/AuthProvider';
 import InstallBanner from '@/components/InstallBanner';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
@@ -21,19 +21,6 @@ const spaceGrotesk = Space_Grotesk({
   display: 'swap',
   variable: '--font-space-grotesk',
 });
-const anton = Anton({
-  subsets: ['latin'],
-  weight: '400',
-  display: 'swap',
-  variable: '--font-anton',
-});
-const permanentMarker = Permanent_Marker({
-  subsets: ['latin'],
-  weight: '400',
-  display: 'swap',
-  variable: '--font-permanent-marker',
-});
-
 const TITLE = 'Sesh | Live skate spots in Lagos';
 const DESCRIPTION =
   'Find live skate spots across Lagos. See which plazas, stairs and rails have crews skating right now.';
@@ -107,7 +94,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable} ${anton.variable} ${permanentMarker.variable}`}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
