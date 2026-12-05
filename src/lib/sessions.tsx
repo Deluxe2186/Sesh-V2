@@ -68,12 +68,15 @@ interface SessionRow {
  */
 function mapSupabaseSessions(
   rows: SessionRow[],
-  currentUserId: string | null
+  currentUserId: string | null,
+  blockedIds: Set<string> = new Set()
 ): Record<string, LiveSession> {
   const bySpot: Record<string, SessionRow[]> = {};
 
   for (const row of rows) {
     if (row.ended_at || row.hidden) continue;
+    // Someone you blocked should not show up at a spot, or in its count.
+    if (blockedIds.has(row.user_id)) continue;
     if (Date.now() - new Date(row.started_at).getTime() > SESSION_MAX_AGE_MS) continue;
     if (!bySpot[row.spot_id]) bySpot[row.spot_id] = [];
     bySpot[row.spot_id].push(row);
@@ -207,6 +210,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const lastSnapshotRef = useRef('');
   const requestCounterRef = useRef(0);
+  const blockedRef = useRef<Set<string>>(new Set());
 
   /**
    * Loads every active session from the database and rebuilds the per-spot member lists.
@@ -215,6 +219,16 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const refreshSessions = useCallback(async (): Promise<Record<string, LiveSession> | null> => {
     const requestId = ++requestCounterRef.current;
     const supabase = getSupabase();
+
+    if (userId) {
+      const { data: blocks } = await supabase
+        .from('user_blocks')
+        .select('blocked_id')
+        .eq('blocker_id', userId);
+      blockedRef.current = new Set((blocks ?? []).map((b) => b.blocked_id as string));
+    } else {
+      blockedRef.current = new Set();
+    }
 
     const { data, error } = await supabase
       .from('sessions')
@@ -228,7 +242,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return null;
     }
 
-    const mapped = mapSupabaseSessions((data ?? []) as SessionRow[], userId);
+    const mapped = mapSupabaseSessions(
+      (data ?? []) as SessionRow[],
+      userId,
+      blockedRef.current
+    );
 
     // Ignore this result if a newer refresh already started (avoids stale data winning)
     if (requestId !== requestCounterRef.current) return mapped;
@@ -381,7 +399,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
       // Reload from the database so this device immediately sees everyone else too
       const latest = await refreshSessions();
-      return latest?.[spotId] ?? mapSupabaseSessions([row], user.id)[spotId];
+      return (
+        latest?.[spotId] ??
+        mapSupabaseSessions([row], user.id, blockedRef.current)[spotId]
+      );
     },
     [user, refreshSessions]
   );
