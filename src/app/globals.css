@@ -16,7 +16,9 @@
   --muted: #555555;
   --muted-foreground: #555555;
   --border: #d4d0c8;
-  --accent: #ff5a1f;
+  /* Deepened from #ff5a1f, which gave white text only 3.12:1. This is the
+     same hue at 4.64:1, so buttons and accent text both pass AA. */
+  --accent: #d14310;
   --accent-soft: #fff3f0;
   --accent-foreground: #ffffff;
   --primary: #111111;
@@ -39,7 +41,7 @@
   --popover-foreground: #111111;
 
   /* Gradients */
-  --gradient-accent: linear-gradient(135deg, #ff5a1f 0%, #ff8c42 100%);
+  --gradient-accent: linear-gradient(135deg, #d14310 0%, #ff8c42 100%);
   --gradient-surface: linear-gradient(135deg, var(--surface) 0%, var(--surface-elevated) 100%);
   --gradient-accent-soft: linear-gradient(135deg, var(--accent-soft) 0%, transparent 100%);
 }
@@ -52,9 +54,12 @@
   --muted: #a3a3ae;
   --muted-foreground: #a3a3ae;
   --border: #3a3a3f;
+  /* The bright orange is right here: 5.9:1 as text on the dark surface,
+     where the deepened one would fail. White on it is only 3.12:1, so the
+     text that sits on an accent button is near-black instead (6.2:1). */
   --accent: #ff5a1f;
   --accent-soft: #3d1a0f;
-  --accent-foreground: #ffffff;
+  --accent-foreground: #180c05;
   --primary: #f4f4f5;
   --primary-foreground: #0e0e10;
   --secondary: #2a2a2f;
