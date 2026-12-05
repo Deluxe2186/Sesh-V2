@@ -163,8 +163,10 @@ export default function HeatmapPage() {
         ref={panelRef}
         aria-label="Heatmap filters and top spots"
         className={`absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex ${
-          collapsed ? 'h-auto' : 'h-[40dvh]'
-        } flex-col overflow-y-auto overscroll-contain rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:pointer-events-none lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px] lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none`}
+          collapsed
+            ? 'h-auto overflow-visible lg:bottom-auto'
+            : 'h-[40dvh] overflow-y-auto lg:bottom-24'
+        } flex-col overscroll-contain rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:pointer-events-none lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px] lg:gap-3 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:shadow-none lg:backdrop-blur-none`}
       >
         {/* Controls */}
         <div

@@ -688,7 +688,7 @@ input,
   border: 1px solid var(--border);
 }
 /* ========================================
-   MAP ZOOM CONTROLS - match the floating pills the rest of the app uses
+   MAP CONTROLS - match the floating pills the rest of the app uses
    ======================================== */
 .leaflet-control-zoom.leaflet-bar {
   overflow: hidden;
@@ -702,7 +702,9 @@ input,
 }
 
 .leaflet-control-zoom.leaflet-bar a,
-.leaflet-control-zoom.leaflet-bar a:hover {
+.leaflet-control-zoom.leaflet-bar a:hover,
+.leaflet-control-zoom.leaflet-bar a:focus,
+.leaflet-control-zoom.leaflet-bar a:active {
   width: 44px;
   height: 44px;
   line-height: 44px;
@@ -712,7 +714,11 @@ input,
   color: var(--muted);
   font-size: 1.25rem;
   font-weight: 600;
-  transition: background-color 150ms ease, color 150ms ease;
+  /* Stops the grey flash and the double-tap delay on phones, which made the
+     buttons feel like they were misfiring. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
 }
 
 /* hairline between + and -, instead of Leaflet's boxed divider */
@@ -720,10 +726,12 @@ input,
   border-top: 1px solid var(--border);
 }
 
-.leaflet-control-zoom.leaflet-bar a:hover,
-.leaflet-control-zoom.leaflet-bar a:focus-visible {
-  background: var(--accent-soft);
-  color: var(--accent);
+/* Hover only where there is a real pointer: on touch it sticks after a tap. */
+@media (hover: hover) {
+  .leaflet-control-zoom.leaflet-bar a:hover {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
 }
 
 .leaflet-control-zoom.leaflet-bar a:focus-visible {
@@ -731,18 +739,47 @@ input,
   outline-offset: -2px;
 }
 
-.leaflet-control-zoom.leaflet-bar a.leaflet-disabled {
+.leaflet-control-zoom.leaflet-bar a.leaflet-disabled,
+.leaflet-control-zoom.leaflet-bar a.leaflet-disabled:hover {
   color: var(--border);
   background: transparent;
+  cursor: default;
 }
 
 /* Tighter on pointer devices, where 44px targets are not needed */
 @media (min-width: 1024px) {
   .leaflet-control-zoom.leaflet-bar a,
-  .leaflet-control-zoom.leaflet-bar a:hover {
+  .leaflet-control-zoom.leaflet-bar a:hover,
+  .leaflet-control-zoom.leaflet-bar a:focus,
+  .leaflet-control-zoom.leaflet-bar a:active {
     width: 36px;
     height: 36px;
     line-height: 36px;
     font-size: 1.125rem;
   }
+}
+
+/* ========================================
+   MAP ATTRIBUTION - required by OpenStreetMap, kept legible bottom right
+   ======================================== */
+.leaflet-bottom.leaflet-right .leaflet-control-attribution {
+  margin: 0;
+  padding: 2px 8px;
+  border-top-left-radius: 8px;
+  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.leaflet-control-attribution a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.leaflet-control-attribution a:hover {
+  text-decoration: underline;
 }

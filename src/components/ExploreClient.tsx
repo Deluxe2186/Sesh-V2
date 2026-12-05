@@ -338,8 +338,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
         ref={panelRef}
         aria-label="Find spots"
         className={`absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex ${
-          collapsed ? 'h-auto' : 'h-[40dvh]'
-        } flex-col overflow-hidden rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:bottom-24 lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px]`}
+          collapsed ? 'h-auto lg:bottom-auto' : 'h-[40dvh] lg:bottom-24'
+        } flex-col overflow-hidden rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px]`}
       >
         <div
           className={`flex shrink-0 items-center justify-between gap-3 px-4 py-3 ${
