@@ -50,7 +50,8 @@ async function mapSpotRow(
     busyByDay: number[];
   },
   liveCount: number,
-  securityReports: { id: string; type: string; created_at: string }[]
+  securityReports: { id: string; type: string; created_at: string }[],
+  media: Spot['media'] = []
 ): Promise<Spot> {
   return {
     id: spot.id,
@@ -77,6 +78,7 @@ async function mapSpotRow(
     tips: spot.tips,
     busyByTime: stats.busyByTime,
     busyByDay: stats.busyByDay,
+    media,
   };
 }
 
@@ -170,6 +172,19 @@ export async function getSpotServer(id: string): Promise<Spot | undefined> {
       .select('id, type, created_at')
       .eq('spot_id', id);
 
+    const { data: mediaRows } = await supabase
+      .from('spot_media')
+      .select('id, kind, path')
+      .eq('spot_id', id)
+      .order('created_at');
+
+    const media = (mediaRows ?? []).map((m) => ({
+      id: m.id as string,
+      kind: m.kind as 'image' | 'video',
+      url: supabase.storage.from('spot-media').getPublicUrl(m.path as string).data
+        .publicUrl,
+    }));
+
     const { data: stats } = await supabase.rpc('spot_stats', { p_spot_id: id });
     const safeStats = stats || {
       weeklyVisits: 0,
@@ -178,7 +193,7 @@ export async function getSpotServer(id: string): Promise<Spot | undefined> {
       busyByDay: [0, 0, 0, 0, 0, 0, 0],
     };
 
-    return mapSpotRow(spot, safeStats, liveCount, reports || []);
+    return mapSpotRow(spot, safeStats, liveCount, reports || [], media);
   } catch {
     return undefined;
   }

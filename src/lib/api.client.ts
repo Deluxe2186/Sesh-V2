@@ -81,6 +81,9 @@ async function mapSpotRow(
     tips: spot.tips,
     busyByTime: stats.busyByTime,
     busyByDay: stats.busyByDay,
+    // The client mapper feeds the map and lists, which show no photos. The
+    // detail page is server-rendered and fetches media there.
+    media: [],
   };
 }
 

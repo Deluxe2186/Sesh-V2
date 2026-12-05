@@ -37,6 +37,12 @@ export interface BusyByTime {
   night: number;
 }
 
+export interface SpotMedia {
+  id: string;
+  kind: 'image' | 'video';
+  url: string;
+}
+
 export interface Spot {
   id: string;
   name: string;
@@ -58,6 +64,8 @@ export interface Spot {
   tips: string[];
   busyByTime: BusyByTime;
   busyByDay: number[];
+  /** Photos and video submitted with the spot. Empty until it has any. */
+  media: SpotMedia[];
 }
 
 export interface Skater {

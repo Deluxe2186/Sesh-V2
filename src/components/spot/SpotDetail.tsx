@@ -29,6 +29,11 @@ const BestTimeCard = dynamic(
 
 export default function SpotDetail({ spot }: { spot: Spot }) {
   const [reporting, setReporting] = useState(false);
+  const [selectedMediaId, setSelectedMediaId] = useState<string | null>(
+    spot.media[0]?.id ?? null
+  );
+  const selectedMedia =
+    spot.media.find((m) => m.id === selectedMediaId) ?? spot.media[0] ?? null;
   const { getLiveCount } = useSessions();
   const [liveCount, setLiveCount] = useState(0);
   const [selectedMapSpotId, setSelectedMapSpotId] = useState(spot.id);
@@ -64,18 +69,68 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
           {/* Gallery */}
           <div className="flex flex-1 gap-3">
             <div className="min-w-0 flex-1 animate-scale-in stagger-1" style={{ animationDelay: '100ms' }}>
-              <PhotoPlaceholder label="" />
+              {selectedMedia ? (
+                <div className="aspect-[4/3] overflow-hidden rounded-[12px] border bg-secondary">
+                  {selectedMedia.kind === 'video' ? (
+                    <video
+                      src={selectedMedia.url}
+                      className="h-full w-full object-cover"
+                      controls
+                      playsInline
+                      preload="metadata"
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={selectedMedia.url}
+                      alt={spot.name}
+                      className="h-full w-full object-cover"
+                    />
+                  )}
+                </div>
+              ) : (
+                <PhotoPlaceholder label="" />
+              )}
             </div>
             <div className="hidden w-32 flex-col gap-3 sm:flex animate-stagger-fade-in" style={{ animationDelay: '150ms' }}>
-              <div className="h-[72px] animate-fade-in-up stagger-1">
-                <PhotoPlaceholder label="" />
-              </div>
-              <div className="h-[72px] animate-fade-in-up stagger-2">
-                <PhotoPlaceholder label="" />
-              </div>
-              <div className="h-[72px] animate-fade-in-up stagger-3">
-                <PhotoPlaceholder label="" />
-              </div>
+              {spot.media.length > 0
+                ? spot.media.slice(0, 3).map((item, index) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setSelectedMediaId(item.id)}
+                      aria-label={`Show ${item.kind === 'video' ? 'video' : 'photo'} ${index + 1}`}
+                      aria-current={item.id === selectedMedia?.id}
+                      className={`h-[72px] overflow-hidden rounded-[12px] border bg-secondary transition-all duration-fast press-scale ${
+                        item.id === selectedMedia?.id
+                          ? 'border-accent ring-1 ring-accent'
+                          : 'hover:border-accent/40'
+                      }`}
+                    >
+                      {item.kind === 'video' ? (
+                        <video
+                          src={item.url}
+                          className="h-full w-full object-cover"
+                          muted
+                          playsInline
+                          preload="metadata"
+                        />
+                      ) : (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img
+                          src={item.url}
+                          alt=""
+                          className="h-full w-full object-cover"
+                          loading="lazy"
+                        />
+                      )}
+                    </button>
+                  ))
+                : [0, 1, 2].map((i) => (
+                    <div key={i} className={`h-[72px] animate-fade-in-up stagger-${i + 1}`}>
+                      <PhotoPlaceholder label="" />
+                    </div>
+                  ))}
             </div>
           </div>
 

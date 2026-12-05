@@ -39,6 +39,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 3, afternoon: 4, evening: 9, night: 3 },
     busyByDay: [4, 5, 6, 7, 9, 13, 10],
+    media: [],
   },
   {
     id: 'ebute-metta-station',
@@ -71,6 +72,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 7, afternoon: 2, evening: 3, night: 1 },
     busyByDay: [6, 5, 4, 5, 6, 7, 5],
+    media: [],
   },
   {
     id: 'maryland-bridge',
@@ -103,6 +105,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 4, afternoon: 3, evening: 2, night: 1 },
     busyByDay: [3, 3, 4, 4, 5, 6, 4],
+    media: [],
   },
   {
     id: 'waf-skatepark',
@@ -135,6 +138,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 2, afternoon: 6, evening: 10, night: 4 },
     busyByDay: [5, 6, 7, 8, 10, 15, 13],
+    media: [],
   },
   {
     id: 'church-street-alapere',
@@ -167,6 +171,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 1, afternoon: 4, evening: 6, night: 2 },
     busyByDay: [3, 4, 5, 5, 6, 8, 6],
+    media: [],
   },
   {
     id: 'ogba-spot',
@@ -199,6 +204,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 1, afternoon: 3, evening: 8, night: 4 },
     busyByDay: [3, 4, 5, 6, 8, 10, 8],
+    media: [],
   },
   {
     id: 'mainland-ramp-lot',
@@ -231,6 +237,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 1, afternoon: 3, evening: 9, night: 6 },
     busyByDay: [4, 5, 6, 7, 10, 14, 12],
+    media: [],
   },
   {
     id: 'island-gap-run',
@@ -263,6 +270,7 @@ export const spots: Spot[] = [
     ],
     busyByTime: { morning: 4, afternoon: 1, evening: 1, night: 1 },
     busyByDay: [2, 2, 3, 3, 3, 4, 3],
+    media: [],
   },
 ];
 
