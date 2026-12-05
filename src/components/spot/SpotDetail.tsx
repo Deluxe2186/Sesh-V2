@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronRight, MapPin } from 'lucide-react';
+import { Check, ChevronRight, Flag, MapPin } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
@@ -11,6 +11,7 @@ import LiveSessionCard from '@/components/spot/LiveSessionCard';
 import RecentSessions from '@/components/spot/RecentSessions';
 import SecurityCard from '@/components/spot/SecurityCard';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
+import ReportDialog from '@/components/ReportDialog';
 import SpotMapClient from '@/components/SpotMapClient';
 import { useSessions } from '@/lib/sessions';
 import type { Spot } from '@/types';
@@ -27,6 +28,7 @@ const BestTimeCard = dynamic(
 );
 
 export default function SpotDetail({ spot }: { spot: Spot }) {
+  const [reporting, setReporting] = useState(false);
   const { getLiveCount } = useSessions();
   const [liveCount, setLiveCount] = useState(0);
   const [selectedMapSpotId, setSelectedMapSpotId] = useState(spot.id);
@@ -193,6 +195,17 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
           <ConditionsCard spot={spot} />
           <BestTimeCard spot={spot} />
           <RecentSessions spotId={spot.id} />
+
+          <div className="flex justify-center pt-2">
+            <button
+              type="button"
+              onClick={() => setReporting(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm text-muted transition-colors hover:text-foreground"
+            >
+              <Flag className="h-4 w-4" />
+              Report this spot
+            </button>
+          </div>
         </div>
 
         {/* Sidebar */}
@@ -203,6 +216,13 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
       </div>
 
       <MobileSessionBar spot={spot} />
+
+      <ReportDialog
+        open={reporting}
+        onOpenChange={setReporting}
+        subject={spot.name}
+        spotId={spot.id}
+      />
     </div>
   );
 }

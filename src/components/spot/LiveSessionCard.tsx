@@ -1,6 +1,6 @@
 'use client';
 
-import { Ghost, LogOut, User, Users } from 'lucide-react';
+import { Ghost, LogOut, User, Users, MoreVertical } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -9,6 +9,14 @@ import { useAuth } from '@/components/AuthProvider';
 import { useSessions, SELF_ID } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
+import { blockUser } from '@/lib/moderation';
+import ReportDialog from '@/components/ReportDialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { relativeDuration } from '@/lib/time';
 import type { Level, Spot, Stance } from '@/types';
 
@@ -44,6 +52,16 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
   const isJoined = session?.members.some((m) => m.id === SELF_ID) ?? false;
   const ghost = settings.ghostMode;
   const [checking, setChecking] = useState(false);
+  const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
+
+  async function handleBlock(memberId: string, name: string) {
+    try {
+      await blockUser(memberId);
+      toast.success(`${name} blocked. You will not see them in sessions.`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not block them');
+    }
+  }
 
   function buildMember() {
     const named = settings.showByName;
@@ -159,6 +177,32 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
                   {m.level && (
                     <span className="text-muted">· {m.level}</span>
                   )}
+                  {m.id !== SELF_ID && m.name && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Options for ${m.name}`}
+                          className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-secondary hover:text-foreground"
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem
+                          onClick={() => setReportTarget({ id: m.id, name: m.name as string })}
+                        >
+                          Report
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => handleBlock(m.id, m.name as string)}
+                        >
+                          Block
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
                 </li>
               ))}
             </ul>
@@ -227,6 +271,16 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
         Anyone near this spot is counted automatically while Sesh is open. Turn
         on ghost mode to stay hidden.
       </p>
+
+      <ReportDialog
+        open={reportTarget !== null}
+        onOpenChange={(next) => {
+          if (!next) setReportTarget(null);
+        }}
+        subject={reportTarget?.name ?? 'this skater'}
+        reportedUserId={reportTarget?.id}
+        spotId={spotId}
+      />
     </div>
   );
 }
