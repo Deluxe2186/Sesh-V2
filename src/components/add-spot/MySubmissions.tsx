@@ -74,7 +74,11 @@ export default function MySubmissions({ className }: MySubmissionsProps) {
       loadSubmissions();
     } catch (error) {
       console.error('Failed to submit:', error);
-      toast.error('Failed to submit for review');
+      // Say what actually went wrong; the generic line hid real validation
+      // failures, exactly as it did in the wizard.
+      toast.error(
+        error instanceof Error ? error.message : 'Failed to submit for review'
+      );
     } finally {
       setSubmittingId(null);
     }
