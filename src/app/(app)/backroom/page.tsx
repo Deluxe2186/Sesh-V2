@@ -20,6 +20,14 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import SpotMapPicker from '@/components/SpotMapPicker';
+import {
+  approveEditRequest,
+  getEditRequests,
+  rejectEditRequest,
+  EDITABLE_FIELDS,
+  type EditableField,
+  type EditRequest,
+} from '@/lib/edit-requests';
 
 type Filter = ReviewSpot['status'] | 'all';
 
@@ -610,12 +618,144 @@ function SubmissionCard({
   );
 }
 
+function EditRequestCard({
+  request,
+  onChanged,
+}: {
+  request: EditRequest;
+  onChanged: () => void;
+}) {
+  const [busy, setBusy] = useState(false);
+  const [confirmReject, setConfirmReject] = useState(false);
+
+  async function resolve(approve: boolean) {
+    setBusy(true);
+    try {
+      if (approve) {
+        await approveEditRequest(request.id);
+        toast.success('Edit applied to the spot');
+      } else {
+        await rejectEditRequest(request.id);
+        toast.success('Suggestion rejected');
+      }
+      onChanged();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not save that');
+    } finally {
+      setBusy(false);
+      setConfirmReject(false);
+    }
+  }
+
+  const when = new Date(request.createdAt).toLocaleDateString(undefined, {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+
+  return (
+    <article className="rounded-[16px] border bg-surface p-5 animate-fade-in-up">
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="truncate text-base font-bold font-display">{request.spotName}</h3>
+          <p className="text-sm text-muted">
+            suggested {when}
+            {request.requestedBy ? ` by @${request.requestedBy.handle}` : ''}
+          </p>
+        </div>
+        <Badge
+          variant={
+            request.status === 'approved'
+              ? 'success'
+              : request.status === 'rejected'
+                ? 'destructive'
+                : 'warning'
+          }
+        >
+          {request.status === 'open' ? 'Open' : request.status === 'approved' ? 'Applied' : 'Rejected'}
+        </Badge>
+      </header>
+
+      {request.note && (
+        <p className="mt-3 rounded-[12px] border bg-secondary p-3 text-sm">
+          &ldquo;{request.note}&rdquo;
+        </p>
+      )}
+
+      <ul className="mt-4 space-y-2">
+        {(Object.keys(request.changes) as EditableField[]).map((field) => {
+          const value = request.changes[field];
+          return (
+            <li key={field} className="text-sm">
+              <span className="text-muted">{EDITABLE_FIELDS[field] ?? field}: </span>
+              <span className="font-medium">
+                {Array.isArray(value) ? value.join(', ') || 'none' : String(value) || 'empty'}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+
+      {request.status === 'open' && (
+        <footer className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
+          <Button
+            className="min-h-[44px] rounded-full press-scale"
+            onClick={() => resolve(true)}
+            disabled={busy}
+          >
+            <Check className="mr-2 h-4 w-4" />
+            {busy ? 'Applying…' : 'Apply edit'}
+          </Button>
+          {confirmReject ? (
+            <span className="inline-flex flex-wrap items-center gap-2 rounded-full border border-destructive/40 bg-destructive/5 px-3 py-1.5">
+              <span className="text-sm">Discard this suggestion?</span>
+              <Button
+                variant="destructive"
+                className="min-h-[40px] rounded-full press-scale"
+                onClick={() => resolve(false)}
+                disabled={busy}
+              >
+                Yes, reject
+              </Button>
+              <Button
+                variant="ghost"
+                className="min-h-[40px] rounded-full press-scale"
+                onClick={() => setConfirmReject(false)}
+                disabled={busy}
+              >
+                Keep
+              </Button>
+            </span>
+          ) : (
+            <Button
+              variant="outline"
+              className="min-h-[44px] rounded-full press-scale"
+              onClick={() => setConfirmReject(true)}
+              disabled={busy}
+            >
+              <X className="mr-2 h-4 w-4" />
+              Reject
+            </Button>
+          )}
+          <Link href={`/spot/${request.spotId}`} className="ml-auto">
+            <Button variant="ghost" className="min-h-[44px] rounded-full press-scale">
+              View spot
+            </Button>
+          </Link>
+        </footer>
+      )}
+    </article>
+  );
+}
+
 export default function BackroomPage() {
   const { user, ready } = useAuth();
   const [allowed, setAllowed] = useState<boolean | null>(null);
   const [spots, setSpots] = useState<ReviewSpot[]>([]);
   const [filter, setFilter] = useState<Filter>('pending_review');
   const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState<'spots' | 'edits'>('spots');
+  const [editRequests, setEditRequests] = useState<EditRequest[]>([]);
 
   useEffect(() => {
     if (!ready) return;
@@ -635,7 +775,12 @@ export default function BackroomPage() {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setSpots(await getSubmissions(filter === 'all' ? undefined : filter));
+      const [submissions, requests] = await Promise.all([
+        getSubmissions(filter === 'all' ? undefined : filter),
+        getEditRequests(),
+      ]);
+      setSpots(submissions);
+      setEditRequests(requests);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not load submissions');
     } finally {
@@ -646,6 +791,8 @@ export default function BackroomPage() {
   useEffect(() => {
     if (allowed) load();
   }, [allowed, load]);
+
+  const openEdits = editRequests.filter((r) => r.status === 'open').length;
 
   if (!ready || allowed === null) {
     return (
@@ -677,10 +824,55 @@ export default function BackroomPage() {
       <header>
         <h1 className="text-2xl font-bold font-display">Review queue</h1>
         <p className="mt-1 text-sm text-muted">
-          Every spot anyone has submitted. Approving one puts it on the map.
+          Every spot anyone has submitted, and every correction skaters have
+          suggested. Approving puts it on the map.
         </p>
       </header>
 
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Section">
+        {([
+          { value: 'spots' as const, label: 'Submissions' },
+          {
+            value: 'edits' as const,
+            label: openEdits > 0 ? `Edit requests (${openEdits})` : 'Edit requests',
+          },
+        ]).map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => setTab(option.value)}
+            aria-pressed={tab === option.value}
+            className={cn(
+              'min-h-[44px] rounded-full border px-4 text-sm font-semibold transition-all duration-fast press-scale',
+              tab === option.value
+                ? 'border-accent bg-accent text-accent-foreground'
+                : 'border-border bg-surface hover:border-accent/40'
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'edits' ? (
+        loading ? (
+          <p className="text-sm text-muted">Loading suggestions…</p>
+        ) : editRequests.length === 0 ? (
+          <div className="rounded-[16px] border border-dashed p-10 text-center">
+            <p className="text-sm font-medium">No suggestions yet</p>
+            <p className="mt-1 text-sm text-muted">
+              Skaters can suggest corrections from any spot page.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            {editRequests.map((request) => (
+              <EditRequestCard key={request.id} request={request} onChanged={load} />
+            ))}
+          </div>
+        )
+      ) : (
+        <>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Filter submissions">
         {FILTERS.map((option) => (
           <button
@@ -718,6 +910,8 @@ export default function BackroomPage() {
             <SubmissionCard key={spot.id} spot={spot} onChanged={load} />
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   );

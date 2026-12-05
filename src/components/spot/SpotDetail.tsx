@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronRight, Flag, MapPin } from 'lucide-react';
+import { Check, ChevronRight, Flag, MapPin, PencilLine } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
@@ -12,6 +12,7 @@ import RecentSessions from '@/components/spot/RecentSessions';
 import SecurityCard from '@/components/spot/SecurityCard';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import ReportDialog from '@/components/ReportDialog';
+import SuggestEditDialog from '@/components/spot/SuggestEditDialog';
 import SpotMapClient from '@/components/SpotMapClient';
 import { useSessions } from '@/lib/sessions';
 import type { Spot } from '@/types';
@@ -29,6 +30,7 @@ const BestTimeCard = dynamic(
 
 export default function SpotDetail({ spot }: { spot: Spot }) {
   const [reporting, setReporting] = useState(false);
+  const [suggesting, setSuggesting] = useState(false);
   const [selectedMediaId, setSelectedMediaId] = useState<string | null>(
     spot.media[0]?.id ?? null
   );
@@ -246,7 +248,15 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
           <BestTimeCard spot={spot} />
           <RecentSessions spotId={spot.id} />
 
-          <div className="flex justify-center pt-2">
+          <div className="flex flex-wrap justify-center gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setSuggesting(true)}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full px-4 text-sm text-muted transition-colors hover:text-foreground"
+            >
+              <PencilLine className="h-4 w-4" />
+              Suggest an edit
+            </button>
             <button
               type="button"
               onClick={() => setReporting(true)}
@@ -266,6 +276,8 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
       </div>
 
       <MobileSessionBar spot={spot} />
+
+      <SuggestEditDialog spot={spot} open={suggesting} onOpenChange={setSuggesting} />
 
       <ReportDialog
         open={reporting}
