@@ -239,7 +239,7 @@ export default function LandingPage() {
                   </li>
                 ))}
               </ul>
-              <a href="mailto:hello@sesh.ng">
+              <a href="mailto:seshapp.help@gmail.com?subject=Brand%20partnership%20%E2%80%94%20Sesh">
                 <Button variant="outline" className="mt-8 rounded-full w-full min-h-[48px] border-foreground/20 text-foreground hover:bg-foreground/5 press-scale stagger-4 animate-fade-in-up">
                   Talk to us
                 </Button>
