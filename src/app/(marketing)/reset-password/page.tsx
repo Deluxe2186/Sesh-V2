@@ -2,7 +2,7 @@
 
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
@@ -18,21 +18,36 @@ export default function ResetPasswordPage() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(false);
 
-  // The reset link goes through /auth/callback, which exchanges the code for
-  // a session before sending the browser here. No session means the link was
-  // old, already used, or opened in a different browser.
+  // Supabase sends the browser here with a one-time code. Exchange it for a
+  // session, then ask for the new password. Doing the exchange here rather
+  // than in a shared callback keeps the link pointed at this page, so there
+  // is no next param for Supabase to drop.
+  const searchParams = useSearchParams();
   const [hasSession, setHasSession] = useState<boolean | null>(null);
+
   useEffect(() => {
     let cancelled = false;
-    createClient()
-      .auth.getSession()
-      .then(({ data }) => {
-        if (!cancelled) setHasSession(Boolean(data.session));
-      });
+    const supabase = createClient();
+    const code = searchParams.get('code');
+
+    async function establish() {
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (!cancelled && error) {
+          setHasSession(false);
+          return;
+        }
+      }
+      // An error-carrying link (expired, already used) arrives with no code.
+      const { data } = await supabase.auth.getSession();
+      if (!cancelled) setHasSession(Boolean(data.session));
+    }
+
+    void establish();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [searchParams]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

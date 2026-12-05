@@ -180,14 +180,14 @@ export async function logIn(email: string, password: string): Promise<SeshUser> 
  * address has an account, and so do we: telling a stranger which emails are
  * registered is a gift to anyone guessing.
  *
- * The link lands on /auth/callback, which exchanges the code for a session
- * and then forwards to /reset-password.
+ * The link goes straight to /reset-password, which exchanges the code
+ * itself. Routing it through /auth/callback with ?next= did not survive:
+ * Supabase appends its own query string to redirectTo and the next param was
+ * lost, so the link just signed people in and dropped them on the map.
  */
 export async function sendPasswordReset(email: string): Promise<void> {
   const supabase = getSupabase();
-  const redirectTo = `${window.location.origin}/auth/callback?next=${encodeURIComponent(
-    '/reset-password'
-  )}`;
+  const redirectTo = `${window.location.origin}/reset-password`;
 
   const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
     redirectTo,
