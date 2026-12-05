@@ -346,18 +346,21 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             collapsed ? '' : 'border-b'
           }`}
         >
-          <div className="min-w-0">
-            <h1 className="truncate text-lg font-bold font-display lg:text-xl">Spots near you</h1>
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-lg font-bold font-display">Spots near you</h1>
             <p className="truncate text-xs text-muted">Sorted by live activity</p>
           </div>
           <button
             type="button"
             onClick={() => setSessionOpen(true)}
-            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-accent-foreground shadow-lg press-scale"
+            className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground shadow-lg press-scale sm:px-4"
             aria-label="Start a skate session"
           >
-            <Zap className="h-4 w-4" />
-            Start a session
+            <Zap className="h-4 w-4 shrink-0" />
+            {/* The panel stays narrow even on desktop, so the long label only
+                appears where it fits without squeezing the heading. */}
+            <span className="hidden sm:inline">Start a session</span>
+            <span className="sm:hidden">Start</span>
           </button>
           <PanelCollapseToggle
             collapsed={collapsed}
