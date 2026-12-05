@@ -16,6 +16,10 @@ export async function generateMetadata({
   };
 }
 
+// Served from cache and refreshed in the background; live counts and
+// sessions are fetched in the browser.
+export const revalidate = 60;
+
 export default async function SpotPage({
   params,
 }: {

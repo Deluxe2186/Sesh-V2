@@ -93,9 +93,31 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // Origin only: the preconnect target is the host, not the API path.
+  const supabaseOrigin = process.env.NEXT_PUBLIC_SUPABASE_URL
+    ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin
+    : null;
+
   return (
     <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <head>
+        {/* Open the connections the first screen needs before it asks for
+            them. On a Lagos mobile connection the DNS and TLS handshake to
+            Supabase and the tile servers costs more than the data does. */}
+        {supabaseOrigin && (
+          <>
+            <link rel="preconnect" href={supabaseOrigin} crossOrigin="" />
+            <link rel="dns-prefetch" href={supabaseOrigin} />
+          </>
+        )}
+        {['a', 'b', 'c'].map((sub) => (
+          <link
+            key={sub}
+            rel="preconnect"
+            href={`https://${sub}.tile.openstreetmap.org`}
+            crossOrigin=""
+          />
+        ))}
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased">
