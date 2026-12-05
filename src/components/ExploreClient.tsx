@@ -340,7 +340,12 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
       <aside
         ref={panelRef}
         aria-label="Find spots"
+        // Hidden outright while the session dialog is open. A translucent
+        // overlay alone still left this panel's text legible underneath.
+        aria-hidden={sessionOpen}
         className={`absolute inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-10 flex ${
+          sessionOpen ? 'pointer-events-none opacity-0' : ''
+        } ${
           collapsed ? 'h-auto lg:bottom-auto' : 'h-[40dvh] lg:bottom-24'
         } flex-col overflow-hidden rounded-[28px] border bg-surface/90 shadow-xl backdrop-blur-md animate-fade-in-up lg:left-6 lg:right-auto lg:top-24 lg:h-auto lg:w-[380px]`}
       >
