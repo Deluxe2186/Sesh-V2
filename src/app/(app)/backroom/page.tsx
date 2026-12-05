@@ -19,6 +19,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import SpotMapPicker from '@/components/SpotMapPicker';
 
 type Filter = ReviewSpot['status'] | 'all';
 
@@ -88,6 +89,9 @@ function EditSpotForm({
     bestTime: spot.bestTime,
     notes: spot.notes,
     howToFind: spot.howToFind,
+    lat: spot.lat,
+    lng: spot.lng,
+    approximateLocation: spot.approximateLocation,
   });
   const [saving, setSaving] = useState(false);
 
@@ -240,6 +244,24 @@ function EditSpotForm({
           onChange={(e) => set('howToFind', e.target.value)}
         />
       </Field>
+
+      <div>
+        <span className="text-sm font-medium">Location</span>
+        <p className="mb-2 text-xs text-muted">
+          Drag the pin to correct where the spot actually is.
+        </p>
+        <SpotMapPicker
+          lat={edits.lat}
+          lng={edits.lng}
+          onChange={(lat, lng) => setEdits((c) => ({ ...c, lat, lng }))}
+          approximate={edits.approximateLocation}
+          onApproximateChange={(value) =>
+            set('approximateLocation', value)
+          }
+          height="260px"
+          disabled={saving}
+        />
+      </div>
 
       <div className="flex flex-wrap gap-2">
         <Button

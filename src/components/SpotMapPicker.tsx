@@ -1,7 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -35,6 +35,8 @@ export default function SpotMapPicker({
   disabled = false,
 }: SpotMapPickerProps) {
   const [mapError, setMapError] = useState<string | null>(null);
+  // Unique per instance: the review queue can have several editors open.
+  const switchId = useId();
 
   return (
     <div className="space-y-3">
@@ -59,12 +61,12 @@ export default function SpotMapPicker({
       <div className="flex items-center gap-3 text-sm">
         <div className="flex items-center gap-2">
           <Switch
-            id="approximate-location"
+            id={switchId}
             checked={approximate}
             onCheckedChange={onApproximateChange}
             disabled={disabled}
           />
-          <Label htmlFor="approximate-location" className="cursor-pointer">
+          <Label htmlFor={switchId} className="cursor-pointer">
             Show approximate location only (for sensitive spots)
           </Label>
         </div>

@@ -208,6 +208,9 @@ export interface SpotEdits {
   bestTime: string;
   notes: string;
   howToFind: string;
+  lat: number;
+  lng: number;
+  approximateLocation: boolean;
 }
 
 /**
@@ -232,6 +235,9 @@ export async function updateSpotDetails(
       best_time: edits.bestTime.trim(),
       notes: edits.notes.trim(),
       how_to_find: edits.howToFind.trim(),
+      lat: edits.lat,
+      lng: edits.lng,
+      approximate_location: edits.approximateLocation,
     })
     .eq('id', spotId);
 
