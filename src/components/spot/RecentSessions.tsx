@@ -19,9 +19,8 @@ export default function RecentSessions({ spotId }: { spotId: string }) {
 
   return (
     <div className="rounded-[12px] border bg-surface p-5 card-hover hover-lift-sm animate-fade-in-up stagger-4">
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted stagger-1 animate-fade-in-up flex items-center gap-1.5">
+      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted stagger-1 animate-fade-in-up">
         Recent sessions
-        <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span>
       </h2>
       <ul className="flex flex-col gap-3 animate-stagger-fade-in">
         {rows.map((row, index) => (

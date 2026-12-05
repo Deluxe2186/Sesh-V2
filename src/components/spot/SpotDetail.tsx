@@ -163,11 +163,6 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                   }`}
                 />
                 {liveCount > 0 ? `${liveCount} live` : 'Quiet'}
-                {liveCount > 0 && (
-                  <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">
-                    Demo data
-                  </span>
-                )}
               </span>
             </div>
           </div>
@@ -181,7 +176,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
             <h2 className="text-sm font-semibold">Find this spot</h2>
             <p className="text-xs text-muted">{spot.area}, Lagos</p>
           </div>
-          <span className="text-xs font-medium text-muted flex items-center gap-1.5">{liveCount} skating now <span className="rounded-full bg-accent/10 px-1.5 py-0.5 text-[10px] font-medium text-accent">Demo data</span></span>
+          <span className="text-xs font-medium text-muted">{liveCount} skating now</span>
         </div>
         <div className="relative h-[300px] overflow-hidden rounded-[10px] sm:h-[360px] lg:h-[420px]">
           <SpotMapClient
