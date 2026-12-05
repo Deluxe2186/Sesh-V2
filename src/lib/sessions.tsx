@@ -10,6 +10,7 @@ import {
   useState,
 } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import type { LiveSession, SessionMember } from '@/types';
 
@@ -206,6 +207,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   >({});
   const [ready, setReady] = useState(false);
   const { user, ready: authReady } = useAuth();
+
+  // The provider sits in the root layout, so it also wrapped the landing page,
+  // /terms, /privacy and the auth pages — none of which show live sessions.
+  // Every visitor to the marketing site was making a Supabase query it never
+  // used, which is where the console errors on the landing page came from.
+  const pathname = usePathname();
+  const needsSessions = ['/explore', '/spot', '/heatmap'].some((prefix) =>
+    pathname?.startsWith(prefix)
+  );
   const userId = user?.id ?? null;
 
   const lastSnapshotRef = useRef('');
@@ -238,7 +248,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       .gte('started_at', new Date(Date.now() - SESSION_MAX_AGE_MS).toISOString());
 
     if (error) {
-      console.error('Failed to load sessions:', error);
+      console.error(
+        `Failed to load sessions: ${error.message}${
+          error.code ? ` (${error.code})` : ''
+        }`
+      );
       return null;
     }
 
@@ -263,6 +277,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   // Initial load + realtime + safety-net refreshes
   useEffect(() => {
     if (!authReady) return; // Wait for auth to be ready
+    if (!needsSessions) {
+      setReady(true); // nothing to load here, so do not block consumers
+      return;
+    }
 
     let active = true;
     let debounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -320,7 +338,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       window.removeEventListener('focus', onVisible);
       void supabase.removeChannel(channel);
     };
-  }, [authReady, refreshSessions]);
+  }, [authReady, needsSessions, refreshSessions]);
 
   // What the rest of the app sees: real sessions plus any dev-tool mock members
   const sessions = useMemo<Record<string, LiveSession>>(() => {
