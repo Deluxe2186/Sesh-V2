@@ -5,6 +5,7 @@ import { Sun, Moon, Monitor, User, LogOut, Shield, Wifi, WifiOff, Trash2, Save, 
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { deleteMyAccount } from '@/lib/account';
+import { getBlockedUsers, unblockUser, type BlockedUser } from '@/lib/moderation';
 import { useSettings } from '@/lib/settings';
 import type { User as UserType } from '@/types';
 import type { SeshUser } from '@/lib/auth';
@@ -197,6 +198,36 @@ export default function SettingsPage() {
     clearOfflineCache();
     setCachedSpotsCount(0);
     toast.success('Cached data cleared');
+  };
+
+  const [blocked, setBlocked] = useState<BlockedUser[]>([]);
+  const [blockedLoading, setBlockedLoading] = useState(true);
+
+  useEffect(() => {
+    let cancelled = false;
+    getBlockedUsers()
+      .then((list) => {
+        if (!cancelled) setBlocked(list);
+      })
+      .catch(() => {
+        if (!cancelled) setBlocked([]);
+      })
+      .finally(() => {
+        if (!cancelled) setBlockedLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleUnblock = async (person: BlockedUser) => {
+    try {
+      await unblockUser(person.id);
+      setBlocked((current) => current.filter((p) => p.id !== person.id));
+      toast.success(`${person.name} unblocked`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not unblock them');
+    }
   };
 
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -415,6 +446,44 @@ export default function SettingsPage() {
             <p className="mt-3 text-xs text-muted">
               Your exact position is never shown to other skaters.
             </p>
+          </div>
+
+          {/* Blocked skaters */}
+          <div className="border-t pt-4">
+            <p className="font-medium">Blocked skaters</p>
+            <p className="mt-1 text-sm text-muted">
+              You will not see them in live sessions.
+            </p>
+
+            {blockedLoading ? (
+              <p className="mt-3 text-sm text-muted">Loading…</p>
+            ) : blocked.length === 0 ? (
+              <p className="mt-3 text-sm text-muted">You have not blocked anyone.</p>
+            ) : (
+              <ul className="mt-3 space-y-2">
+                {blocked.map((person) => (
+                  <li
+                    key={person.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
+                  >
+                    <span className="min-w-0">
+                      <span className="font-medium">{person.name}</span>
+                      {person.handle && (
+                        <span className="ml-2 text-sm text-muted">@{person.handle}</span>
+                      )}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="rounded-full press-scale"
+                      onClick={() => handleUnblock(person)}
+                    >
+                      Unblock
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         </CardContent>
       </Card>
