@@ -6,7 +6,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       intro={
-        'This explains what Sesh collects during the free web test, who else handles it, and how to have it deleted. Sesh is run by ' +
+        'Sesh collects personal data from you when you use it. This explains what we collect during the free web test, which third-party services handle it, how we use AI, and how to have your data deleted. Sesh is run by ' +
         OPERATOR +
         ' in Lagos, Nigeria ("we", "us"), and this policy covers the website at ' +
         SITE_URL +
@@ -101,7 +101,8 @@ export default function PrivacyPage() {
         take it down while we look into it.
       </p>
 
-      <H2>Who else handles your data</H2>
+      <H2>Third parties who handle your data</H2>
+      <p>We use these third-party services to run Sesh, and each one handles some of your data:</p>
       <UL>
         <li>
           <strong>Supabase</strong> — holds your account, profile, spots, sessions and uploaded
@@ -125,6 +126,15 @@ export default function PrivacyPage() {
         which is why we chose established providers. Low-data mode reduces how many map images are
         requested. We may also share data where the law requires it, such as a valid order from a
         court or regulator, or to protect someone from serious harm.
+      </p>
+
+      <H2>How we use AI</H2>
+      <p>
+        We use artificial intelligence (AI) tools, including AI coding assistants, to help design,
+        write and test Sesh. These tools work on the app&apos;s code, not on your account. We do not
+        send your profile, uploads, location or sessions to any AI service, and no AI makes
+        decisions about you: spots and reports are reviewed by a person. If we add a feature that
+        uses AI on your data, we will update this policy and tell you before it starts.
       </p>
 
       <H2>Keeping your data, and deleting it</H2>
