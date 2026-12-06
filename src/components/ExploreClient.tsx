@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { PanelCollapseToggle, usePanelCollapsed } from '@/components/PanelCollapseToggle';
+import { cropStyle } from '@/lib/media-crop';
 import { useSessions, SELF_ID } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
@@ -117,7 +118,18 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick, onDoubl
       >
         <div className="flex gap-3">
           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] transition-transform duration-normal group-hover:scale-[1.02]">
-            <PhotoPlaceholder label="" />
+            {spot.media[0] ? (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={spot.media[0].url}
+                alt=""
+                loading="lazy"
+                className="h-full w-full object-cover"
+                style={cropStyle(spot.media[0])}
+              />
+            ) : (
+              <PhotoPlaceholder label="" />
+            )}
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-2">
