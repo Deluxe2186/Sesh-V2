@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ImagePlus, MapPin, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
+import { Check, Crop, ImagePlus, MapPin, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -19,6 +19,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import CropEditor from '@/components/spot/CropEditor';
+import { cropStyle } from '@/lib/media-crop';
 import SpotMapPicker from '@/components/SpotMapPicker';
 import {
   approveEditRequest,
@@ -302,6 +304,7 @@ function MediaStrip({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<ReviewMedia | null>(null);
 
   async function handleRemove(media: ReviewMedia) {
     setBusy(true);
@@ -386,10 +389,22 @@ function MediaStrip({
                     src={media.url}
                     alt={`${spot.name} submission`}
                     className="h-full w-full object-cover"
+                    style={cropStyle(media)}
                     loading="lazy"
                   />
                 )}
               </div>
+              {media.kind === 'image' && (
+                <button
+                  type="button"
+                  onClick={() => setCropping(media)}
+                  disabled={busy}
+                  aria-label="Crop this photo"
+                  className="absolute -left-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted shadow-sm transition-colors hover:text-foreground"
+                >
+                  <Crop className="h-4 w-4" />
+                </button>
+              )}
               {confirmRemoveId === media.id ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[12px] bg-background/95 p-1 text-center">
                   <span className="text-[11px] font-medium leading-tight">Remove?</span>
@@ -429,6 +444,13 @@ function MediaStrip({
             </li>
           ))}
         </ul>
+      )}
+      {cropping && (
+        <CropEditor
+          media={cropping}
+          onClose={() => setCropping(null)}
+          onSaved={onChanged}
+        />
       )}
     </div>
   );

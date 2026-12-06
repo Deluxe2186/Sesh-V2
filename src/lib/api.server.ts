@@ -174,13 +174,16 @@ export async function getSpotServer(id: string): Promise<Spot | undefined> {
 
     const { data: mediaRows } = await supabase
       .from('spot_media')
-      .select('id, kind, path')
+      .select('id, kind, path, focus_x, focus_y, zoom')
       .eq('spot_id', id)
       .order('created_at');
 
     const media = (mediaRows ?? []).map((m) => ({
       id: m.id as string,
       kind: m.kind as 'image' | 'video',
+      focusX: Number(m.focus_x ?? 50),
+      focusY: Number(m.focus_y ?? 50),
+      zoom: Number(m.zoom ?? 1),
       url: supabase.storage.from('spot-media').getPublicUrl(m.path as string).data
         .publicUrl,
     }));
