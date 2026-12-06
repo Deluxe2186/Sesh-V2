@@ -13,6 +13,8 @@ import { cn } from '@/lib/utils';
 import {
   processFiles,
   validateFiles,
+  isVideoFile,
+  resolveMimeType,
   calculateTotalDataMB,
   formatBytes,
   CompressedFileResult,
@@ -26,6 +28,12 @@ import { toast } from 'sonner';
  * JSON and only its thumbnail survives.
  */
 interface FileWithPreview extends Omit<CompressedFileResult, 'blob' | 'mimeType'> {
+  /**
+   * Stable key for matching a processed result back to its entry. Matching by
+   * name broke on iPhones, where every photo is called "image.jpg": adding a
+   * second photo overwrote the first.
+   */
+  id: string;
   blob?: Blob;
   mimeType?: string;
   preview: string; // object URL for preview
@@ -45,6 +53,12 @@ const step3Schema = z.object({
 });
 
 type Step3Data = z.infer<typeof step3Schema>;
+
+let idCounter = 0;
+function newId(): string {
+  idCounter += 1;
+  return `${Date.now().toString(36)}-${idCounter}-${Math.random().toString(36).slice(2, 8)}`;
+}
 
 interface Step3ProofProps {
   formData: {
@@ -81,6 +95,7 @@ export default function Step3Proof({
     if (formData.files.length > 0 && filesWithPreview.length === 0) {
       const existing = formData.files.map((f) => ({
         ...f,
+        id: newId(),
         preview: f.thumbnail, // use thumbnail as preview
         status: 'done' as const,
       }));
@@ -124,8 +139,9 @@ export default function Step3Proof({
   }, []);
 
   // Process new files
-  const handleFiles = async (newFiles: FileList | File[]) => {
-    const { valid, errors } = validateFiles(newFiles);
+  const handleFiles = async (newFiles: File[]) => {
+    const existingVideos = filesWithPreview.filter((f) => f.type === 'video').length;
+    const { valid, errors } = validateFiles(newFiles, existingVideos);
 
     if (errors.length > 0) {
       errors.forEach((e) => toast.error(e));
@@ -137,50 +153,42 @@ export default function Step3Proof({
 
     // Add files with pending status
     const pendingFiles: FileWithPreview[] = valid.map((file) => ({
+      id: newId(),
       name: file.name,
       originalSize: file.size,
       compressedSize: 0,
       // Replaced by the processed result; the original stands in until then.
       blob: file,
-      mimeType: file.type,
+      mimeType: resolveMimeType(file),
       thumbnail: '',
-      type: file.type.startsWith('video/') ? 'video' : 'image',
-      preview: URL.createObjectURL(file),
+      type: isVideoFile(file) ? 'video' : 'image',
+      preview: '',
       status: 'pending',
     }));
+    const idFor = new Map(valid.map((file, i) => [file, pendingFiles[i].id]));
 
     setFilesWithPreview((prev) => [...prev, ...pendingFiles]);
 
     try {
-      const compressed = await processFiles(valid);
+      const results = await processFiles(valid);
+      const byId = new Map(results.map((r) => [idFor.get(r.file), r]));
 
-      // Update with compressed results
       setFilesWithPreview((prev) =>
         prev.map((pf) => {
-          const compressedFile = compressed.find((c) => c.name === pf.name);
-          if (compressedFile) {
-            return {
-              ...pf,
-              ...compressedFile,
-              status: 'done',
-            };
-          }
-          return pf;
+          const r = byId.get(pf.id);
+          if (!r) return pf;
+          return r.ok
+            ? { ...pf, ...r.result, status: 'done' }
+            : { ...pf, blob: undefined, status: 'error', error: r.error };
         })
       );
 
-      toast.success(`${compressed.length} file(s) processed`);
-    } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to process files';
-      toast.error(message);
-
-      setFilesWithPreview((prev) =>
-        prev.map((pf) =>
-          valid.some((v) => v.name === pf.name)
-            ? { ...pf, status: 'error', error: message }
-            : pf
-        )
-      );
+      const done = results.filter((r) => r.ok).length;
+      const failed = results.filter((r) => !r.ok);
+      if (done > 0) toast.success(`${done} file(s) added`);
+      failed.forEach((r) => {
+        if (!r.ok) toast.error(`${r.file.name}: ${r.error}`);
+      });
     } finally {
       setIsProcessing(false);
     }
@@ -190,7 +198,7 @@ export default function Step3Proof({
   const removeFile = (index: number) => {
     setFilesWithPreview((prev) => {
       const file = prev[index];
-      if (file.preview.startsWith('blob:')) {
+      if (file?.preview?.startsWith('blob:')) {
         URL.revokeObjectURL(file.preview);
       }
       return prev.filter((_, i) => i !== index);
@@ -213,14 +221,16 @@ export default function Step3Proof({
     e.stopPropagation();
     setDragActive(false);
     if (e.dataTransfer.files.length > 0) {
-      handleFiles(e.dataTransfer.files);
+      void handleFiles(Array.from(e.dataTransfer.files));
     }
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files && e.target.files.length > 0) {
-      handleFiles(e.target.files);
-    }
+    // Copy before clearing: the FileList is live and empties with the value.
+    const picked = e.target.files ? Array.from(e.target.files) : [];
+    // Clear so picking (or shooting) a photo with the same name fires again.
+    e.target.value = '';
+    if (picked.length > 0) void handleFiles(picked);
   };
 
   const totalDataMB = calculateTotalDataMB(filesWithPreview);
@@ -246,12 +256,15 @@ export default function Step3Proof({
             ? 'border-accent bg-accent/5'
             : 'border-border hover:border-accent/50'
         )}
-        onClick={() => document.getElementById('file-input')?.click()}
       >
+        {/* The invisible input covers the whole zone, so a tap lands on it
+            directly. There used to be an onClick here that also called
+            input.click(); on phones that opened the picker twice, and iOS
+            Safari and some Android browsers then dropped the chosen photos. */}
         <input
           id="file-input"
           type="file"
-          accept="image/*,video/*"
+          accept="image/*,video/*,.heic,.heif"
           multiple
           onChange={handleInputChange}
           disabled={disabled || isProcessing}
@@ -263,7 +276,8 @@ export default function Step3Proof({
             <Video className="h-8 w-8 text-muted" />
           </div>
           <p className="text-sm text-muted">
-            Click or drag photos & videos here
+            <span className="sm:hidden">Tap to choose photos &amp; videos</span>
+            <span className="hidden sm:inline">Click or drag photos &amp; videos here</span>
           </p>
           <p className="text-xs text-muted">
             Photos: at least 2, up to 50MB each (we shrink them for you). Video: optional, up to 30 seconds and 25MB — trim a long clip before adding it.
@@ -276,6 +290,27 @@ export default function Step3Proof({
           </div>
         )}
       </div>
+
+      {/* On phones, a direct way to shoot proof photos at the spot */}
+      <label
+        htmlFor="camera-input"
+        className={cn(
+          'flex w-full items-center justify-center gap-2 rounded-full border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent/5 sm:hidden',
+          (disabled || isProcessing) && 'pointer-events-none opacity-50'
+        )}
+      >
+        <Camera className="h-4 w-4" />
+        Take a photo
+        <input
+          id="camera-input"
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={handleInputChange}
+          disabled={disabled || isProcessing}
+          className="sr-only"
+        />
+      </label>
 
       {/* Data Usage */}
       <div className="rounded-lg bg-secondary p-4">
@@ -306,7 +341,7 @@ export default function Step3Proof({
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {filesWithPreview.map((file, index) => (
               <div
-                key={`${file.name}-${index}`}
+                key={file.id}
                 className={cn(
                   'relative rounded-[12px] border bg-surface p-3 transition-colors',
                   file.status === 'error' && 'border-destructive'
@@ -335,7 +370,7 @@ export default function Step3Proof({
                 </div>
 
                 {/* Status overlay */}
-                {file.status === 'compressing' && (
+                {(file.status === 'pending' || file.status === 'compressing') && (
                   <div className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-black/50">
                     <Loader2 className="h-6 w-6 text-white animate-spin" />
                   </div>
@@ -346,7 +381,7 @@ export default function Step3Proof({
                   </div>
                 )}
                 {file.status === 'done' && (
-                  <div className="absolute top-2 right-2">
+                  <div className="absolute top-2 left-2 rounded-full bg-surface/90 p-0.5">
                     <Check className="h-4 w-4 text-green-500" />
                   </div>
                 )}
@@ -406,7 +441,7 @@ export default function Step3Proof({
       )}
 
       {/* Navigation */}
-      <div className="flex justify-between pt-4">
+      <div className="flex flex-wrap justify-between gap-3 pt-4">
         <button
           type="button"
           onClick={onBack}
@@ -415,7 +450,7 @@ export default function Step3Proof({
         >
           Back
         </button>
-        <div className="flex gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
           <button
             type="button"
             onClick={onSaveDraft}

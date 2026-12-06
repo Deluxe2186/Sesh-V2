@@ -2,7 +2,7 @@
 
 /**
  * Browser-side file compression utilities for the Add Spot flow.
- * Compresses images and videos before storing metadata (no actual file upload to server).
+ * Compresses images and prepares videos before they are uploaded on submit.
  */
 
 export interface CompressedFileResult {
@@ -19,98 +19,137 @@ export interface CompressedFileResult {
 }
 
 /**
+ * Phones don't always fill in File.type: Android often leaves it empty for
+ * photos coming from Google Photos or a cloud folder, and some browsers give
+ * HEIC photos no type at all. Fall back to the extension so those photos are
+ * not rejected as "unsupported".
+ */
+const EXTENSION_TYPES: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  jfif: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  mp4: 'video/mp4',
+  m4v: 'video/mp4',
+  mov: 'video/quicktime',
+  webm: 'video/webm',
+  '3gp': 'video/3gpp',
+};
+
+export function resolveMimeType(file: File): string {
+  if (file.type) return file.type;
+  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
+  return EXTENSION_TYPES[ext] ?? '';
+}
+
+export function isImageFile(file: File): boolean {
+  return resolveMimeType(file).startsWith('image/');
+}
+
+export function isVideoFile(file: File): boolean {
+  return resolveMimeType(file).startsWith('video/');
+}
+
+const HEIC_HELP =
+  "This photo is in HEIC format, which this browser can't open. Pick a JPEG instead, or on iPhone set Settings > Camera > Formats to Most Compatible.";
+
+/**
+ * Decode an image without turning it into a base64 data URL first. A 12MP
+ * phone photo as a data URL is tens of MB of string, which is enough to make
+ * mobile Safari and low-end Android phones kill the tab or fail silently.
+ */
+async function decodeImage(file: File): Promise<CanvasImageSource & { width: number; height: number }> {
+  if (typeof createImageBitmap === 'function') {
+    try {
+      return await createImageBitmap(file, { imageOrientation: 'from-image' });
+    } catch {
+      // Older Safari rejects the options bag or the format; try <img> next.
+    }
+  }
+
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.decoding = 'async';
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('decode failed'));
+      img.src = url;
+    });
+    return img;
+  } catch {
+    const type = resolveMimeType(file);
+    if (type === 'image/heic' || type === 'image/heif') {
+      throw new Error(HEIC_HELP);
+    }
+    throw new Error("Couldn't read this photo. Try a different one.");
+  } finally {
+    // Safe once drawn or failed; the decoded image keeps its own pixels.
+    setTimeout(() => URL.revokeObjectURL(url), 0);
+  }
+}
+
+/**
  * Compress an image file:
  * - Resize to max 1600px on longest side
  * - JPEG quality 0.8
  * - Generate 200px thumbnail (base64)
  */
 export async function compressImage(file: File): Promise<CompressedFileResult> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        // Calculate new dimensions
-        const maxDimension = 1600;
-        let { width, height } = img;
+  const img = await decodeImage(file);
 
-        if (width > height) {
-          if (width > maxDimension) {
-            height = Math.round((height * maxDimension) / width);
-            width = maxDimension;
-          }
-        } else {
-          if (height > maxDimension) {
-            width = Math.round((width * maxDimension) / height);
-            height = maxDimension;
-          }
-        }
+  const maxDimension = 1600;
+  let { width, height } = img;
+  if (!width || !height) throw new Error("Couldn't read this photo. Try a different one.");
+  const scale = Math.min(1, maxDimension / Math.max(width, height));
+  width = Math.round(width * scale);
+  height = Math.round(height * scale);
 
-        // Create compressed version
-        const canvas = document.createElement('canvas');
-        canvas.width = width;
-        canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          reject(new Error('Failed to get canvas context'));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, width, height);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Failed to get canvas context');
+  // PNGs with transparency would turn black as JPEG; give them a white base.
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(img, 0, 0, width, height);
 
-        // Create thumbnail (200px max)
-        const thumbMax = 200;
-        let thumbWidth = width;
-        let thumbHeight = height;
-        if (thumbWidth > thumbHeight) {
-          if (thumbWidth > thumbMax) {
-            thumbHeight = Math.round((thumbHeight * thumbMax) / thumbWidth);
-            thumbWidth = thumbMax;
-          }
-        } else {
-          if (thumbHeight > thumbMax) {
-            thumbWidth = Math.round((thumbWidth * thumbMax) / thumbHeight);
-            thumbHeight = thumbMax;
-          }
-        }
-        const thumbCanvas = document.createElement('canvas');
-        thumbCanvas.width = thumbWidth;
-        thumbCanvas.height = thumbHeight;
-        const thumbCtx = thumbCanvas.getContext('2d');
-        if (!thumbCtx) {
-          reject(new Error('Failed to get thumbnail canvas context'));
-          return;
-        }
-        thumbCtx.drawImage(img, 0, 0, thumbWidth, thumbHeight);
-        const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.7);
+  const thumbScale = Math.min(1, 200 / Math.max(width, height));
+  const thumbCanvas = document.createElement('canvas');
+  thumbCanvas.width = Math.max(1, Math.round(width * thumbScale));
+  thumbCanvas.height = Math.max(1, Math.round(height * thumbScale));
+  const thumbCtx = thumbCanvas.getContext('2d');
+  if (!thumbCtx) throw new Error('Failed to get thumbnail canvas context');
+  thumbCtx.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+  const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.7);
 
-        // The 1600px render is what gets uploaded. toBlob gives real bytes, so
-        // compressedSize is the true size rather than an estimate.
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              reject(new Error('Failed to compress image'));
-              return;
-            }
-            resolve({
-              name: file.name,
-              originalSize: file.size,
-              compressedSize: blob.size,
-              blob,
-              mimeType: 'image/jpeg',
-              thumbnail,
-              type: 'image',
-            });
-          },
-          'image/jpeg',
-          0.8
-        );
-      };
-      img.onerror = () => reject(new Error('Failed to load image'));
-      img.src = e.target?.result as string;
-    };
-    reader.onerror = () => reject(new Error('Failed to read file'));
-    reader.readAsDataURL(file);
-  });
+  if ('close' in img && typeof img.close === 'function') img.close();
+
+  // The 1600px render is what gets uploaded. toBlob gives real bytes, so
+  // compressedSize is the true size rather than an estimate.
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, 'image/jpeg', 0.8)
+  );
+  // Free the canvas memory straight away; iOS caps total canvas memory per tab.
+  canvas.width = 0;
+  canvas.height = 0;
+  if (!blob) throw new Error('Failed to compress image');
+
+  return {
+    name: file.name,
+    originalSize: file.size,
+    compressedSize: blob.size,
+    blob,
+    mimeType: 'image/jpeg',
+    thumbnail,
+    type: 'image',
+  };
 }
 
 /**
@@ -121,114 +160,122 @@ export async function compressImage(file: File): Promise<CompressedFileResult> {
  * - No actual compression (video compression in browser is complex)
  */
 export async function processVideo(file: File): Promise<CompressedFileResult> {
-  return new Promise((resolve, reject) => {
-    // Check size first
-    const maxSize = 25 * 1024 * 1024; // 25MB
-    if (file.size > maxSize) {
-      reject(new Error(`Video must be 25MB or less. Current size: ${formatBytes(file.size)}`));
-      return;
-    }
-
-    const video = document.createElement('video');
-    video.preload = 'metadata';
-    video.muted = true;
-
-    const objectUrl = URL.createObjectURL(file);
-    video.src = objectUrl;
-
-    video.onloadedmetadata = () => {
-      const duration = video.duration;
-
-      // Check duration
-      if (duration > 30) {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error(`Video must be 30 seconds or less. Current duration: ${duration.toFixed(1)}s`));
-        return;
-      }
-
-      // Seek to first frame to capture poster
-      video.currentTime = 0.1;
-    };
-
-    video.onseeked = () => {
-      // Capture poster frame
-      const canvas = document.createElement('canvas');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error('Failed to get video canvas context'));
-        return;
-      }
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-
-      // Resize thumbnail to 200px max
-      const thumbMax = 200;
-      let thumbWidth = canvas.width;
-      let thumbHeight = canvas.height;
-      if (thumbWidth > thumbHeight) {
-        if (thumbWidth > thumbMax) {
-          thumbHeight = Math.round((thumbHeight * thumbMax) / thumbWidth);
-          thumbWidth = thumbMax;
-        }
-      } else {
-        if (thumbHeight > thumbMax) {
-          thumbWidth = Math.round((thumbWidth * thumbMax) / thumbHeight);
-          thumbHeight = thumbMax;
-        }
-      }
-      const thumbCanvas = document.createElement('canvas');
-      thumbCanvas.width = thumbWidth;
-      thumbCanvas.height = thumbHeight;
-      const thumbCtx = thumbCanvas.getContext('2d');
-      if (!thumbCtx) {
-        URL.revokeObjectURL(objectUrl);
-        reject(new Error('Failed to get thumbnail canvas context'));
-        return;
-      }
-      thumbCtx.drawImage(canvas, 0, 0, thumbWidth, thumbHeight);
-      const thumbnail = thumbCanvas.toDataURL('image/jpeg', 0.7);
-
-      URL.revokeObjectURL(objectUrl);
-
-      resolve({
-        name: file.name,
-        originalSize: file.size,
-        compressedSize: file.size, // No actual video compression in browser
-        blob: file, // the real video; the poster frame is preview only
-        mimeType: file.type || 'video/mp4',
-        thumbnail,
-        type: 'video',
-        duration: Math.round(video.duration),
-      });
-    };
-
-    video.onerror = () => {
-      URL.revokeObjectURL(objectUrl);
-      reject(new Error('Failed to load video'));
-    };
-  });
-}
-
-/**
- * Process multiple files (images and videos)
- */
-export async function processFiles(files: FileList | File[]): Promise<CompressedFileResult[]> {
-  const results: CompressedFileResult[] = [];
-  const fileArray = Array.from(files);
-
-  for (const file of fileArray) {
-    if (file.type.startsWith('image/')) {
-      results.push(await compressImage(file));
-    } else if (file.type.startsWith('video/')) {
-      results.push(await processVideo(file));
-    } else {
-      throw new Error(`Unsupported file type: ${file.type}`);
-    }
+  const maxSize = 25 * 1024 * 1024; // 25MB
+  if (file.size > maxSize) {
+    throw new Error(`Video must be 25MB or less. Current size: ${formatBytes(file.size)}`);
   }
 
-  return results;
+  const video = document.createElement('video');
+  // iOS Safari won't load frames for an off-screen video without these, and
+  // with preload="metadata" it never fires "seeked". That used to leave the
+  // picker stuck on "Processing..." for good.
+  video.muted = true;
+  video.playsInline = true;
+  video.setAttribute('playsinline', '');
+  video.setAttribute('webkit-playsinline', '');
+  video.preload = 'auto';
+
+  const objectUrl = URL.createObjectURL(file);
+  const cleanup = () => {
+    video.removeAttribute('src');
+    video.load();
+    URL.revokeObjectURL(objectUrl);
+  };
+
+  try {
+    // 1. Duration
+    const duration = await new Promise<number>((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error("Couldn't read this video. Try an MP4 or a shorter clip.")),
+        15000
+      );
+      video.onloadedmetadata = () => {
+        clearTimeout(timer);
+        resolve(video.duration);
+      };
+      video.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error("This video format isn't supported by your browser. Try an MP4."));
+      };
+      video.src = objectUrl;
+    });
+
+    if (Number.isFinite(duration) && duration > 30) {
+      throw new Error(`Video must be 30 seconds or less. Current duration: ${duration.toFixed(1)}s`);
+    }
+
+    // 2. Poster frame. Nice to have, never a reason to fail: if the phone
+    // won't give us a frame we show a video icon instead.
+    const thumbnail = await new Promise<string>((resolve) => {
+      const timer = setTimeout(() => resolve(''), 5000);
+      video.onseeked = () => {
+        clearTimeout(timer);
+        try {
+          const w = video.videoWidth;
+          const h = video.videoHeight;
+          if (!w || !h) return resolve('');
+          const scale = Math.min(1, 200 / Math.max(w, h));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * scale));
+          c.height = Math.max(1, Math.round(h * scale));
+          const ctx = c.getContext('2d');
+          if (!ctx) return resolve('');
+          ctx.drawImage(video, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.7));
+        } catch {
+          resolve('');
+        }
+      };
+      video.onerror = () => {
+        clearTimeout(timer);
+        resolve('');
+      };
+      video.currentTime = Math.min(0.1, (duration || 1) / 2);
+    });
+
+    return {
+      name: file.name,
+      originalSize: file.size,
+      compressedSize: file.size, // No actual video compression in browser
+      blob: file, // the real video; the poster frame is preview only
+      mimeType: resolveMimeType(file) || 'video/mp4',
+      thumbnail,
+      type: 'video',
+      duration: Number.isFinite(duration) ? Math.round(duration) : undefined,
+    };
+  } finally {
+    cleanup();
+  }
+}
+
+export type ProcessedFile =
+  | { file: File; ok: true; result: CompressedFileResult }
+  | { file: File; ok: false; error: string };
+
+/**
+ * Process files one by one. Each file succeeds or fails on its own, so one
+ * unreadable photo no longer throws away every other photo picked with it.
+ */
+export async function processFiles(files: File[]): Promise<ProcessedFile[]> {
+  const out: ProcessedFile[] = [];
+  for (const file of files) {
+    try {
+      if (isImageFile(file)) {
+        out.push({ file, ok: true, result: await compressImage(file) });
+      } else if (isVideoFile(file)) {
+        out.push({ file, ok: true, result: await processVideo(file) });
+      } else {
+        out.push({ file, ok: false, error: 'Unsupported file type' });
+      }
+    } catch (error) {
+      out.push({
+        file,
+        ok: false,
+        error: error instanceof Error ? error.message : 'Failed to process file',
+      });
+    }
+  }
+  return out;
 }
 
 /**
@@ -256,7 +303,7 @@ export function formatBytes(bytes: number): string {
  * Validate image file
  */
 export function validateImageFile(file: File): string | null {
-  if (!file.type.startsWith('image/')) {
+  if (!isImageFile(file)) {
     return 'File must be an image';
   }
   const maxSize = 50 * 1024 * 1024; // 50MB original
@@ -270,7 +317,7 @@ export function validateImageFile(file: File): string | null {
  * Validate video file
  */
 export function validateVideoFile(file: File): string | null {
-  if (!file.type.startsWith('video/')) {
+  if (!isVideoFile(file)) {
     return 'File must be a video';
   }
   const maxSize = 25 * 1024 * 1024; // 25MB
@@ -281,44 +328,39 @@ export function validateVideoFile(file: File): string | null {
 }
 
 /**
- * Validate multiple files
+ * Validate a batch of picked files.
+ *
+ * The "at least 2 photos" rule is NOT checked here: on a phone people often
+ * add photos one at a time (always, when using the camera), and flagging each
+ * single pick as an error made it look like the upload had failed. Step 3
+ * checks the total instead.
  */
-export function validateFiles(files: FileList | File[]): { valid: File[]; errors: string[] } {
+export function validateFiles(
+  files: FileList | File[],
+  existingVideoCount = 0
+): { valid: File[]; errors: string[] } {
   const valid: File[] = [];
   const errors: string[] = [];
-  let imageCount = 0;
-  let videoCount = 0;
+  let videoCount = existingVideoCount;
 
   for (const file of Array.from(files)) {
-    if (file.type.startsWith('image/')) {
+    if (isImageFile(file)) {
       const error = validateImageFile(file);
-      if (error) {
-        errors.push(`${file.name}: ${error}`);
-      } else {
-        valid.push(file);
-        imageCount++;
-      }
-    } else if (file.type.startsWith('video/')) {
+      if (error) errors.push(`${file.name}: ${error}`);
+      else valid.push(file);
+    } else if (isVideoFile(file)) {
       const error = validateVideoFile(file);
       if (error) {
         errors.push(`${file.name}: ${error}`);
+      } else if (videoCount >= 1) {
+        errors.push(`${file.name}: Only 1 video is allowed`);
       } else {
         valid.push(file);
         videoCount++;
       }
     } else {
-      errors.push(`${file.name}: Unsupported file type`);
+      errors.push(`${file.name || 'File'}: Unsupported file type`);
     }
-  }
-
-  // Minimum 2 images required
-  if (imageCount < 2) {
-    errors.push('At least 2 photos are required');
-  }
-
-  // Max 1 video
-  if (videoCount > 1) {
-    errors.push('Only 1 video is allowed');
   }
 
   return { valid, errors };
