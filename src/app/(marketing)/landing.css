@@ -375,20 +375,9 @@ html[data-theme='dark']:has(.sl) body {
   padding-bottom: 0.04em;
 }
 
-.sl-h1-line--last {
-  position: relative;
-  overflow: visible;
-}
-
 .sl-h1-line > span {
   display: block;
   white-space: nowrap;
-}
-
-.sl-h1-clip {
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.04em;
 }
 
 .sl-h1 em {
@@ -396,29 +385,8 @@ html[data-theme='dark']:has(.sl) body {
   color: var(--sl-accent);
 }
 
-/* Hand-drawn marker swoosh under "sesh." */
-.sl-swoosh {
-  display: block;
-  width: 2.35em;
-  height: 0.24em;
-  margin-top: -0.04em;
-  color: var(--sl-ink);
-}
-
-.sl-swoosh path {
-  stroke-dasharray: 400;
-  stroke-dashoffset: 0;
-  animation: sl-draw 1s var(--sl-ease) both;
-  animation-delay: 0.9s;
-}
-
-@keyframes sl-draw {
-  from { stroke-dashoffset: 400; }
-  to { stroke-dashoffset: 0; }
-}
-
 .sl-lede {
-  margin-top: 26px;
+  margin-top: 28px;
   max-width: 30rem;
   font-size: clamp(16px, 1.25vw, 18.5px);
   line-height: 1.55;
@@ -437,144 +405,202 @@ html[data-theme='dark']:has(.sl) body {
   margin-top: 34px;
 }
 
-/* Deck stage (hero visual) ------------------------------------------------ */
-.sl-stage {
+/* Map panel (hero visual) ------------------------------------------------- */
+.sl {
+  --sl-map-bg: #ffffff;
+  --sl-map-water: #efece5;
+  --sl-map-hatch: rgba(17, 17, 17, 0.06);
+  --sl-map-dot: rgba(17, 17, 17, 0.1);
+  --sl-map-road: rgba(17, 17, 17, 0.22);
+  --sl-map-road-minor: rgba(17, 17, 17, 0.09);
+  --sl-map-glass: rgba(255, 255, 255, 0.82);
+}
+
+[data-theme='dark'] .sl {
+  --sl-map-bg: #141412;
+  --sl-map-water: #0b0b0a;
+  --sl-map-hatch: rgba(244, 242, 236, 0.05);
+  --sl-map-dot: rgba(244, 242, 236, 0.09);
+  --sl-map-road: rgba(244, 242, 236, 0.16);
+  --sl-map-road-minor: rgba(244, 242, 236, 0.07);
+  --sl-map-glass: rgba(11, 11, 10, 0.78);
+}
+
+.sl-map {
   position: relative;
-  aspect-ratio: 1 / 1.02;
-  width: 100%;
-  max-width: 620px;
-  justify-self: center;
+  display: block;
+  aspect-ratio: 6 / 5.4;
+  border-radius: 28px;
+  border: 1px solid var(--sl-line);
+  background: var(--sl-map-bg);
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow: 0 30px 60px -30px rgba(17, 17, 17, 0.25);
 }
 
-.sl-stage .sl-halftone {
-  --size: 92%;
-  left: 4%;
-  top: 2%;
-}
-
-.sl-deck {
+.sl-map-svg {
   position: absolute;
-  z-index: 1;
-  left: 50%;
-  top: 50%;
-  height: 96%;
-  width: auto;
-  transform: translate(-50%, -50%) rotate(24deg);
-  filter: drop-shadow(0 24px 30px rgba(0, 0, 0, 0.22));
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
-.sl-deck-float {
-  animation: sl-float 7s ease-in-out infinite;
+.sl-map-dot { fill: var(--sl-map-dot); }
+.sl-map-water { fill: var(--sl-map-water); }
+.sl-map-hatch { stroke: var(--sl-map-hatch); stroke-width: 1; }
+.sl-map-shore { stroke: var(--sl-line-2); stroke-width: 1; }
+
+.sl-map-road {
+  fill: none;
+  stroke: var(--sl-map-road);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.sl-map-road--minor {
+  stroke: var(--sl-map-road-minor);
+  stroke-width: 1;
+}
+
+.sl-map-top {
+  position: absolute;
+  top: 18px;
+  left: 18px;
+  right: 18px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sl-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: var(--sl-map-glass);
+  border: 1px solid var(--sl-line);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--sl-ink-80);
+  white-space: nowrap;
+}
+
+.sl-map-label {
+  font-family: var(--sl-body);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--sl-ink-40);
+}
+
+.sl-map-label.is-active {
+  fill: var(--sl-ink);
+}
+
+.sl-map-label--water {
+  font-style: italic;
+  font-weight: 500;
+  fill: var(--sl-ink-40);
+  opacity: 0.8;
+}
+
+.sl-spot-core {
+  fill: var(--sl-ink);
+  transition: fill 300ms ease;
+}
+
+.sl-spot.is-active .sl-spot-core {
+  fill: var(--sl-accent);
+}
+
+.sl-spot-ring {
+  fill: none;
+  stroke: var(--sl-accent);
+  stroke-width: 1.5;
+  opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
 }
 
-@keyframes sl-float {
-  0%, 100% { transform: translateY(0) rotate(0deg); }
-  50% { transform: translateY(-10px) rotate(-1.2deg); }
+.sl-spot.is-active .sl-spot-ring {
+  animation: sl-ring 2.2s ease-out infinite;
 }
 
-.sl-deck-text {
-  font-family: var(--sl-display);
-  font-weight: 700;
-  letter-spacing: -0.06em;
+@keyframes sl-ring {
+  0% { opacity: 0.9; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(2.4); }
 }
 
-/* Paper stickers slapped around the deck */
-.sl-sticker {
+.sl-heat {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sl-breathe 6s ease-in-out infinite;
+}
+
+@keyframes sl-breathe {
+  0%, 100% { opacity: 0.55; transform: scale(0.94); }
+  50% { opacity: 0.9; transform: scale(1.06); }
+}
+
+.sl-card {
   position: absolute;
-  z-index: 2;
-  display: inline-flex;
+  left: 18px;
+  right: 18px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 9px 14px;
-  border-radius: 10px;
-  background: var(--sl-paper);
-  color: var(--sl-paper-ink);
-  font-family: var(--sl-display);
-  font-size: 14px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--sl-paper), 0 0 0 3px rgba(17, 17, 17, 0.85), var(--sl-shadow);
-  transform: rotate(var(--rot, 0deg));
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--sl-map-glass);
+  border: 1px solid var(--sl-line);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
 }
 
-.sl-sticker--round {
-  width: 104px;
-  height: 104px;
-  padding: 0;
-  border-radius: 50%;
-  justify-content: center;
-  text-align: center;
-  white-space: normal;
-  line-height: 0.95;
-  font-size: 15px;
+.sl-card-pin {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
   background: var(--sl-accent);
   color: #0b0b0a;
-  box-shadow: 0 0 0 2px var(--sl-paper), 0 0 0 3px rgba(17, 17, 17, 0.85), var(--sl-shadow);
 }
 
-/* The taped spot card */
-.sl-spotcard {
-  position: absolute;
-  z-index: 3;
-  left: 0;
-  bottom: 6%;
-  width: min(300px, 62%);
-  padding: 22px 22px 18px;
-  border-radius: 6px;
-  background: var(--sl-paper);
-  color: var(--sl-paper-ink);
-  box-shadow: var(--sl-shadow);
-  transform: rotate(-4deg);
-  transition: transform 300ms var(--sl-ease);
+.sl-card-body {
+  min-width: 0;
+  flex: 1;
 }
 
-.sl-spotcard:hover {
-  transform: rotate(-2deg) translateY(-3px);
-}
-
-/* Strip of masking tape on the card */
-.sl-spotcard::before {
-  content: '';
-  position: absolute;
-  top: -12px;
-  left: 50%;
-  width: 92px;
-  height: 24px;
-  transform: translateX(-50%) rotate(3deg);
-  background: rgba(255, 196, 120, 0.72);
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-}
-
-.sl-spotcard-label {
-  font-size: 10.5px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: rgba(17, 17, 17, 0.55);
-}
-
-.sl-spotcard-title {
-  margin-top: 8px;
+.sl-card-title {
   font-family: var(--sl-display);
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  text-transform: uppercase;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.sl-spotcard-meta {
-  margin-top: 8px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: rgba(17, 17, 17, 0.66);
+.sl-card-meta {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--sl-ink-60);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.sl-spotcard-swap {
+.sl-card-swap {
   animation: sl-swap 600ms var(--sl-ease) both;
 }
 
@@ -583,49 +609,32 @@ html[data-theme='dark']:has(.sl) body {
   to { opacity: 1; transform: none; }
 }
 
-.sl-spotcard-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1.5px dashed rgba(17, 17, 17, 0.2);
-}
-
-.sl-pips {
-  display: flex;
-  gap: 5px;
-}
-
-.sl-pips span {
-  width: 6px;
-  height: 6px;
+.sl-card-go {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
-  background: rgba(17, 17, 17, 0.18);
-  transition: background-color 300ms ease, width 300ms var(--sl-ease);
+  border: 1px solid var(--sl-line-2);
+  color: var(--sl-ink);
+  transition: background-color 200ms ease, color 200ms ease, transform 250ms var(--sl-ease);
 }
 
-.sl-pips span.is-on {
-  width: 18px;
-  border-radius: 3px;
-  background: var(--sl-accent);
+.sl-map:hover .sl-card-go {
+  background: var(--sl-ink);
+  color: var(--sl-on-ink);
+  transform: rotate(-45deg);
 }
 
-.sl-spotcard-go {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.sl-spotcard-go svg {
-  transition: transform 250ms var(--sl-ease);
-}
-
-.sl-spotcard:hover .sl-spotcard-go svg {
-  transform: translate(2px, -2px);
+/* Interactive dot field behind "Why Sesh" ---------------------------------- */
+.sl-dotfield {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
 
 /* Truth strip under the hero ----------------------------------------------- */
@@ -979,13 +988,12 @@ html[data-theme='dark']:has(.sl) body {
   animation-delay: var(--d, 0s);
 }
 
-.sl-h1-clip > span.sl-in,
 .sl-h1-line > span.sl-in {
   animation-name: sl-mask;
   animation-duration: 1.05s;
 }
 
-.sl-stage.sl-in {
+.sl-map.sl-in {
   animation-name: sl-settle;
   animation-duration: 1.3s;
 }
@@ -1112,13 +1120,9 @@ html[data-theme='dark']:has(.sl) body {
     font-size: clamp(54px, 15.5vw, 120px);
   }
 
-  .sl-stage {
-    aspect-ratio: 1 / 1.05;
-  }
-
-  .sl-deck {
-    height: 104%;
-    transform: translate(-46%, -64%) rotate(58deg);
+  .sl-map {
+    aspect-ratio: 6 / 6.2;
+    border-radius: 22px;
   }
 
   .sl-strip-inner {
@@ -1176,30 +1180,23 @@ html[data-theme='dark']:has(.sl) body {
     height: 44px;
   }
 
-  .sl-spotcard {
-    width: 70%;
-    padding: 18px 16px 14px;
-    bottom: 2%;
+  .sl-card {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    padding: 12px;
+    gap: 12px;
   }
 
-  .sl-spotcard-title {
-    font-size: 21px;
-  }
-
-  .sl-sticker {
-    font-size: 12px;
-    padding: 7px 11px;
+  .sl-map-top {
+    top: 12px;
+    left: 12px;
+    right: 12px;
   }
 
   .sl-final-wrap .sl-halftone {
     width: 300px;
     margin-left: -150px !important;
-  }
-
-  .sl-sticker--round {
-    width: 80px;
-    height: 80px;
-    font-size: 12px;
   }
 }
 

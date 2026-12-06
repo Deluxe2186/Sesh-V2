@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import { ArrowRight, Check, EyeOff, MapPin, Navigation, Plus, Signal, Users } from 'lucide-react';
 import LandingNav from '@/components/landing/LandingNav';
-import SkateStage from '@/components/landing/SkateStage';
+import LiveMapPreview from '@/components/landing/LiveMapPreview';
+import DotField from '@/components/landing/DotField';
 import Halftone from '@/components/landing/Halftone';
 import ManifestoFill from '@/components/landing/ManifestoFill';
 import RevealOnScroll from '@/components/landing/RevealOnScroll';
@@ -66,20 +67,10 @@ export default function LandingPage() {
                     Find the
                   </span>
                 </span>
-                <span className="sl-h1-line sl-h1-line--last">
-                  <span className="sl-h1-clip">
-                    <span className="sl-in" style={delay(0.46)}>
-                      <em>sesh.</em>
-                    </span>
+                <span className="sl-h1-line">
+                  <span className="sl-in" style={delay(0.46)}>
+                    <em>sesh.</em>
                   </span>
-                  <svg className="sl-swoosh" viewBox="0 0 340 30" fill="none" aria-hidden="true">
-                    <path
-                      d="M4 20 C 70 8, 150 6, 220 12 S 310 22, 336 9"
-                      stroke="currentColor"
-                      strokeWidth="7"
-                      strokeLinecap="round"
-                    />
-                  </svg>
                 </span>
               </h1>
 
@@ -103,7 +94,7 @@ export default function LandingPage() {
             </div>
 
             <div style={delay(0.4)}>
-              <SkateStage />
+              <LiveMapPreview />
             </div>
           </div>
         </section>
@@ -122,8 +113,7 @@ export default function LandingPage() {
 
         {/* Manifesto */}
         <section className="sl-manifesto" aria-label="Why Sesh">
-          <Halftone size={520} style={{ left: -260, top: '18%' }} />
-          <Halftone size={440} style={{ right: -200, bottom: '-6%' }} />
+          <DotField />
           <div className="sl-wrap">
             <span className="sl-label">(Why Sesh)</span>
             <ManifestoFill text={MANIFESTO} />
