@@ -1,278 +1,255 @@
-import { ChevronDown, MapPin, Users, Skull, Sparkles, Shield, Check } from 'lucide-react';
 import Link from 'next/link';
-import MarketingNav from '@/components/MarketingNav';
-import { Button } from '@/components/ui/button';
+import { ArrowRight, Check, EyeOff, MapPin, Navigation, Plus, Signal, Users } from 'lucide-react';
+import LandingNav from '@/components/landing/LandingNav';
+import LiveMapPreview from '@/components/landing/LiveMapPreview';
+import ManifestoFill from '@/components/landing/ManifestoFill';
+import RevealOnScroll from '@/components/landing/RevealOnScroll';
+import { delay } from '@/components/landing/delay';
+import './landing.css';
 
-const DOT_POSITIONS = [
-  { top: '22%', left: '28%' },
-  { top: '38%', left: '64%' },
-  { top: '60%', left: '40%' },
-  { top: '72%', left: '72%' },
-];
+const MANIFESTO =
+  "Nobody wants to push through Lagos traffic to an *empty* *plaza.* Sesh shows you which spots are live, who's already rolling and when the crew pulls up, so you skate *more* and guess *less.*";
 
 const STEPS = [
   {
     title: 'Find a spot',
-    body: 'Browse verified spots across Lagos — plazas, stairs, rails, banks and flatground — filtered by area and obstacles.',
+    body: 'Browse verified spots across Lagos, from plazas and stair sets to rails, banks and flatground. Filter by area and obstacle.',
     icon: MapPin,
   },
   {
-    title: 'See who\'s there',
-    body: 'Every spot shows a live count of skaters there right now, so you know if the session is already going.',
+    title: "See who's there",
+    body: 'Every spot shows how many skaters are there right now, so you know the session is going before you leave.',
     icon: Users,
   },
   {
     title: 'Join the session',
-    body: 'Cruise over, check the local notes for the best time, and share your location so others can find you too.',
-    icon: Sparkles,
+    body: 'Roll up, check local notes for the best time to skate, and share your location so the crew can find you.',
+    icon: Navigation,
   },
   {
     title: 'Add new spots',
-    body: 'Found a hidden gem? Drop it on the map with obstacles, surface and notes so the whole community can skate it.',
-    icon: Shield,
+    body: 'Found a hidden gem? Drop it on the map with its obstacles, surface and notes so the whole scene can skate it.',
+    icon: Plus,
   },
+];
+
+const STRIP = [
+  { label: 'Live counts on every spot', icon: Users },
+  { label: 'Ghost mode whenever you want it', icon: EyeOff },
+  { label: 'Built to run on low data', icon: Signal },
 ];
 
 export default function LandingPage() {
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background">
-      <MarketingNav />
+    <div className="sl">
+      <div className="sl-grain" aria-hidden="true" />
+      <RevealOnScroll />
+      <LandingNav />
 
-      <main className="flex flex-1 flex-col">
-        {/* Hero - text left, map right on desktop; stacked on mobile */}
-        <section className="mx-auto flex w-full max-w-6xl flex-col items-center gap-12 px-6 py-16 md:flex-row md:items-center md:py-24">
-          <div className="flex-1 max-w-xl text-center md:text-left animate-stagger-fade-in">
-            <p className="text-sm font-medium text-muted tracking-wide stagger-1 animate-fade-in-up">
-              Live in Lagos
-            </p>
-            <h1 className="mt-4 text-4xl font-bold leading-[110%] font-display md:text-5xl lg:text-6xl stagger-2 animate-fade-in-up">
-              Know where the session is before you leave home.
-            </h1>
-            <p className="mt-6 max-w-xl text-lg leading-[160%] text-muted mx-auto md:mx-0 stagger-3 animate-fade-in-up">
-              Real-time skater counts on every verified spot across Lagos.
-              No more showing up to empty plazas. No more missed sessions.
-            </p>
+      <main>
+        {/* Hero */}
+        <section className="sl-hero" aria-labelledby="sl-hero-title">
+          <div className="sl-wrap sl-hero-grid">
+            <div>
+              <p className="sl-eyebrow sl-in" style={delay(0.2)}>
+                <span className="sl-dot" aria-hidden="true" />
+                <span className="sl-label" style={{ color: 'var(--sl-ink-80)' }}>
+                  Live in Lagos
+                </span>
+              </p>
 
-            {/* Primary CTA */}
-            <div className="mt-10 flex flex-col sm:flex-row items-center gap-4 justify-center md:justify-start stagger-4 animate-fade-in-up">
-              <Link href="/explore">
-                <Button size="lg" className="rounded-full px-8 text-base min-h-[48px] w-full sm:w-auto press-scale" aria-label="Open the live map to see active spots">
+              <h1 id="sl-hero-title" className="sl-h1">
+                <span className="sl-h1-line">
+                  <span className="sl-in" style={delay(0.32)}>
+                    Find the
+                  </span>
+                </span>
+                <span className="sl-h1-line">
+                  <span className="sl-in" style={delay(0.46)}>
+                    <em>sesh.</em>
+                  </span>
+                </span>
+              </h1>
+
+              <p className="sl-lede sl-in" style={delay(0.66)}>
+                <strong>Live skater counts on every verified spot in Lagos.</strong>{' '}
+                See who&apos;s rolling in Surulere, Yaba or on the Island before you
+                sit in traffic to get there.
+              </p>
+
+              <div className="sl-actions sl-in" style={delay(0.82)}>
+                <Link href="/explore" className="sl-btn sl-btn--primary">
                   Open the map
-                </Button>
-              </Link>
-              <a href="#how-it-works">
-                <Button
-                  size="lg"
-                  variant="outline"
-                  className="rounded-full px-8 text-base min-h-[48px] w-full sm:w-auto press-scale"
-                >
+                  <span className="sl-btn-arrow" aria-hidden="true">
+                    <ArrowRight className="h-4 w-4" />
+                  </span>
+                </Link>
+                <a href="#how-it-works" className="sl-btn sl-btn--ghost">
                   How it works
-                </Button>
-              </a>
-            </div>
-          </div>
-
-          {/* App preview card - the hero image, shown on all screens */}
-          <div className="w-full max-w-md mx-auto md:max-w-lg flex-shrink-0 animate-fade-in-up stagger-3" style={{ animationDelay: '300ms' }}>
-            <Link href="/explore" className="block" aria-label="Explore live spots in Lagos">
-              <div className="relative overflow-hidden rounded-[16px] border bg-surface p-4 shadow-[0_4px_24px_rgba(0,0,0,0.08)] card-hover hover-lift">
-                <div className="mb-3 flex items-center justify-between">
-                  <span className="text-sm font-semibold font-display">
-                    Lagos · Live map
-                  </span>
-                  <span className="rounded-full bg-[var(--live)]/10 px-2.5 py-1 text-xs font-semibold text-[var(--live)]">
-                    Find the session
-                  </span>
-                </div>
-                <div
-                  className="relative h-[280px] overflow-hidden rounded-[12px] border"
-                  style={{
-                    background:
-                      'linear-gradient(135deg, var(--border) 0%, var(--background) 70%)',
-                  }}
-                  aria-hidden="true"
-                >
-                {/* faux street grid */}
-                <svg
-                  className="absolute inset-0 h-full w-full opacity-40"
-                  viewBox="0 0 400 300"
-                  fill="none"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d="M0 90 L400 70 M0 160 L400 180 M0 240 L400 220 M80 0 L100 300 M200 0 L210 300 M310 0 L330 300"
-                    stroke="var(--muted)"
-                    strokeWidth="1"
-                  />
-                </svg>
-                {DOT_POSITIONS.map((pos, i) => (
-                  <span
-                    key={i}
-                    className="absolute h-3.5 w-3.5 rounded-full border-2 border-white bg-accent animate-pulse"
-                    style={{
-                      ...pos,
-                      animationDelay: `${i * 200}ms`,
-                    }}
-                  />
-                ))}
-                {/* Floating live card */}
-                <div className="absolute bottom-4 left-4 right-4 rounded-[12px] border bg-surface p-3 shadow-sm animate-fade-in-up stagger-1" style={{ animationDelay: '600ms' }}>
-                  <div className="flex items-center gap-3">
-                    <span className="relative flex h-2.5 w-2.5">
-                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--live)] opacity-75" />
-                      <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[var(--live)]" />
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold">
-                        Yaba Plaza Ledges
-                      </p>
-                      <p className="flex items-center gap-1 text-xs text-muted">
-                        <Users className="h-3 w-3" />
-                        Built for Lagos
-                      </p>
-                    </div>
-                    <MapPin className="ml-auto h-4 w-4 text-accent" />
-                  </div>
-                </div>
+                </a>
               </div>
             </div>
-          </Link>
+
+            <div style={delay(0.4)} className="sl-map-holder">
+              <LiveMapPreview />
+            </div>
           </div>
         </section>
 
-        {/* Thin strip */}
-        <div className="mx-auto w-fit max-w-[calc(100%-1.5rem)] rounded-full border bg-surface shadow-md animate-fade-in-up" style={{ animationDelay: '500ms' }}>
-          <div className="mx-auto flex w-full max-w-6xl items-center justify-center gap-2 px-6 py-3 text-sm font-medium text-muted">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent animate-pulse" aria-hidden="true" />
-            Built for Lagos. Works with low data.
+        {/* What you get, in one line each */}
+        <div className="sl-strip">
+          <div className="sl-wrap sl-strip-inner">
+            {STRIP.map(({ label, icon: Icon }, i) => (
+              <span key={label} className="sl-strip-item sl-in" style={delay(1 + i * 0.12)}>
+                <Icon aria-hidden="true" />
+                {label}
+              </span>
+            ))}
           </div>
         </div>
 
-        {/* How it works - editorial layout, not card grid */}
-        <section id="how-it-works" className="scroll-mt-24 mx-auto w-full max-w-6xl px-6 py-20 md:py-28 animate-stagger-fade-in" aria-labelledby="how-it-works-heading">
-          <header className="mb-16 max-w-2xl">
-            <h2 id="how-it-works-heading" className="text-3xl font-bold font-display md:text-4xl stagger-1 animate-fade-in-up">
-              How it works
-            </h2>
-            <p className="mt-3 text-muted leading-[160%] stagger-2 animate-fade-in-up">
-              Four steps from your door to the session.
-            </p>
-          </header>
-
-          <div className="space-y-8 md:space-y-12">
-            {STEPS.map((step, index) => (
-              <article
-                key={step.title}
-                className="flex flex-col md:flex-row md:items-start gap-6 md:gap-8 p-4 md:p-6 rounded-[12px] border bg-surface card-interactive hover-lift-sm group"
-                style={{ animationDelay: `${index * 100}ms` }}
-              >
-                {/* Number - subtle, not a badge */}
-                <span className="flex-shrink-0 w-8 text-right text-2xl font-bold font-display text-foreground/30 md:w-10 group-hover:text-accent transition-colors duration-normal" aria-hidden="true">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-3 mb-2">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-[10px] bg-foreground/5 text-foreground transition-all duration-normal group-hover:bg-accent/10 group-hover:text-accent" aria-hidden="true">
-                      <step.icon className="h-5 w-5 transition-transform duration-normal group-hover:scale-110" />
-                    </div>
-                    <h3 className="text-lg font-semibold font-display">
-                      {step.title}
-                    </h3>
-                  </div>
-                  <p className="text-sm leading-[160%] text-muted pl-12 md:pl-0">
-                    {step.body}
-                  </p>
-                </div>
-              </article>
-            ))}
+        {/* Manifesto */}
+        <section className="sl-manifesto" aria-label="Why Sesh">
+          <div className="sl-wrap">
+            <span className="sl-label">(Why Sesh)</span>
+            <ManifestoFill text={MANIFESTO} />
           </div>
         </section>
 
-        {/* For skaters / For brands - distinct, not identical cards */}
-        <section className="mx-auto w-full max-w-6xl px-6 pb-20 md:pb-28 animate-stagger-fade-in" aria-labelledby="audiences-heading">
-          <h2 id="audiences-heading" className="sr-only">Who Sesh is for</h2>
-          <div className="grid gap-6 md:grid-cols-2">
-            <article id="for-skaters" className="scroll-mt-24 rounded-[16px] border bg-surface p-6 md:p-8 card-hover hover-lift">
-              <h2 className="text-2xl font-bold font-display stagger-1 animate-fade-in-up">For skaters</h2>
-              <p className="mt-3 text-muted leading-[160%] stagger-2 animate-fade-in-up">
-                Stop guessing if the spot is lit. See live counts, read notes
-                from skaters who ride there, and share your location only when
-                you want to. Ghost mode hides you anytime, no questions asked.
-              </p>
-              <ul className="mt-6 flex flex-col gap-3 text-sm animate-stagger-fade-in" role="list">
-                {[
-                  'Live counts on every spot',
-                  'Obstacles, surface and best-time notes',
-                  'Ghost mode keeps your session private',
-                ].map((item, i) => (
-                  <li key={item} className="flex items-center gap-3 stagger-1 animate-fade-in-up" style={{ animationDelay: `${i * 80}ms` }} role="listitem">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground/5 text-foreground" aria-hidden="true">
-                      <Check className="h-3 w-3" />
-                    </span>
-                    {item}
-                  </li>
-                ))}
-              </ul>
-              <Link href="/signup">
-                <Button className="mt-8 rounded-full w-full min-h-[48px] press-scale stagger-4 animate-fade-in-up">Create your account</Button>
-              </Link>
-            </article>
+        {/* How it works */}
+        <section id="how-it-works" className="sl-wrap" style={{ scrollMarginTop: 96 }} aria-labelledby="sl-how-title">
+          <header className="sl-section-head" data-reveal>
+            <h2 id="sl-how-title" className="sl-h2">
+              How it
+              <br />
+              works
+            </h2>
+            <p>Four steps from your front door to the session. No group-chat roll calls, no wasted trips.</p>
+          </header>
 
-            <article id="for-brands" className="scroll-mt-24 rounded-[16px] bg-accent/5 p-6 md:p-8 border border-accent/20 card-hover hover-lift">
-              <h2 className="text-2xl font-bold font-display stagger-1 animate-fade-in-up">For brands</h2>
-              <p className="mt-3 text-muted leading-[160%] stagger-2 animate-fade-in-up">
-                Sponsor weekly challenges and reach Nigerian skaters directly.
-                Put your gear in front of the community that is actually
-                skating, not just scrolling.
-              </p>
-              <ul className="mt-6 flex flex-col gap-3 text-sm animate-stagger-fade-in" role="list">
-                {[
-                  'Sponsor weekly spot challenges',
-                  'Reach Lagos skaters where they skate',
-                  'Support the scene, grow your name',
-                ].map((item, i) => (
-                  <li key={item} className="flex items-center gap-3 stagger-1 animate-fade-in-up" style={{ animationDelay: `${i * 80}ms` }} role="listitem">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground/5 text-foreground" aria-hidden="true">
-                      <Check className="h-3 w-3" />
-                    </span>
+          <ol className="sl-steps">
+            {STEPS.map((step, i) => (
+              <li key={step.title} className="sl-step" data-reveal style={delay(i * 0.06)}>
+                <span className="sl-step-num">{String(i + 1).padStart(2, '0')}</span>
+                <h3>{step.title}</h3>
+                <p>{step.body}</p>
+                <span className="sl-step-icon" aria-hidden="true">
+                  <step.icon className="h-5 w-5" />
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {/* Audiences */}
+        <section className="sl-wrap sl-audiences" aria-label="Who Sesh is for">
+          <article id="for-skaters" className="sl-panel sl-panel--light" style={{ scrollMarginTop: 96 }} data-reveal>
+            <span className="sl-panel-ghost" aria-hidden="true">
+              sesh.
+            </span>
+            <span className="sl-label">For skaters</span>
+            <h3>
+              Stop
+              <br />
+              guessing.
+            </h3>
+            <p>
+              See live counts, read notes from skaters who ride the spot, and share
+              your location only when you want to. Ghost mode hides you anytime, no
+              questions asked.
+            </p>
+            <ul className="sl-ticks">
+              {['Live counts on every spot', 'Obstacles, surface and best-time notes', 'Ghost mode keeps your session private'].map(
+                (item) => (
+                  <li key={item}>
+                    <Check aria-hidden="true" />
                     {item}
                   </li>
-                ))}
-              </ul>
-              <a href="mailto:seshapp.help@gmail.com?subject=Brand%20partnership%20%E2%80%94%20Sesh">
-                <Button variant="outline" className="mt-8 rounded-full w-full min-h-[48px] border-foreground/20 text-foreground hover:bg-foreground/5 press-scale stagger-4 animate-fade-in-up">
-                  Talk to us
-                </Button>
+                )
+              )}
+            </ul>
+            <div className="sl-panel-foot">
+              <Link href="/signup" className="sl-btn sl-btn--primary">
+                Create your account
+                <span className="sl-btn-arrow" aria-hidden="true">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
+              </Link>
+            </div>
+          </article>
+
+          <article id="for-brands" className="sl-panel sl-panel--dark" style={{ ...delay(0.1), scrollMarginTop: 96 }} data-reveal>
+            <span className="sl-label">For brands</span>
+            <h3>
+              Back the
+              <br />
+              scene.
+            </h3>
+            <p>
+              Sponsor weekly challenges and reach Nigerian skaters directly. Put your
+              gear in front of the people actually skating, not just scrolling.
+            </p>
+            <ul className="sl-ticks">
+              {['Sponsor weekly spot challenges', 'Reach Lagos skaters where they skate', 'Support the scene, grow your name'].map(
+                (item) => (
+                  <li key={item}>
+                    <Check aria-hidden="true" />
+                    {item}
+                  </li>
+                )
+              )}
+            </ul>
+            <div className="sl-panel-foot">
+              <a href="mailto:seshapp.help@gmail.com?subject=Brand%20partnership%20%E2%80%94%20Sesh" className="sl-btn sl-btn--accent">
+                Talk to us
+                <span className="sl-btn-arrow" aria-hidden="true">
+                  <ArrowRight className="h-4 w-4" />
+                </span>
               </a>
-            </article>
+            </div>
+          </article>
+        </section>
+
+        {/* Final call */}
+        <section className="sl-wrap sl-final" aria-labelledby="sl-final-title">
+          <h2 id="sl-final-title" className="sl-final-title" data-reveal>
+            <span>See you at</span>
+            <span>
+              the <em>sesh.</em>
+            </span>
+          </h2>
+          <p data-reveal style={delay(0.1)}>
+            The map is open. Find a spot, check who&apos;s there, and go skate.
+          </p>
+          <div className="sl-actions" data-reveal style={delay(0.2)}>
+            <Link href="/explore" className="sl-btn sl-btn--accent">
+              Open the map
+              <span className="sl-btn-arrow" aria-hidden="true">
+                <ArrowRight className="h-4 w-4" />
+              </span>
+            </Link>
+            <Link href="/signup" className="sl-btn sl-btn--ghost">
+              Create an account
+            </Link>
           </div>
         </section>
       </main>
 
-      <footer className="mx-auto mb-3 w-[calc(100%-1.5rem)] max-w-6xl rounded-[32px] border bg-surface shadow-lg animate-fade-in-up md:rounded-full" role="contentinfo">
-        <div className="flex min-h-[5rem] w-full flex-col items-center justify-center gap-2 px-6 py-4 text-sm text-muted md:flex-row md:justify-between">
-          <span className="font-bold text-foreground font-display">
-            Sesh. Built in Lagos.
-          </span>
-          <nav
-            className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2"
-            aria-label="Footer navigation"
-          >
-            <Link href="/login" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
-              Log in
-            </Link>
-            <Link href="/signup" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
-              Sign up
-            </Link>
-            <a href="#how-it-works" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
-              How it works
-            </a>
-            <Link href="/terms" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
-              Terms
-            </Link>
-            <Link href="/privacy" className="whitespace-nowrap rounded transition-colors duration-fast hover:text-foreground focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2">
-              Privacy
-            </Link>
+      <footer className="sl-footer">
+        <div className="sl-wrap sl-footer-inner">
+          <div className="sl-footer-brand">
+            <span className="sl-logo">
+              sesh<span>.</span>
+            </span>
+            <span>Built in Lagos.</span>
+          </div>
+          <nav aria-label="Footer navigation">
+            <Link href="/login">Log in</Link>
+            <Link href="/signup">Sign up</Link>
+            <a href="#how-it-works">How it works</a>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <a href="mailto:seshapp.help@gmail.com">Contact</a>
           </nav>
         </div>
       </footer>
