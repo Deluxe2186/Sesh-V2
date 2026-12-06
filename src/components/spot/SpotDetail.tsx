@@ -71,8 +71,46 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
           {/* Gallery */}
           <div className="flex flex-1 gap-3">
             <div className="min-w-0 flex-1 animate-scale-in stagger-1" style={{ animationDelay: '100ms' }}>
+              {/* Mobile: swipeable gallery of all media */}
+              {spot.media.length > 1 && (
+                <div className="sm:hidden">
+                  <div className="-mx-1 flex snap-x snap-mandatory gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                    {spot.media.map((item, index) => (
+                      <div
+                        key={item.id}
+                        className="relative aspect-[4/3] w-[88%] shrink-0 snap-center overflow-hidden rounded-[12px] border bg-secondary"
+                      >
+                        {item.kind === 'video' ? (
+                          <video
+                            src={item.url}
+                            className="h-full w-full object-cover"
+                            controls
+                            playsInline
+                            preload="metadata"
+                          />
+                        ) : (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={item.url}
+                            alt={`${spot.name} ${index + 1}`}
+                            className="h-full w-full object-cover"
+                            loading={index === 0 ? 'eager' : 'lazy'}
+                          />
+                        )}
+                        <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
+                          {index + 1}/{spot.media.length}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
               {selectedMedia ? (
-                <div className="aspect-[4/3] overflow-hidden rounded-[12px] border bg-secondary">
+                <div
+                  className={`aspect-[4/3] overflow-hidden rounded-[12px] border bg-secondary ${
+                    spot.media.length > 1 ? 'hidden sm:block' : ''
+                  }`}
+                >
                   {selectedMedia.kind === 'video' ? (
                     <video
                       src={selectedMedia.url}
