@@ -677,7 +677,15 @@ export async function submitSpot(
     for (let i = 0; i < submission.files.length; i++) {
       const file = submission.files[i];
       const progress = uploadProgress[i];
-      const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+      // Phones often name every photo "image.jpg", so the index keeps paths
+      // unique (upsert is off, so a clash would fail the whole submission).
+      // Photos are re-encoded to JPEG, so give them a matching extension.
+      const safeBase = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9-]/g, '_') || 'file';
+      const ext =
+        file.type === 'image'
+          ? 'jpg'
+          : (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const fileName = `${Date.now()}-${i}-${safeBase}.${ext}`;
       const storagePath = `${user.id}/${submissionId}/${fileName}`;
 
       // Upload the real file: the resized JPEG for a photo, the original for a
