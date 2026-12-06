@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, ChevronRight, Flag, MapPin, PencilLine } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Flag, MapPin, PencilLine, X } from 'lucide-react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
@@ -14,6 +14,7 @@ import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import ReportDialog from '@/components/ReportDialog';
 import SuggestEditDialog from '@/components/spot/SuggestEditDialog';
 import SpotMapClient from '@/components/SpotMapClient';
+import { cropStyle } from '@/lib/media-crop';
 import { useSessions } from '@/lib/sessions';
 import type { Spot } from '@/types';
 
@@ -36,10 +37,26 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
   );
   const selectedMedia =
     spot.media.find((m) => m.id === selectedMediaId) ?? spot.media[0] ?? null;
+  const [viewerId, setViewerId] = useState<string | null>(null);
+  const images = useMemo(() => spot.media.filter((m) => m.kind === 'image'), [spot.media]);
+  const viewerIndex = images.findIndex((m) => m.id === viewerId);
   const { getLiveCount } = useSessions();
   const [liveCount, setLiveCount] = useState(0);
   const [selectedMapSpotId, setSelectedMapSpotId] = useState(spot.id);
   const [focusRequest, setFocusRequest] = useState<{ id: string; request: number } | null>(null);
+
+  useEffect(() => {
+    if (viewerId === null) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setViewerId(null);
+      const i = images.findIndex((m) => m.id === viewerId);
+      if (e.key === 'ArrowRight' && images.length) setViewerId(images[(i + 1) % images.length].id);
+      if (e.key === 'ArrowLeft' && images.length)
+        setViewerId(images[(i - 1 + images.length) % images.length].id);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [viewerId, images]);
 
   useEffect(() => {
     setLiveCount(getLiveCount(spot.id));
@@ -56,6 +73,58 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
 
   return (
     <div className="mx-auto max-w-5xl pb-20 lg:pb-0 animate-stagger-fade-in">
+      {viewerIndex >= 0 && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Full photo"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90"
+          onClick={() => setViewerId(null)}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={images[viewerIndex].url}
+            alt={spot.name}
+            className="max-h-full max-w-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+          <button
+            type="button"
+            aria-label="Close"
+            onClick={() => setViewerId(null)}
+            className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white"
+          >
+            <X className="h-5 w-5" />
+          </button>
+          {images.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Previous photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setViewerId(images[(viewerIndex - 1 + images.length) % images.length].id);
+                }}
+                className="absolute left-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white"
+              >
+                <ChevronLeft className="h-5 w-5" />
+              </button>
+              <button
+                type="button"
+                aria-label="Next photo"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setViewerId(images[(viewerIndex + 1) % images.length].id);
+                }}
+                className="absolute right-3 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-black/60 text-white"
+              >
+                <ChevronRight className="h-5 w-5" />
+              </button>
+            </>
+          )}
+        </div>
+      )}
+
       {/* Breadcrumb */}
       <nav className="mb-4 flex items-center gap-1 text-sm text-muted animate-fade-in-up stagger-1">
         <Link href="/explore" className="hover:text-foreground transition-colors duration-fast press-scale">
@@ -90,12 +159,21 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                           />
                         ) : (
                           /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={item.url}
-                            alt={`${spot.name} ${index + 1}`}
-                            className="h-full w-full object-cover"
-                            loading={index === 0 ? 'eager' : 'lazy'}
-                          />
+                          <button
+                            type="button"
+                            onClick={() => setViewerId(item.id)}
+                            aria-label="View full photo"
+                            className="block h-full w-full overflow-hidden"
+                          >
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={item.url}
+                              alt={`${spot.name} ${index + 1}`}
+                              className="h-full w-full object-cover"
+                              style={cropStyle(item)}
+                              loading={index === 0 ? 'eager' : 'lazy'}
+                            />
+                          </button>
                         )}
                         <span className="absolute right-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white">
                           {index + 1}/{spot.media.length}
@@ -121,11 +199,20 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                     />
                   ) : (
                     /* eslint-disable-next-line @next/next/no-img-element */
-                    <img
-                      src={selectedMedia.url}
-                      alt={spot.name}
-                      className="h-full w-full object-cover"
-                    />
+                    <button
+                      type="button"
+                      onClick={() => setViewerId(selectedMedia.id)}
+                      aria-label="View full photo"
+                      className="block h-full w-full cursor-zoom-in overflow-hidden"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={selectedMedia.url}
+                        alt={spot.name}
+                        className="h-full w-full object-cover"
+                        style={cropStyle(selectedMedia)}
+                      />
+                    </button>
                   )}
                 </div>
               ) : (
@@ -161,6 +248,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                           src={item.url}
                           alt=""
                           className="h-full w-full object-cover"
+                          style={cropStyle(item)}
                           loading="lazy"
                         />
                       )}

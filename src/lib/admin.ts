@@ -11,6 +11,9 @@ export interface ReviewMedia {
   path: string;
   url: string;
   sizeBytes: number;
+  focusX: number;
+  focusY: number;
+  zoom: number;
 }
 
 export interface ReviewSpot {
@@ -75,7 +78,7 @@ type SpotRow = {
   created_at: string;
   profiles: { name: string | null; handle: string | null } | { name: string | null; handle: string | null }[] | null;
   spot_media:
-    | { id: string; kind: 'image' | 'video'; path: string; size_bytes: number }[]
+    | { id: string; kind: 'image' | 'video'; path: string; size_bytes: number; focus_x: number | null; focus_y: number | null; zoom: number | null }[]
     | null;
 };
 
@@ -107,6 +110,9 @@ function mapSpot(row: SpotRow): ReviewSpot {
       path: m.path,
       url: publicUrl(m.path),
       sizeBytes: m.size_bytes,
+      focusX: Number(m.focus_x ?? 50),
+      focusY: Number(m.focus_y ?? 50),
+      zoom: Number(m.zoom ?? 1),
     })),
   };
 }
@@ -116,7 +122,7 @@ const SELECT = `
   security_level, security_note, best_time, notes, how_to_find,
   approximate_location, created_at,
   profiles:created_by (name, handle),
-  spot_media (id, kind, path, size_bytes)
+  spot_media (id, kind, path, size_bytes, focus_x, focus_y, zoom)
 `;
 
 /** Every submission, oldest pending first so the queue reads top to bottom. */
@@ -194,7 +200,23 @@ export async function addSpotMedia(spotId: string, file: File): Promise<ReviewMe
     path: data.path,
     url: publicUrl(data.path),
     sizeBytes: data.size_bytes,
+    focusX: 50,
+    focusY: 50,
+    zoom: 1,
   };
+}
+
+/** Saves which part of a photo is shown. */
+export async function updateMediaCrop(
+  mediaId: string,
+  crop: { focusX: number; focusY: number; zoom: number }
+): Promise<void> {
+  const supabase = createClient();
+  const { error } = await supabase
+    .from('spot_media')
+    .update({ focus_x: crop.focusX, focus_y: crop.focusY, zoom: crop.zoom })
+    .eq('id', mediaId);
+  if (error) throw new Error(error.message);
 }
 
 /** The fields a reviewer may correct on a submitted spot. */
