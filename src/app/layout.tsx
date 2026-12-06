@@ -7,6 +7,7 @@ import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
 import PageTransition from '@/components/PageTransition';
+import { StagingBadge } from '@/components/StagingBadge';
 import './globals.css';
 
 const inter = Inter({
@@ -130,6 +131,7 @@ export default function RootLayout({
               <SeshToaster />
               <InstallBanner />
               <ServiceWorkerRegister />
+              <StagingBadge />
             </SessionProvider>
           </SettingsProvider>
         </AuthProvider>
