@@ -55,7 +55,8 @@ async function mapSpotRow(
     busyByDay: number[];
   },
   liveCount: number,
-  securityReports: { id: string; type: string; created_at: string }[]
+  securityReports: { id: string; type: string; created_at: string }[],
+  media: Spot['media'] = []
 ): Promise<Spot> {
   return {
     id: spot.id,
@@ -82,9 +83,9 @@ async function mapSpotRow(
     tips: spot.tips,
     busyByTime: stats.busyByTime,
     busyByDay: stats.busyByDay,
-    // The client mapper feeds the map and lists, which show no photos. The
-    // detail page is server-rendered and fetches media there.
-    media: [],
+    // The list only carries each spot's first image for its thumbnail. The
+    // detail page is server-rendered and fetches the full set there.
+    media,
   };
 }
 
@@ -135,6 +136,28 @@ export async function getSpots(): Promise<Spot[]> {
       .in('spot_id', spotIds);
     const liveCountMap = new Map(liveCounts?.map((lc) => [lc.spot_id, lc.live_count]) || []);
 
+    // Fetch the first image of each spot for list thumbnails
+    const { data: mediaRows } = await supabase
+      .from('spot_media')
+      .select('id, spot_id, path, focus_x, focus_y, zoom')
+      .in('spot_id', spotIds)
+      .eq('kind', 'image')
+      .order('created_at');
+    const thumbMap = new Map<string, Spot['media']>();
+    mediaRows?.forEach((m) => {
+      if (thumbMap.has(m.spot_id)) return;
+      thumbMap.set(m.spot_id, [
+        {
+          id: m.id as string,
+          kind: 'image',
+          url: supabase.storage.from('spot-media').getPublicUrl(m.path as string).data.publicUrl,
+          focusX: Number(m.focus_x ?? 50),
+          focusY: Number(m.focus_y ?? 50),
+          zoom: Number(m.zoom ?? 1),
+        },
+      ]);
+    });
+
     // Fetch security reports for these spots
     const { data: reports } = await supabase
       .from('security_reports')
@@ -157,7 +180,7 @@ export async function getSpots(): Promise<Spot[]> {
           busyByTime: { morning: 0, afternoon: 0, evening: 0, night: 0 },
           busyByDay: [0, 0, 0, 0, 0, 0, 0],
         };
-        return mapSpotRow(spot, safeStats, liveCountMap.get(spot.id) || 0, reportsMap.get(spot.id) || []);
+        return mapSpotRow(spot, safeStats, liveCountMap.get(spot.id) || 0, reportsMap.get(spot.id) || [], thumbMap.get(spot.id) || []);
       })
     );
 
