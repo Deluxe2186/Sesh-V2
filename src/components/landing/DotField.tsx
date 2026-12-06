@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Halftone dot field for the "Why Sesh" section. Dots swell, darken and lean
+ * Halftone dot field behind the final "See you at the sesh." section. Dots swell, darken and lean
  * away from the pointer (or a finger on touch screens). With no pointer, a
  * soft halo drifts slowly on its own so the section still feels alive on
  * phones. Colours are read from the theme tokens, so it works in light and

@@ -113,7 +113,8 @@ export default function LandingPage() {
 
         {/* Manifesto */}
         <section className="sl-manifesto" aria-label="Why Sesh">
-          <DotField />
+          <Halftone size={520} style={{ left: -260, top: '18%' }} />
+          <Halftone size={440} style={{ right: -200, bottom: '-6%' }} />
           <div className="sl-wrap">
             <span className="sl-label">(Why Sesh)</span>
             <ManifestoFill text={MANIFESTO} />
@@ -214,7 +215,7 @@ export default function LandingPage() {
 
         {/* Final call */}
         <div className="sl-final-wrap">
-          <Halftone size={500} style={{ left: '50%', top: '6%', marginLeft: -250 }} />
+          <DotField />
         <section className="sl-wrap sl-final" aria-labelledby="sl-final-title">
           <h2 id="sl-final-title" className="sl-final-title" data-reveal>
             <span>See you at</span>

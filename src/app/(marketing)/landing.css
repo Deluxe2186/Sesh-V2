@@ -627,7 +627,7 @@ html[data-theme='dark']:has(.sl) body {
   transform: rotate(-45deg);
 }
 
-/* Interactive dot field behind "Why Sesh" ---------------------------------- */
+/* Interactive dot field behind the final "See you at the sesh." ---------------------------------- */
 .sl-dotfield {
   position: absolute;
   inset: 0;
@@ -1192,11 +1192,6 @@ html[data-theme='dark']:has(.sl) body {
     top: 12px;
     left: 12px;
     right: 12px;
-  }
-
-  .sl-final-wrap .sl-halftone {
-    width: 300px;
-    margin-left: -150px !important;
   }
 }
 
