@@ -2,6 +2,9 @@
 
 Live skate spots in Lagos. Find where the session is happening right now.
 
+For testing changes before they go live (preview builds, a test database and
+test accounts), see [STAGING.md](STAGING.md).
+
 ## Tech Stack
 
 - Next.js 13.5.1 (App Router)
