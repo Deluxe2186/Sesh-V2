@@ -2,6 +2,8 @@ import Link from 'next/link';
 import { ArrowRight, Check, EyeOff, MapPin, Navigation, Plus, Signal, Users } from 'lucide-react';
 import LandingNav from '@/components/landing/LandingNav';
 import LiveMapPreview from '@/components/landing/LiveMapPreview';
+import DotField from '@/components/landing/DotField';
+import Halftone from '@/components/landing/Halftone';
 import ManifestoFill from '@/components/landing/ManifestoFill';
 import RevealOnScroll from '@/components/landing/RevealOnScroll';
 import { delay } from '@/components/landing/delay';
@@ -49,6 +51,7 @@ export default function LandingPage() {
       <main>
         {/* Hero */}
         <section className="sl-hero" aria-labelledby="sl-hero-title">
+          <Halftone size={360} style={{ left: -150, top: -120 }} />
           <div className="sl-wrap sl-hero-grid">
             <div>
               <p className="sl-eyebrow sl-in" style={delay(0.2)}>
@@ -90,7 +93,7 @@ export default function LandingPage() {
               </div>
             </div>
 
-            <div style={delay(0.4)} className="sl-map-holder">
+            <div style={delay(0.4)}>
               <LiveMapPreview />
             </div>
           </div>
@@ -110,6 +113,8 @@ export default function LandingPage() {
 
         {/* Manifesto */}
         <section className="sl-manifesto" aria-label="Why Sesh">
+          <Halftone size={520} style={{ left: -260, top: '18%' }} />
+          <Halftone size={440} style={{ right: -200, bottom: '-6%' }} />
           <div className="sl-wrap">
             <span className="sl-label">(Why Sesh)</span>
             <ManifestoFill text={MANIFESTO} />
@@ -143,10 +148,8 @@ export default function LandingPage() {
 
         {/* Audiences */}
         <section className="sl-wrap sl-audiences" aria-label="Who Sesh is for">
-          <article id="for-skaters" className="sl-panel sl-panel--light" style={{ scrollMarginTop: 96 }} data-reveal>
-            <span className="sl-panel-ghost" aria-hidden="true">
-              sesh.
-            </span>
+          <article id="for-skaters" className="sl-panel sl-panel--invert" style={{ scrollMarginTop: 96 }} data-reveal>
+            <Halftone />
             <span className="sl-label">For skaters</span>
             <h3>
               Stop
@@ -178,7 +181,7 @@ export default function LandingPage() {
             </div>
           </article>
 
-          <article id="for-brands" className="sl-panel sl-panel--dark" style={{ ...delay(0.1), scrollMarginTop: 96 }} data-reveal>
+          <article id="for-brands" className="sl-panel sl-panel--plain" style={{ ...delay(0.1), scrollMarginTop: 96 }} data-reveal>
             <span className="sl-label">For brands</span>
             <h3>
               Back the
@@ -211,6 +214,8 @@ export default function LandingPage() {
         </section>
 
         {/* Final call */}
+        <div className="sl-final-wrap">
+          <DotField />
         <section className="sl-wrap sl-final" aria-labelledby="sl-final-title">
           <h2 id="sl-final-title" className="sl-final-title" data-reveal>
             <span>See you at</span>
@@ -233,6 +238,7 @@ export default function LandingPage() {
             </Link>
           </div>
         </section>
+        </div>
       </main>
 
       <footer className="sl-footer">

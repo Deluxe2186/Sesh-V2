@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ArrowRight, Menu, X } from 'lucide-react';
 import AccountMenu from '@/components/AccountMenu';
+import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { useAuth } from '@/components/AuthProvider';
 import { delay } from './delay';
 
@@ -14,9 +15,9 @@ const LINKS = [
 ];
 
 /**
- * Landing-only nav. The landing page is always dark, so it doesn't carry the
- * theme toggle that MarketingNav has; everything else (auth state, account
- * menu) behaves the same.
+ * Landing-only nav, styled to match the landing page. Same behaviour as
+ * MarketingNav: auth-aware buttons, account menu and the theme toggle (the
+ * landing follows the user's light/dark/auto choice).
  */
 export default function LandingNav() {
   const { user, ready } = useAuth();
@@ -67,6 +68,9 @@ export default function LandingNav() {
           </nav>
 
           <div className="sl-nav-right sl-in" style={delay(0.25)}>
+            <span className="sl-theme">
+              <ThemeQuickToggle />
+            </span>
             {loggedIn ? (
               <>
                 <Link href="/explore" className="sl-btn sl-btn--ghost sl-btn--sm">
@@ -104,6 +108,10 @@ export default function LandingNav() {
             {l.label}
           </a>
         ))}
+        <div className="sl-sheet-theme">
+          <ThemeQuickToggle />
+          <span>Light, dark or auto</span>
+        </div>
         <div className="sl-actions">
           {loggedIn ? (
             <Link href="/explore" className="sl-btn sl-btn--accent" tabIndex={open ? 0 : -1}>
