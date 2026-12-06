@@ -635,7 +635,7 @@ function EditRequestCard({
         await approveEditRequest(request.id);
         toast.success('Edit applied to the spot');
       } else {
-        await rejectEditRequest(request.id);
+        await rejectEditRequest(request.id, request.media);
         toast.success('Suggestion rejected');
       }
       onChanged();
@@ -707,6 +707,45 @@ function EditRequestCard({
             );
           })}
       </ul>
+
+      {request.media.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm text-muted">
+            {request.media.length} file{request.media.length === 1 ? '' : 's'}
+            {request.status === 'open' ? ', added to the spot if you apply this' : ''}
+          </p>
+          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {request.media.map((m) =>
+              m.kind === 'video' ? (
+                <video
+                  key={m.path}
+                  src={m.url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-square w-full rounded-[10px] border bg-black object-cover"
+                />
+              ) : (
+                <a
+                  key={m.path}
+                  href={m.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block aspect-square overflow-hidden rounded-[10px] border bg-secondary"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={m.url}
+                    alt={`Photo for ${request.spotName}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      )}
 
       {request.status === 'open' && (
         <footer className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
