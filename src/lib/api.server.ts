@@ -121,6 +121,47 @@ export async function getSpotsServer(): Promise<Spot[]> {
       reportsMap.set(r.spot_id, arr);
     });
 
+    // First image per spot for list thumbnails. The crop columns need
+    // migration 0019, so fall back to a plain query if they are missing.
+    type ThumbRow = {
+      id: string;
+      spot_id: string;
+      path: string;
+      focus_x?: number | null;
+      focus_y?: number | null;
+      zoom?: number | null;
+    };
+    const withCrop = await supabase
+      .from('spot_media')
+      .select('id, spot_id, path, focus_x, focus_y, zoom')
+      .in('spot_id', spotIds)
+      .eq('kind', 'image')
+      .order('created_at');
+    let thumbRows = withCrop.data as ThumbRow[] | null;
+    if (withCrop.error) {
+      const plain = await supabase
+        .from('spot_media')
+        .select('id, spot_id, path')
+        .in('spot_id', spotIds)
+        .eq('kind', 'image')
+        .order('created_at');
+      thumbRows = plain.data as ThumbRow[] | null;
+    }
+    const thumbMap = new Map<string, Spot['media']>();
+    thumbRows?.forEach((m) => {
+      if (thumbMap.has(m.spot_id)) return;
+      thumbMap.set(m.spot_id, [
+        {
+          id: m.id,
+          kind: 'image',
+          url: supabase.storage.from('spot-media').getPublicUrl(m.path).data.publicUrl,
+          focusX: Number(m.focus_x ?? 50),
+          focusY: Number(m.focus_y ?? 50),
+          zoom: Number(m.zoom ?? 1),
+        },
+      ]);
+    });
+
     const spotsWithStats = await Promise.all(
       spots.map(async (spot) => {
         const { data: stats } = await supabase.rpc('spot_stats', { p_spot_id: spot.id });
@@ -130,7 +171,7 @@ export async function getSpotsServer(): Promise<Spot[]> {
           busyByTime: { morning: 0, afternoon: 0, evening: 0, night: 0 },
           busyByDay: [0, 0, 0, 0, 0, 0, 0],
         };
-        return mapSpotRow(spot, safeStats, liveCountMap.get(spot.id) || 0, reportsMap.get(spot.id) || []);
+        return mapSpotRow(spot, safeStats, liveCountMap.get(spot.id) || 0, reportsMap.get(spot.id) || [], thumbMap.get(spot.id) || []);
       })
     );
 
