@@ -50,7 +50,8 @@ function getSupabase() {
 interface SessionRow {
   id: string;
   spot_id: string;
-  user_id: string;
+  /** Null for anonymous joins and for signed-out viewers (see live_sessions()). */
+  user_id: string | null;
   started_at: string;
   ended_at: string | null;
   hidden?: boolean;
@@ -77,7 +78,7 @@ function mapSupabaseSessions(
   for (const row of rows) {
     if (row.ended_at || row.hidden) continue;
     // Someone you blocked should not show up at a spot, or in its count.
-    if (blockedIds.has(row.user_id)) continue;
+    if (row.user_id && blockedIds.has(row.user_id)) continue;
     if (Date.now() - new Date(row.started_at).getTime() > SESSION_MAX_AGE_MS) continue;
     if (!bySpot[row.spot_id]) bySpot[row.spot_id] = [];
     bySpot[row.spot_id].push(row);
@@ -95,14 +96,17 @@ function mapSupabaseSessions(
     const members: SessionMember[] = [];
 
     for (const row of spotRows) {
-      if (seenUsers.has(row.user_id)) continue; // one member per user
-      seenUsers.add(row.user_id);
+      // Anonymous rows carry no user_id; the database already allows only one
+      // live session per person per spot, so the row id is a fine stand-in.
+      const key = row.user_id ?? `anon-${row.id}`;
+      if (seenUsers.has(key)) continue; // one member per user
+      seenUsers.add(key);
 
-      const isSelf = row.user_id === currentUserId;
+      const isSelf = !!currentUserId && row.user_id === currentUserId;
       const named = !!row.member_name;
 
       members.push({
-        id: isSelf ? SELF_ID : row.user_id,
+        id: isSelf ? SELF_ID : key,
         named,
         name: named ? (row.member_name as string) : undefined,
         stance: named ? (row.member_stance as SessionMember['stance']) : undefined,
@@ -240,12 +244,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       blockedRef.current = new Set();
     }
 
-    const { data, error } = await supabase
-      .from('sessions')
-      .select('*')
-      .is('ended_at', null)
-      .eq('hidden', false)
-      .gte('started_at', new Date(Date.now() - SESSION_MAX_AGE_MS).toISOString());
+    // live_sessions() hides who anonymous skaters are and drops anyone on
+    // either side of a block (migration 0021). Until that migration has run,
+    // fall back to reading the table directly.
+    let { data, error }: { data: SessionRow[] | null; error: { message: string; code?: string } | null } =
+      await supabase.rpc('live_sessions');
+    if (error) {
+      const fallback = await supabase
+        .from('sessions')
+        .select('*')
+        .is('ended_at', null)
+        .eq('hidden', false)
+        .gte('started_at', new Date(Date.now() - SESSION_MAX_AGE_MS).toISOString());
+      data = fallback.data as SessionRow[] | null;
+      error = fallback.error;
+    }
 
     if (error) {
       console.error(
@@ -300,16 +313,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       if (active) setReady(true);
     });
 
-    // Any change to any session (someone joins, leaves, updates) triggers a refresh.
-    // No row filter here: Supabase Realtime filters can't express "ended_at is null",
-    // and a filter would also hide the "session ended" updates we need to see.
+    // After migration 0021 other people's sessions are private, so the
+    // database sends an empty "changed" broadcast on this public channel
+    // whenever anyone joins or leaves, and we reload through live_sessions().
     const channel = supabase
       .channel('sessions-live')
-      .on(
-        'postgres_changes',
-        { event: '*', schema: 'public', table: 'sessions' },
-        scheduleRefresh
-      )
+      .on('broadcast', { event: 'changed' }, scheduleRefresh)
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           refresh(); // catch anything that happened while connecting
@@ -317,6 +326,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
           console.warn('Realtime sessions channel problem:', status);
         }
       });
+
+    // Row changes still arrive for rows this viewer may read: everyone's
+    // before migration 0021, only your own after it. Kept on its own channel
+    // and only when signed in, so a refused table subscription can never take
+    // the broadcast above down with it.
+    // No row filter: Supabase Realtime filters can't express "ended_at is null",
+    // and a filter would also hide the "session ended" updates we need to see.
+    const rowChannel = userId
+      ? supabase
+          .channel('sessions-rows')
+          .on(
+            'postgres_changes',
+            { event: '*', schema: 'public', table: 'sessions' },
+            scheduleRefresh
+          )
+          .subscribe()
+      : null;
 
     // Safety net: Realtime does not tell other devices when a session ends, so also
     // refresh every 15 seconds, when the tab becomes visible, and when it regains focus.
@@ -337,8 +363,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('focus', onVisible);
       void supabase.removeChannel(channel);
+      if (rowChannel) void supabase.removeChannel(rowChannel);
     };
-  }, [authReady, needsSessions, refreshSessions]);
+  }, [authReady, needsSessions, refreshSessions, userId]);
 
   // What the rest of the app sees: real sessions plus any dev-tool mock members
   const sessions = useMemo<Record<string, LiveSession>>(() => {

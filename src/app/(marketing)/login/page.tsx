@@ -1,5 +1,6 @@
 'use client';
 
+import { safeRedirect } from '@/lib/safe-redirect';
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -58,8 +59,7 @@ export default function LoginPage() {
       // Send people back where they came from (e.g. the spot they tried to join).
       // Only same-site paths are allowed.
       const wanted = new URLSearchParams(window.location.search).get('redirect');
-      const safe = wanted && wanted.startsWith('/') && !wanted.startsWith('//');
-      router.push(safe ? wanted : '/explore');
+      router.push(safeRedirect(wanted));
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Could not log in.' });
     } finally {

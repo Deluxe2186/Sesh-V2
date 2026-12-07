@@ -4,3 +4,12 @@ publish = ".next"
 
 [[plugins]]
 package = "@netlify/plugin-nextjs"
+
+# Basic browser protections. Stops other sites showing Sesh inside a frame
+# to trick people into tapping things, and stops browsers guessing file types.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"

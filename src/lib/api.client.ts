@@ -492,21 +492,6 @@ export async function reportSecurity(
 
   if (!user) throw new Error('Must be logged in to report');
 
-  // Check rate limit: one report per user per spot per hour
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { data: recentReport } = await supabase
-    .from('security_reports')
-    .select('id')
-    .eq('spot_id', spotId)
-    .eq('user_id', user.id)
-    .gte('created_at', oneHourAgo)
-    .limit(1)
-    .single();
-
-  if (recentReport) {
-    throw new Error('You can only report once per hour for this spot');
-  }
-
   const { data: report, error } = await supabase
     .from('security_reports')
     .insert({
@@ -517,6 +502,12 @@ export async function reportSecurity(
     .select('id, type, created_at')
     .single();
 
+  // One report per skater per spot per hour is enforced by a unique index
+  // (migration 0004). Who sent a report is private (migration 0020), so the
+  // database is asked rather than read beforehand.
+  if (error?.code === '23505') {
+    throw new Error('You can only report once per hour for this spot');
+  }
   if (error) throw error;
 
   return {
