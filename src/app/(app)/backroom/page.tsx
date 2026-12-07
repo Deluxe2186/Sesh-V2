@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, Crop, ImagePlus, MapPin, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { Check, Crop, ImagePlus, MapPin, Pencil, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -868,29 +869,12 @@ export default function BackroomPage() {
   const openEdits = editRequests.filter((r) => r.status === 'open').length;
 
   if (!ready || allowed === null) {
-    return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <p className="text-sm text-muted">Loading…</p>
-      </div>
-    );
+    return null;
   }
 
-  if (!allowed) {
-    return (
-      <div className="mx-auto w-full max-w-md px-4 py-16 text-center animate-fade-in-up">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border">
-          <ShieldAlert className="h-6 w-6 text-muted" />
-        </div>
-        <h1 className="text-xl font-bold font-display">Nothing here</h1>
-        <p className="mt-2 text-sm text-muted">
-          This page is for reviewing spot submissions and your account cannot do that.
-        </p>
-        <Link href="/explore" className="mt-6 inline-block">
-          <Button className="rounded-full press-scale">Back to the map</Button>
-        </Link>
-      </div>
-    );
-  }
+  // The layout already turned non-admins away on the server. If the browser
+  // disagrees (signed out in another tab), show the same not-found page.
+  if (!allowed) notFound();
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 space-y-6">
