@@ -137,12 +137,34 @@ export async function getSpots(): Promise<Spot[]> {
     const liveCountMap = new Map(liveCounts?.map((lc) => [lc.spot_id, lc.live_count]) || []);
 
     // Fetch the first image of each spot for list thumbnails
-    const { data: mediaRows } = await supabase
+    // The crop columns only exist once migration 0019 has run, so fall back
+    // to a plain query rather than losing every thumbnail.
+    type ThumbRow = {
+      id: string;
+      spot_id: string;
+      path: string;
+      focus_x?: number | null;
+      focus_y?: number | null;
+      zoom?: number | null;
+    };
+    let mediaRows: ThumbRow[] | null = null;
+    const withCrop = await supabase
       .from('spot_media')
       .select('id, spot_id, path, focus_x, focus_y, zoom')
       .in('spot_id', spotIds)
       .eq('kind', 'image')
       .order('created_at');
+    if (withCrop.error) {
+      const plain = await supabase
+        .from('spot_media')
+        .select('id, spot_id, path')
+        .in('spot_id', spotIds)
+        .eq('kind', 'image')
+        .order('created_at');
+      mediaRows = plain.data as ThumbRow[] | null;
+    } else {
+      mediaRows = withCrop.data as ThumbRow[] | null;
+    }
     const thumbMap = new Map<string, Spot['media']>();
     mediaRows?.forEach((m) => {
       if (thumbMap.has(m.spot_id)) return;
