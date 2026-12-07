@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { TERMS_FLAG } from '@/lib/terms';
+import { safeRedirect } from '@/lib/safe-redirect';
 
 export default function AuthCallback() {
   const router = useRouter();
@@ -11,7 +12,7 @@ export default function AuthCallback() {
 
   useEffect(() => {
     const code = searchParams.get('code');
-    const next = searchParams.get('next') || '/explore';
+    const next = safeRedirect(searchParams.get('next'));
 
     // Google and Supabase hand failures back on the query string rather than
     // as a code, so pass the real reason on instead of a generic message.
