@@ -49,6 +49,28 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(redirectUrl);
   }
 
+  // The review queue is for admins only, and nobody else should be able to
+  // tell it exists. Show them exactly what a made-up address shows: the
+  // "Spot not found" page with a real 404, decided before anything renders.
+  // (The database is what really guards the data; this hides the page.)
+  if (request.nextUrl.pathname.startsWith('/backroom')) {
+    let admin = false;
+    if (user) {
+      const { data } = await supabase
+        .from('profiles')
+        .select('is_admin')
+        .eq('id', user.id)
+        .maybeSingle();
+      admin = Boolean(data?.is_admin);
+    }
+    if (!admin) {
+      const hidden = NextResponse.rewrite(new URL('/__not-found', request.url));
+      // Keep any refreshed login cookies.
+      supabaseResponse.cookies.getAll().forEach((cookie) => hidden.cookies.set(cookie));
+      return hidden;
+    }
+  }
+
   // Redirect authenticated users away from auth pages
   const authPaths = ['/login', '/signup'];
   const isAuthPath = authPaths.some((path) =>
@@ -74,6 +96,8 @@ export const config = {
     '/profile/:path*',
     '/settings/:path*',
     '/add-spot/:path*',
+    '/backroom',
+    '/backroom/:path*',
     '/login',
     '/signup',
   ],
