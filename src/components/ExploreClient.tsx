@@ -375,6 +375,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             onClick={() => setSessionOpen(true)}
             className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full bg-accent px-3 py-2 text-sm font-semibold text-accent-foreground shadow-lg press-scale sm:px-4"
             aria-label="Start a skate session"
+            data-tour="start-session"
           >
             <Zap className="h-4 w-4 shrink-0" />
             {/* The panel stays narrow even on desktop, so the long label only

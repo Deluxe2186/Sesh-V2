@@ -22,6 +22,7 @@ export default function GhostModeToggle() {
             onClick={() => toggle('ghostMode')}
             aria-pressed={ghost}
             aria-label="Ghost mode"
+            data-tour="ghost-toggle"
             className={`inline-flex h-11 items-center gap-2 rounded-full border px-3 text-sm font-medium lg:h-9 ${
               ghost
                 ? 'border-accent bg-accent text-accent-foreground'

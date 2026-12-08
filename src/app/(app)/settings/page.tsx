@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Sun, Moon, Monitor, User, LogOut, Shield, Wifi, WifiOff, Trash2, Save, Settings as SettingsIcon, AlertTriangle } from 'lucide-react';
+import { Sun, Moon, Monitor, User, LogOut, Shield, Wifi, WifiOff, Trash2, Save, Settings as SettingsIcon, AlertTriangle, Compass } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { deleteMyAccount } from '@/lib/account';
@@ -42,6 +42,7 @@ import { getCachedSpotsCount, clearOfflineCache } from '@/lib/offlineCache';
 import { updateProfile } from '@/lib/api.client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { replayTour } from '@/lib/tour';
 
 const THEME_MODES = [
   { value: 'light', label: 'Light', icon: Sun },
@@ -630,6 +631,28 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
+
+          {/* App tour */}
+          <div className="flex items-center justify-between gap-4 pt-4 border-t stagger-3 animate-fade-in-up">
+            <div>
+              <p className="font-medium">App tour</p>
+              <p className="text-sm text-muted">
+                A quick walkthrough of the map, live sessions and ghost mode.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                replayTour();
+                router.push('/explore');
+              }}
+              className="shrink-0 rounded-full press-scale hover-lift"
+            >
+              <Compass className="mr-2 h-4 w-4" />
+              Replay tour
+            </Button>
+          </div>
 
           {/* Log Out */}
           <div className="pt-4 border-t stagger-3 animate-fade-in-up">

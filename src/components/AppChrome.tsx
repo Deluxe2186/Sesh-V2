@@ -9,6 +9,7 @@ import { useRef, useState, useEffect, useMemo } from 'react';
 import AccountMenu from '@/components/AccountMenu';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
+import WelcomeTour from '@/components/WelcomeTour';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { useAuth } from '@/components/AuthProvider';
 import { useSettings } from '@/lib/settings';
@@ -265,6 +266,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <MobileTabBar />
+        <WelcomeTour />
       </div>
     </div>
   );
