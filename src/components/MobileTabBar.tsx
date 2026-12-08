@@ -8,9 +8,9 @@ import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/utils';
 
 const TABS = [
-  { href: '/explore', label: 'Explore', icon: Compass },
-  { href: '/heatmap', label: 'Heatmap', icon: Flame },
-  { href: '/add-spot', label: 'Add', icon: Plus },
+  { href: '/explore', label: 'Explore', icon: Compass, tour: 'tab-explore' },
+  { href: '/heatmap', label: 'Heatmap', icon: Flame, tour: 'tab-heatmap' },
+  { href: '/add-spot', label: 'Add', icon: Plus, tour: 'tab-add' },
   { href: '/profile', label: 'Profile', icon: User },
   { href: '/settings', label: 'Settings', icon: Settings },
 ];
@@ -52,6 +52,7 @@ export default function MobileTabBar() {
                 href={tab.href}
                 prefetch={false}
                 aria-current={active ? 'page' : undefined}
+                data-tour={'tour' in tab ? tab.tour : undefined}
                 className={cn(
                   'group relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-full text-[11px] font-medium transition-colors',
                   active ? 'text-accent-foreground' : 'text-muted hover:text-foreground'

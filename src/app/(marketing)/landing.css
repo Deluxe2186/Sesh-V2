@@ -1051,15 +1051,21 @@ html[data-theme='dark']:has(.sl) body {
     grid-template-columns: 1fr auto;
   }
 
+  /* Log in and Get started stay in the bar on phones, so signing in is one
+     tap. The burger keeps the section links and the theme toggle. */
   .sl-links,
-  .sl-nav-right .sl-text-link,
-  .sl-nav-right .sl-btn,
   .sl-nav-right .sl-theme {
     display: none;
   }
 
+  .sl-nav-right {
+    gap: 6px;
+  }
+
   .sl-burger {
     display: grid;
+    width: 40px;
+    height: 40px;
   }
 
   .sl-sheet {
@@ -1210,5 +1216,29 @@ html[data-theme='dark']:has(.sl) body {
 
   .sl-word {
     color: var(--sl-ink);
+  }
+}
+
+/* Small phones: keep logo, Log in, Get started and the menu on one line. */
+@media (max-width: 400px) {
+  .sl-logo {
+    font-size: 22px;
+  }
+
+  .sl-nav-inner {
+    gap: 8px;
+  }
+
+  .sl-nav-right {
+    gap: 2px;
+  }
+
+  .sl-nav-right .sl-text-link {
+    padding: 10px 8px;
+  }
+
+  .sl-nav-right .sl-btn--sm {
+    padding: 0 14px;
+    font-size: 13.5px;
   }
 }

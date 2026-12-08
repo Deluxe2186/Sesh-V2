@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { markTourPending } from '@/lib/tour';
 import type { Obstacle } from '@/types';
 
 type Stance = 'Regular' | 'Goofy';
@@ -131,6 +132,7 @@ export default function OnboardingPage() {
       });
       if (result.success) {
         toast.success('Profile saved');
+        markTourPending();
         router.push('/explore');
         router.refresh();
       } else {
@@ -147,6 +149,7 @@ export default function OnboardingPage() {
     if (typeof window !== 'undefined') {
       localStorage.setItem('sesh-onboarding-skipped', 'true');
     }
+    markTourPending();
     router.push('/explore');
     router.refresh();
   };
