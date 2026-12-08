@@ -27,6 +27,13 @@ export function haversineMeters(
   return R * c;
 }
 
+const JOIN_RADIUS_M = 75;
+const LEAVE_RADIUS_M = 150;
+/** Readings vaguer than this never auto-join you anywhere. */
+const MAX_JOIN_ACCURACY_M = 100;
+/** How long you must be away before auto-join takes you out. */
+const LEAVE_AFTER_MS = 120000;
+
 export function useAutoJoin(spots: Spot[]): void {
   const { settings } = useSettings();
   const { getSessionForSpot, startSession, joinSession, leaveSession } =
@@ -66,7 +73,7 @@ export function useAutoJoin(spots: Spot[]): void {
     }
 
     function handlePosition(pos: GeolocationPosition) {
-      const { latitude, longitude } = pos.coords;
+      const { latitude, longitude, accuracy } = pos.coords;
 
       let nearest: Spot | null = null;
       let nearestDist = Infinity;
@@ -78,9 +85,15 @@ export function useAutoJoin(spots: Spot[]): void {
         }
       }
 
-      if (nearest && nearestDist <= 75) {
+      // A rough reading (cell towers, wifi) can be off by hundreds of metres.
+      // Only let a reading sharp enough to tell spots apart join you.
+      if (nearest && nearestDist <= JOIN_RADIUS_M && accuracy <= MAX_JOIN_ACCURACY_M) {
         farSinceRef.current = null;
         if (joinedSpotRef.current !== nearest.id) {
+          // Moved straight on to another spot: stop counting you at the last one.
+          if (joinedSpotRef.current) {
+            leaveSession(joinedSpotRef.current, 'self');
+          }
           const existing = getSessionForSpot(nearest.id);
           if (existing) {
             joinSession(nearest.id, buildMember());
@@ -92,16 +105,28 @@ export function useAutoJoin(spots: Spot[]): void {
             `You're at ${nearest.name}. You're being counted.`
           );
         }
-      } else if (joinedSpotRef.current) {
-        if (nearestDist > 150) {
-          if (farSinceRef.current === null) {
-            farSinceRef.current = Date.now();
-          } else if (Date.now() - farSinceRef.current >= 120000) {
-            leaveSession(joinedSpotRef.current, 'self');
-            joinedSpotRef.current = null;
-            farSinceRef.current = null;
-          }
-        }
+        return;
+      }
+
+      const joinedId = joinedSpotRef.current;
+      if (!joinedId) return;
+      const joined = spots.find((spot) => spot.id === joinedId);
+      if (!joined) return;
+
+      // Measure from the spot you joined, not whichever spot is nearest, and
+      // only count you as gone when even the reading's margin of error cannot
+      // put you back there.
+      const joinedDist = haversineMeters(latitude, longitude, joined.lat, joined.lng);
+      if (joinedDist - Math.min(accuracy, 200) <= LEAVE_RADIUS_M) {
+        farSinceRef.current = null;
+        return;
+      }
+      if (farSinceRef.current === null) {
+        farSinceRef.current = Date.now();
+      } else if (Date.now() - farSinceRef.current >= LEAVE_AFTER_MS) {
+        leaveSession(joinedId, 'self');
+        joinedSpotRef.current = null;
+        farSinceRef.current = null;
       }
     }
 
@@ -114,7 +139,7 @@ export function useAutoJoin(spots: Spot[]): void {
     watchIdRef.current = navigator.geolocation.watchPosition(
       handlePosition,
       handleError,
-      { enableHighAccuracy: false, maximumAge: 30000, timeout: 27000 }
+      { enableHighAccuracy: true, maximumAge: 15000, timeout: 27000 }
     );
 
     return () => {
