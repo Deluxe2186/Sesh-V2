@@ -43,6 +43,8 @@ import { updateProfile } from '@/lib/api.client';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { replayTour } from '@/lib/tour';
+import ShareButton from '@/components/ShareButton';
+import { inviteShare } from '@/lib/share';
 
 const THEME_MODES = [
   { value: 'light', label: 'Light', icon: Sun },
@@ -631,6 +633,17 @@ export default function SettingsPage() {
               </div>
             </div>
           )}
+
+          {/* Invite */}
+          <div className="flex items-center justify-between gap-4 pt-4 border-t stagger-3 animate-fade-in-up">
+            <div>
+              <p className="font-medium">Invite skaters</p>
+              <p className="text-sm text-muted">
+                Sesh works when your crew checks it too. Send them the link.
+              </p>
+            </div>
+            <ShareButton payload={inviteShare} label="Invite" size="sm" className="shrink-0 hover-lift" />
+          </div>
 
           {/* App tour */}
           <div className="flex items-center justify-between gap-4 pt-4 border-t stagger-3 animate-fade-in-up">

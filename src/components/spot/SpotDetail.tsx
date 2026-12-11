@@ -12,10 +12,12 @@ import RecentSessions from '@/components/spot/RecentSessions';
 import SecurityCard from '@/components/spot/SecurityCard';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import ReportDialog from '@/components/ReportDialog';
+import ShareButton from '@/components/ShareButton';
 import SuggestEditDialog from '@/components/spot/SuggestEditDialog';
 import SpotMapClient from '@/components/SpotMapClient';
 import { cropStyle } from '@/lib/media-crop';
 import { useSessions } from '@/lib/sessions';
+import { spotShare } from '@/lib/share';
 import type { Spot } from '@/types';
 
 // recharts is only needed on this page, so load it on demand.
@@ -264,12 +266,19 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
 
           {/* Title */}
           <div className="flex w-full flex-col justify-center gap-3 md:w-[280px] animate-fade-in-up stagger-3" style={{ animationDelay: '200ms' }}>
-            <div>
-              <h1 className="text-2xl font-bold font-display">{spot.name}</h1>
-              <p className="mt-1 flex items-center gap-1 text-sm text-muted">
-                <MapPin className="h-3.5 w-3.5" />
-                {spot.area}, Lagos
-              </p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <h1 className="text-2xl font-bold font-display">{spot.name}</h1>
+                <p className="mt-1 flex items-center gap-1 text-sm text-muted">
+                  <MapPin className="h-3.5 w-3.5" />
+                  {spot.area}, Lagos
+                </p>
+              </div>
+              <ShareButton
+                iconOnly
+                label={`Share ${spot.name}`}
+                payload={() => spotShare(spot, getLiveCount(spot.id))}
+              />
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {spot.verified && (

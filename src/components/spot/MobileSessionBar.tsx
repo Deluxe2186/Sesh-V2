@@ -2,10 +2,12 @@
 
 import { Ghost } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
+import ShareButton from '@/components/ShareButton';
+import { quickShare, spotShare } from '@/lib/share';
 import { SELF_ID, useSessions } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
@@ -25,6 +27,8 @@ export default function MobileSessionBar({ spot }: { spot: Spot }) {
   const isJoined = session?.members.some((m) => m.id === SELF_ID) ?? false;
   const ghost = settings.ghostMode;
   const [checking, setChecking] = useState(false);
+  const countRef = useRef(count);
+  countRef.current = count;
 
   async function handleJoin() {
     if (ghost) return;
@@ -51,13 +55,23 @@ export default function MobileSessionBar({ spot }: { spot: Spot }) {
       stance: named ? (user?.stance as Stance | undefined) : undefined,
       level: named ? (user?.level as Level | undefined) : undefined,
     };
-    if (session) {
-      joinSession(spotId, member);
-      toast.success('You joined the session');
-    } else {
-      startSession(spotId, member);
-      toast.success('Session started');
+    try {
+      if (session) {
+        await joinSession(spotId, member);
+      } else {
+        await startSession(spotId, member);
+      }
+    } catch {
+      toast.error('Could not start the session. Try again.');
+      return;
     }
+    toast.success(session ? 'You joined the session' : 'Session started', {
+      description: "Tell your crew you're here",
+      action: {
+        label: 'Share',
+        onClick: () => quickShare(spotShare(spot, countRef.current, true)),
+      },
+    });
   }
 
   function handleLeave() {
@@ -77,6 +91,13 @@ export default function MobileSessionBar({ spot }: { spot: Spot }) {
           <span className="font-semibold transition-all duration-fast">{count}</span>
           <span className="truncate text-muted">skating now</span>
         </div>
+        <ShareButton
+          iconOnly
+          variant="ghost"
+          label={isJoined ? "Tell your crew you're here" : `Share ${spot.name}`}
+          payload={() => spotShare(spot, countRef.current, isJoined)}
+          className="text-muted hover:text-foreground"
+        />
         {ghost ? (
           <Button
             variant="outline"

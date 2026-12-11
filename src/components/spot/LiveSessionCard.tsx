@@ -2,7 +2,7 @@
 
 import { Ghost, LogOut, User, Users, MoreVertical } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
@@ -11,6 +11,8 @@ import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
 import { blockUser } from '@/lib/moderation';
 import ReportDialog from '@/components/ReportDialog';
+import ShareButton from '@/components/ShareButton';
+import { quickShare, spotShare } from '@/lib/share';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,6 +55,9 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
   const ghost = settings.ghostMode;
   const [checking, setChecking] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
+  // Read at tap time so the share text has the count as it is then.
+  const countRef = useRef(count);
+  countRef.current = count;
 
   async function handleBlock(memberId: string, name: string) {
     try {
@@ -91,13 +96,23 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
       return;
     }
 
-    if (session) {
-      joinSession(spotId, buildMember());
-      toast.success("You joined the session");
-    } else {
-      startSession(spotId, buildMember());
-      toast.success("Session started");
+    try {
+      if (session) {
+        await joinSession(spotId, buildMember());
+      } else {
+        await startSession(spotId, buildMember());
+      }
+    } catch {
+      toast.error('Could not start the session. Try again.');
+      return;
     }
+    toast.success(session ? 'You joined the session' : 'Session started', {
+      description: "Tell your crew you're here",
+      action: {
+        label: 'Share',
+        onClick: () => quickShare(spotShare(spot, countRef.current, true)),
+      },
+    });
   }
 
   function handleLeave() {
@@ -235,6 +250,12 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
               <Users className="h-4 w-4 shrink-0 transition-transform duration-fast hover:scale-110" />
               You&apos;re in this session
             </div>
+            <ShareButton
+              payload={() => spotShare(spot, countRef.current, true)}
+              label="Tell your crew you're here"
+              variant="default"
+              className="w-full stagger-2 animate-fade-in-up"
+            />
             <Button
               variant="outline"
               className="w-full rounded-full press-scale stagger-2 animate-fade-in-up"
@@ -262,6 +283,15 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
           </Button>
         )}
       </div>
+
+      {!isJoined && (
+        <ShareButton
+          payload={() => spotShare(spot, countRef.current)}
+          label={count > 0 ? 'Share this session' : 'Share this spot'}
+          variant="ghost"
+          className="mt-2 w-full text-muted hover:text-foreground"
+        />
+      )}
 
       {/* Footnote */}
       <p className="mt-4 text-xs leading-[150%] text-muted stagger-2 animate-fade-in-up">
