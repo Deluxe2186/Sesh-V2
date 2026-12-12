@@ -1,6 +1,7 @@
 'use client';
 
 import { Check, MapPin, X, Zap, Search } from 'lucide-react';
+import ExplorePlans from '@/components/plans/ExplorePlans';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -425,6 +426,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
             </span>
           </div>
         )}
+
+        <ExplorePlans />
 
         <div className="flex shrink-0 flex-col gap-3 animate-stagger-fade-in">
           {loading ? (

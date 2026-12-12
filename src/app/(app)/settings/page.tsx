@@ -44,6 +44,7 @@ import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { replayTour } from '@/lib/tour';
 import ShareButton from '@/components/ShareButton';
+import NotificationSettings from '@/components/NotificationSettings';
 import { inviteShare } from '@/lib/share';
 
 const THEME_MODES = [
@@ -490,6 +491,8 @@ export default function SettingsPage() {
           </div>
         </CardContent>
       </Card>
+
+      <NotificationSettings />
 
       {/* DATA Card */}
       <Card className="rounded-[12px] card-hover hover-lift-sm stagger-4 animate-fade-in-up">

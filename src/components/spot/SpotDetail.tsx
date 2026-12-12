@@ -15,6 +15,7 @@ import ReportDialog from '@/components/ReportDialog';
 import ShareButton from '@/components/ShareButton';
 import SuggestEditDialog from '@/components/spot/SuggestEditDialog';
 import SpotMapClient from '@/components/SpotMapClient';
+import SpotPlans from '@/components/plans/SpotPlans';
 import { cropStyle } from '@/lib/media-crop';
 import { useSessions } from '@/lib/sessions';
 import { spotShare } from '@/lib/share';
@@ -406,6 +407,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
         {/* Sidebar */}
         <div className="order-1 flex w-full shrink-0 flex-col gap-4 lg:order-none lg:w-[360px] animate-fade-in-left">
           <LiveSessionCard spot={spot} />
+          <SpotPlans spot={spot} />
           <DevTools spotId={spot.id} />
         </div>
       </div>
