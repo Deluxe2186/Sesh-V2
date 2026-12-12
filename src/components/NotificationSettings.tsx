@@ -144,21 +144,21 @@ export default function NotificationSettings() {
   }
 
   return (
-    <Card className="rounded-[12px] card-hover hover-lift-sm stagger-3 animate-fade-in-up">
-      <CardHeader>
+    <Card className="rounded-[12px] p-0 card-hover hover-lift-sm stagger-3 animate-fade-in-up">
+      <CardHeader className="p-4 sm:p-6">
         <CardTitle className="flex items-center gap-2">
           <Bell className="h-5 w-5 text-accent" />
           Notifications
         </CardTitle>
         <CardDescription>Choose how Sesh lets you know a session is on.</CardDescription>
       </CardHeader>
-      <CardContent className="space-y-6 pt-0">
-        <div className="flex items-center justify-between gap-4 rounded-lg px-3 py-2 transition-all duration-fast hover:bg-accent/5">
-          <div>
+      <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
+        <div className="-mx-3 flex items-center justify-between gap-4 rounded-lg px-3 py-2 transition-all duration-fast hover:bg-accent/5">
+          <div className="min-w-0 flex-1">
             <p className="font-medium">Session reminders by email</p>
             <p className="text-sm text-muted">
               For sessions you planned or said you&apos;re in for: one email about 2 hours
-              before, one when it starts{user?.email ? ` (to ${user.email})` : ''}.
+              before, one when it starts{user?.email ? <> (to <span className="break-all">{user.email}</span>)</> : ''}.
             </p>
           </div>
           <Switch
@@ -166,13 +166,13 @@ export default function NotificationSettings() {
             onCheckedChange={toggleEmail}
             disabled={emailOn === null || saving}
             aria-label="Session reminders by email"
-            className="press-scale"
+            className="shrink-0 press-scale"
           />
         </div>
 
-        <div className="space-y-3 rounded-lg px-3 py-2">
+        <div className="space-y-3">
           <div className="flex items-center justify-between gap-4">
-            <div>
+            <div className="min-w-0 flex-1">
               <p className="font-medium">Tell me when someone starts a session at a spot I follow</p>
               <p className="text-sm text-muted">
                 A push notification, at most once every 3 hours per spot. It never says who.
@@ -183,7 +183,7 @@ export default function NotificationSettings() {
               onCheckedChange={togglePush}
               disabled={pushOn === null}
               aria-label="Tell me when someone starts a session at a spot I follow"
-              className="press-scale"
+              className="shrink-0 press-scale"
             />
           </div>
 
