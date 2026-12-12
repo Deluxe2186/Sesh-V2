@@ -13,7 +13,7 @@ export interface SharePayload {
 }
 
 /** Where the share came from, so ?utm_campaign shows which button works. */
-export type ShareContext = 'live' | 'spot' | 'started' | 'invite';
+export type ShareContext = 'live' | 'spot' | 'started' | 'invite' | 'plan';
 
 function origin(): string {
   if (typeof window !== 'undefined') return window.location.origin;
@@ -62,6 +62,19 @@ export function spotShare(
     title: spot.name,
     text: `${spot.name} is a spot on Sesh. See when it's busy.`,
     url: withUtm(path, 'spot'),
+  };
+}
+
+/** A planned session, e.g. "Sat 4pm at Ogba spot. 5 going. Come through." */
+export function planShare(
+  plan: { spotId: string; spotName: string; goingCount: number },
+  when: string
+): SharePayload {
+  const going = plan.goingCount > 1 ? ` ${plan.goingCount} going.` : '';
+  return {
+    title: `${plan.spotName}, ${when}`,
+    text: `${when} at ${plan.spotName}.${going} Come through.`,
+    url: withUtm(`/spot/${encodeURIComponent(plan.spotId)}`, 'plan'),
   };
 }
 
