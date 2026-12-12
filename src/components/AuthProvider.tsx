@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { forgetThisDevice } from '@/lib/push';
 import { signUp as authSignUp, logIn as authLogIn, logOut as authLogOut, getUser, updateProfile as authUpdateProfile } from '@/lib/auth';
 import type { SeshUser, SignUpInput } from '@/lib/auth';
 
@@ -50,6 +51,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const logOut = useCallback(async () => {
+    // While still signed in, so the database lets us remove it.
+    await forgetThisDevice();
     await authLogOut();
     setUser(null);
   }, []);

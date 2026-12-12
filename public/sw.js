@@ -1,6 +1,7 @@
-/* Sesh service worker: caches the app shell and static files, and shows a
-   friendly offline page when a page cannot load. Map tiles are never cached. */
-const VERSION = 'sesh-v1';
+/* Sesh service worker: caches the app shell and static files, shows a
+   friendly offline page when a page cannot load, and shows push
+   notifications for spots you follow. Map tiles are never cached. */
+const VERSION = 'sesh-v2';
 const SHELL_CACHE = `${VERSION}-shell`;
 const STATIC_CACHE = `${VERSION}-static`;
 
@@ -89,4 +90,57 @@ self.addEventListener('fetch', (event) => {
       )
     );
   }
+});
+
+// ------------------------------------------------------------ notifications
+// Sent by netlify/functions/live-session-push. The payload only ever holds
+// a spot and a count, never who is skating.
+
+function sameOriginUrl(raw) {
+  try {
+    const url = new URL(raw || '/explore', self.location.origin);
+    return url.origin === self.location.origin ? url.href : `${self.location.origin}/explore`;
+  } catch {
+    return `${self.location.origin}/explore`;
+  }
+}
+
+self.addEventListener('push', (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch {
+    data = { body: event.data ? event.data.text() : '' };
+  }
+  const title = typeof data.title === 'string' && data.title ? data.title : 'Sesh';
+  event.waitUntil(
+    self.registration.showNotification(title, {
+      body: typeof data.body === 'string' ? data.body : 'A session just started.',
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      // One notification per spot: a newer one replaces the old one.
+      tag: typeof data.tag === 'string' ? data.tag : 'sesh',
+      renotify: true,
+      data: { url: sameOriginUrl(data.url) },
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = sameOriginUrl(event.notification.data && event.notification.data.url);
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+      // Reuse an open Sesh tab or the home screen app if there is one.
+      for (const client of windows) {
+        if (new URL(client.url).origin === self.location.origin && 'focus' in client) {
+          return client
+            .focus()
+            .then((focused) => (focused && 'navigate' in focused ? focused.navigate(target) : focused))
+            .catch(() => self.clients.openWindow(target));
+        }
+      }
+      return self.clients.openWindow(target);
+    })
+  );
 });
