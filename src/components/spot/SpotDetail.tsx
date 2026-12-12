@@ -13,6 +13,7 @@ import SecurityCard from '@/components/spot/SecurityCard';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import ReportDialog from '@/components/ReportDialog';
 import ShareButton from '@/components/ShareButton';
+import FollowButton from '@/components/push/FollowButton';
 import SuggestEditDialog from '@/components/spot/SuggestEditDialog';
 import SpotMapClient from '@/components/SpotMapClient';
 import SpotPlans from '@/components/plans/SpotPlans';
@@ -282,6 +283,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
               />
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <FollowButton spot={spot} />
               {spot.verified && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent transition-all duration-fast hover:bg-accent/20 hover-lift-sm press-scale">
                   <Check className="h-3 w-3" />

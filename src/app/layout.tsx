@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import { AuthProvider } from '@/components/AuthProvider';
 import InstallBanner from '@/components/InstallBanner';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import PushSync from '@/components/push/PushSync';
 import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
@@ -130,6 +131,7 @@ export default function RootLayout({
               <SeshToaster />
               <InstallBanner />
               <ServiceWorkerRegister />
+              <PushSync />
             </SessionProvider>
           </SettingsProvider>
         </AuthProvider>
