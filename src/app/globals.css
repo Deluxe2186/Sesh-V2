@@ -715,29 +715,16 @@ input,
   text-decoration: underline;
 }
 
-/* ========================================
-   LOADING SCREEN: a drawn animation of the board rolling along a curb and
-   kickflipping over a rock (public/loading). Light and dark mode each have
-   their own drawing; reduced motion gets a still frame. The ends fade so
-   the curb blends into the page.
-   ======================================== */
-
-.sesh-kickflip {
-  aspect-ratio: 330 / 300;
-  background: url('/loading/kickflip-light.webp') center / contain no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+/* New pages show at once and settle in, instead of starting hidden.
+   (The old PageTransition held every page at opacity 0 for ~350ms.)
+   No transform: it would break position: fixed inside the page. */
+@keyframes page-in {
+  from { opacity: 0.6; }
+  to { opacity: 1; }
 }
-
-[data-theme='dark'] .sesh-kickflip {
-  background-image: url('/loading/kickflip-dark.webp');
+.page-in {
+  animation: page-in 150ms ease-out;
 }
-
 @media (prefers-reduced-motion: reduce) {
-  .sesh-kickflip {
-    background-image: url('/loading/kickflip-light-still.webp');
-  }
-  [data-theme='dark'] .sesh-kickflip {
-    background-image: url('/loading/kickflip-dark-still.webp');
-  }
+  .page-in { animation: none; }
 }

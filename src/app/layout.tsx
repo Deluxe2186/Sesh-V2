@@ -7,7 +7,6 @@ import PushSync from '@/components/push/PushSync';
 import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
-import PageTransition from '@/components/PageTransition';
 import './globals.css';
 
 const inter = Inter({
@@ -125,9 +124,7 @@ export default function RootLayout({
         <AuthProvider>
           <SettingsProvider>
             <SessionProvider>
-              <PageTransition>
-                {children}
-              </PageTransition>
+              {children}
               <SeshToaster />
               <InstallBanner />
               <ServiceWorkerRegister />

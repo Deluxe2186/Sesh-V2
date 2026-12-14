@@ -30,15 +30,21 @@ export async function middleware(request: NextRequest) {
     },
   });
 
-  // Refresh session if expired - required for Server Components
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Refresh the session if it expired, and check who this is.
+  // getClaims() checks the login token's signature right here when the
+  // project signs tokens with asymmetric keys, instead of asking Supabase's
+  // auth server on every request; with the older shared-secret keys it falls
+  // back to that round-trip, as getUser() did. Either way it is verified.
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = (claimsData?.claims?.sub as string | undefined) ?? null;
+  const user = userId ? { id: userId } : null;
 
   // Protected routes that require authentication
   // Spot pages are public so skaters can browse before signing up.
   // Starting or joining a session asks them to sign in (see the session cards).
-  const protectedPaths = ['/profile', '/settings', '/add-spot'];
+  // /profile and /settings show guests a "sign in" screen of their own
+  // (SignInGate), so they are not redirected here.
+  const protectedPaths = ['/add-spot'];
   const isProtectedPath = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );
@@ -93,8 +99,6 @@ export const config = {
   // map, every spot, /terms, /privacy. Those pages read public data with the
   // anon key and do their own auth in the browser, so none of them needed it.
   matcher: [
-    '/profile/:path*',
-    '/settings/:path*',
     '/add-spot/:path*',
     '/backroom',
     '/backroom/:path*',

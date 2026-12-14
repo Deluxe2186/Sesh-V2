@@ -986,3 +986,108 @@ export function getSpotSearchIndex(): Promise<SpotSearchEntry[]> {
   }
   return searchIndexPromise;
 }
+
+export interface SessionProfile {
+  id: string;
+  name: string;
+  handle: string;
+  stance: User['stance'] | null;
+  level: User['level'] | null;
+  preferredObstacles: User['preferredObstacles'];
+  memberNumber: number | null;
+  joinedAt: string | null;
+  /** Null when the counters could not be loaded (migration 0024 not run yet). */
+  stats: ProfileStats | null;
+}
+
+/**
+ * The profile of someone skating in a live session with you.
+ *
+ * session_profile() (migration 0024) only answers while that skater is in a
+ * live session with their name showing and neither of you blocked the other,
+ * so anonymous joins stay anonymous. Returns null when it says no.
+ * Before the migration has run, falls back to the public profile row without
+ * the counters.
+ */
+export async function getSessionProfile(userId: string): Promise<SessionProfile | null> {
+  const supabase = getBrowserClient();
+
+  const { data, error } = await supabase.rpc('session_profile', { target: userId });
+
+  if (!error) {
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | {
+          id: string;
+          name: string;
+          handle: string;
+          stance: string | null;
+          level: string | null;
+          preferred_obstacles: string[] | null;
+          member_number: number | null;
+          joined_at: string | null;
+          session_hours: number;
+          spots_visited: number;
+          spots_added: number;
+          sessions_joined: number;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      name: row.name,
+      handle: row.handle,
+      stance: (row.stance as User['stance']) ?? null,
+      level: (row.level as User['level']) ?? null,
+      preferredObstacles: (row.preferred_obstacles ?? []) as User['preferredObstacles'],
+      memberNumber: row.member_number,
+      joinedAt: row.joined_at,
+      stats: {
+        sessionHours: row.session_hours ?? 0,
+        spotsVisited: row.spots_visited ?? 0,
+        spotsAdded: row.spots_added ?? 0,
+        sessionsJoined: row.sessions_joined ?? 0,
+      },
+    };
+  }
+
+  // Function missing (PGRST202 / 42883): migration 0024 has not run yet.
+  if (error.code !== 'PGRST202' && error.code !== '42883') {
+    console.error(`Failed to load profile: ${error.message}`);
+    return null;
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, name, handle, stance, level, preferred_obstacles, member_number, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (!profile) return null;
+
+  return {
+    id: profile.id,
+    name: profile.name,
+    handle: profile.handle,
+    stance: (profile.stance as User['stance']) ?? null,
+    level: (profile.level as User['level']) ?? null,
+    preferredObstacles: (profile.preferred_obstacles ?? []) as User['preferredObstacles'],
+    memberNumber: profile.member_number ?? null,
+    joinedAt: profile.created_at ?? null,
+    stats: null,
+  };
+}
+
+/**
+ * Spots the signed-in user added that are not approved yet. Usually none,
+ * which costs one small query.
+ */
+export async function getOwnPendingSpots(userId: string): Promise<Spot[]> {
+  const supabase = getBrowserClient();
+  const { data, error } = await supabase
+    .from('spots')
+    .select('id')
+    .eq('created_by', userId)
+    .neq('status', 'approved');
+  if (error || !data?.length) return [];
+  const spots = await Promise.all(data.map((row) => getSpot(row.id as string)));
+  return spots.filter((s): s is Spot => !!s);
+}
