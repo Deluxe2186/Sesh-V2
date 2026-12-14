@@ -65,9 +65,10 @@ function afterOneLoop(el: Element | null, done: () => void, shownNow = false): (
 
 /**
  * A full-screen loading screen that plays the kickflip once before anything
- * else shows. It covers the page on a refresh (switched on before the first
- * paint by the script in the root layout) and when the map is opened from the
- * landing page. Every other load and navigation is left alone.
+ * else shows. It covers the page on a refresh and when the installed app is
+ * opened from the home screen (both switched on before the first paint by the
+ * script in the root layout), and when the map is opened from the landing
+ * page. Every other load and navigation is left alone.
  *
  * It is always in the page but hidden unless <html> has data-splash, so it
  * shows on the very first paint without waiting for JavaScript. If JavaScript

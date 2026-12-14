@@ -86,11 +86,24 @@ const themeScript = `
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
-  // On a refresh, show the full-screen loader (SplashScreen) for one loop
-  // before the page. Set here, before the first paint, so it never flickers.
+  // Show the full-screen loader (SplashScreen) for one loop before the page
+  // on a refresh, and when the app is opened from the home screen. Set here,
+  // before the first paint, so it never flickers.
   try {
     var nav = performance.getEntriesByType('navigation')[0];
-    if (nav && nav.type === 'reload') document.documentElement.setAttribute('data-splash', '');
+    var reload = nav && nav.type === 'reload';
+    // Installed app: the first page load of this launch only, not every page
+    // the app loads afterwards.
+    var app = window.navigator.standalone === true ||
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches);
+    var launch = false;
+    if (app) {
+      try {
+        launch = !sessionStorage.getItem('sesh-launched');
+        sessionStorage.setItem('sesh-launched', '1');
+      } catch (e) {}
+    }
+    if (reload || launch) document.documentElement.setAttribute('data-splash', '');
   } catch (e) {}
 })();
 `;
