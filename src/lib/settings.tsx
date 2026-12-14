@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react';
 import { toast } from 'sonner';
 
@@ -118,9 +119,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // Apply theme on initial load
   useEffect(() => {
     const loadedSettings = readSettings();
-    setSettings(loadedSettings);
     applyTheme(loadedSettings);
-    setReady(true);
+    // Not urgent: an urgent update this early reaches parts of the page React
+    // has not finished hydrating, and React then throws away their server HTML
+    // and shows the loading screen while it rebuilds them.
+    startTransition(() => {
+      setSettings(loadedSettings);
+      setReady(true);
+    });
   }, []);
 
   // Apply theme whenever settings change

@@ -4,8 +4,8 @@ import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import SeshLoader from '@/components/SeshLoader';
 
-/** One loop of the kickflip animation: 48 frames of 60ms. */
-const LOOP_MS = 48 * 60;
+/** One loop of the kickflip animation: 27 frames of 60ms. */
+const LOOP_MS = 27 * 60;
 /** Never hold the screen longer than this, even if the animation is slow to arrive. */
 const MAX_WAIT_MS = 8000;
 const FADE_MS = 250;
