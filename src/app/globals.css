@@ -716,26 +716,58 @@ input,
 }
 
 /* ========================================
-   LOADING SCREEN: skateboard rolls in, kickflips, rolls off
+   LOADING SCREEN: the board stays centred and kickflips;
+   the ground scrolls left underneath, so it looks like it is rolling.
    ======================================== */
 
-/* 16rem track, 6rem board: off-screen left -> middle (5rem) -> off-screen right */
-.sesh-board {
-  animation: sesh-roll 2.6s linear infinite;
+/* soft fade at both ends so things slide in and out of view */
+.sesh-scene,
+.sesh-ground {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+}
+
+/* ground marks: short cracks and the odd pebble, one 96px tile repeating */
+.sesh-ground {
+  /* each layer is one mark placed inside the tile */
+  background-repeat: repeat-x;
+  background-image:
+    linear-gradient(90deg, transparent 6px, var(--border) 6px, var(--border) 16px, transparent 16px),
+    linear-gradient(90deg, transparent 52px, var(--border) 52px, var(--border) 58px, transparent 58px),
+    radial-gradient(circle at 34px 5px, var(--border) 1.5px, transparent 2px),
+    radial-gradient(circle at 78px 3px, var(--border) 1px, transparent 1.5px);
+  background-size: 96px 2px, 96px 2px, 96px 8px, 96px 8px;
+  background-position-y: 1px, 5px, 0, 0;
+  animation: sesh-ground 0.72s linear infinite;
+}
+
+/* distant specks drift by at a third of the ground's speed */
+.sesh-far {
+  background-image:
+    radial-gradient(circle at 20px 6px, var(--border) 1.5px, transparent 2px),
+    radial-gradient(circle at 110px 18px, var(--border) 1px, transparent 1.5px),
+    radial-gradient(circle at 170px 10px, var(--border) 1.5px, transparent 2px);
+  background-size: 200px 24px;
+  background-repeat: repeat-x;
+  opacity: 0.7;
+  animation: sesh-far 4.5s linear infinite;
+}
+
+/* ground moves 96px every 0.72s (about 133px a second) */
+@keyframes sesh-ground {
+  from { background-position-x: 0, 0, 0, 0; }
+  to { background-position-x: -96px, -96px, -96px, -96px; }
+}
+
+@keyframes sesh-far {
+  from { background-position-x: 0, 0, 0; }
+  to { background-position-x: -200px, -200px, -200px; }
 }
 
 .sesh-flip {
   animation:
     sesh-frames 2.6s step-end infinite,
     sesh-pop 2.6s ease-in-out infinite;
-}
-
-@keyframes sesh-roll {
-  /* eases into the trick, drifts through it, pushes off after */
-  0% { transform: translateX(-6rem); animation-timing-function: ease-out; }
-  30% { transform: translateX(4rem); animation-timing-function: linear; }
-  70% { transform: translateX(6rem); animation-timing-function: ease-in; }
-  100% { transform: translateX(16rem); }
 }
 
 @keyframes sesh-pop {
@@ -760,13 +792,11 @@ input,
   64.00%, 100% { background-position: 0% 0; }
 }
 
-/* No rolling or flipping for reduced motion: park the board in the middle. */
+/* Reduced motion: nothing scrolls or flips, the board just sits there. */
 @media (prefers-reduced-motion: reduce) {
-  .sesh-board,
-  .sesh-flip {
+  .sesh-flip,
+  .sesh-ground,
+  .sesh-far {
     animation: none !important;
-  }
-  .sesh-board {
-    transform: translateX(5rem);
   }
 }
