@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { forgetThisDevice } from '@/lib/push';
 import { signUp as authSignUp, logIn as authLogIn, logOut as authLogOut, getUser, updateProfile as authUpdateProfile } from '@/lib/auth';
 import type { SeshUser, SignUpInput } from '@/lib/auth';
@@ -27,10 +27,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     let active = true;
 
     getUser().then((u) => {
-      if (active) {
+      if (!active) return;
+      // Not urgent, so it never forces React to drop server HTML it is still
+      // hydrating (see SettingsProvider).
+      startTransition(() => {
         setUser(u);
         setReady(true);
-      }
+      });
     });
 
     return () => {

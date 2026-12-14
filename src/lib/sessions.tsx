@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  startTransition,
 } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { usePathname } from 'next/navigation';
@@ -291,7 +292,9 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!authReady) return; // Wait for auth to be ready
     if (!needsSessions) {
-      setReady(true); // nothing to load here, so do not block consumers
+      // Nothing to load here, so do not block consumers. Not urgent, so it
+      // never forces React to drop server HTML it is still hydrating.
+      startTransition(() => setReady(true));
       return;
     }
 
@@ -310,7 +313,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     };
 
     refreshSessions().finally(() => {
-      if (active) setReady(true);
+      if (active) startTransition(() => setReady(true));
     });
 
     // After migration 0021 other people's sessions are private, so the
