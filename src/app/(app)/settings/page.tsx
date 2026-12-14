@@ -283,7 +283,7 @@ export default function SettingsPage() {
   const privacyPreview = getPrivacyPreview();
 
   return (
-    <div className="space-y-6 max-w-3xl animate-stagger-fade-in">
+    <div className="mx-auto w-full max-w-3xl min-w-0 space-y-4 sm:space-y-6 animate-stagger-fade-in">
       {/* Header */}
       <div className="stagger-1 animate-fade-in-up">
         <h1 className="text-2xl font-bold font-display">Settings</h1>
@@ -293,8 +293,8 @@ export default function SettingsPage() {
       </div>
 
       {/* APPEARANCE Card */}
-      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-2 animate-fade-in-up">
-        <CardHeader>
+      <Card className="rounded-[12px] p-0 card-hover hover-lift-sm stagger-2 animate-fade-in-up">
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
             <SettingsIcon className="h-5 w-5 text-accent transition-transform duration-fast hover:rotate-90" />
             Appearance
@@ -303,7 +303,7 @@ export default function SettingsPage() {
             Choose how Sesh looks on your device.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-0 space-y-6 animate-stagger-fade-in">
+        <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
           {/* Theme Selector */}
           <div className="stagger-3 animate-fade-in-up">
             <Label className="text-sm font-medium mb-3 block">Theme</Label>
@@ -375,8 +375,8 @@ export default function SettingsPage() {
       </Card>
 
       {/* PRIVACY Card */}
-      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-3 animate-fade-in-up">
-        <CardHeader>
+      <Card className="rounded-[12px] p-0 card-hover hover-lift-sm stagger-3 animate-fade-in-up">
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
             <Shield className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
             Privacy
@@ -385,10 +385,10 @@ export default function SettingsPage() {
             Control what others can see about you in sessions.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-0 space-y-6 animate-stagger-fade-in">
+        <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
           {/* Ghost Mode */}
-          <div className="flex items-center justify-between stagger-1 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
-            <div>
+          <div className="-mx-3 flex items-center justify-between gap-4 stagger-1 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
+            <div className="min-w-0 flex-1">
               <p className="font-medium">Ghost mode</p>
               <p className="text-sm text-muted">
                 Hide yourself completely. You are not counted in any session.
@@ -398,13 +398,13 @@ export default function SettingsPage() {
               checked={settings.ghostMode}
               onCheckedChange={() => toggle('ghostMode')}
               aria-label="Ghost mode"
-              className="press-scale"
+              className="shrink-0 press-scale"
             />
           </div>
 
           {/* Show by Name */}
-          <div className="flex items-center justify-between stagger-2 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
-            <div>
+          <div className="-mx-3 flex items-center justify-between gap-4 stagger-2 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
+            <div className="min-w-0 flex-1">
               <p className="font-medium">Show me by name in sessions</p>
               <p className="text-sm text-muted">
                 Everyone nearby is counted. Turn this on to appear in the list with your initials, stance and level.
@@ -414,13 +414,13 @@ export default function SettingsPage() {
               checked={settings.showByName}
               onCheckedChange={() => toggle('showByName')}
               aria-label="Show me by name in sessions"
-              className="press-scale"
+              className="shrink-0 press-scale"
             />
           </div>
 
           {/* Auto-join Sessions */}
-          <div className="flex items-center justify-between stagger-3 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
-            <div>
+          <div className="-mx-3 flex items-center justify-between gap-4 stagger-3 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
+            <div className="min-w-0 flex-1">
               <p className="font-medium">Auto-join sessions near a spot</p>
               <p className="text-sm text-muted">
                 Counts you automatically when you are near a spot. Works only while Sesh is open.
@@ -431,7 +431,7 @@ export default function SettingsPage() {
               onCheckedChange={handleAutoJoinToggle}
               disabled={settings.ghostMode}
               aria-label="Auto-join sessions near a spot"
-              className="press-scale"
+              className="shrink-0 press-scale"
             />
           </div>
 
@@ -470,7 +470,7 @@ export default function SettingsPage() {
                     key={person.id}
                     className="flex flex-wrap items-center justify-between gap-2 rounded-lg border p-3"
                   >
-                    <span className="min-w-0">
+                    <span className="min-w-0 break-words">
                       <span className="font-medium">{person.name}</span>
                       {person.handle && (
                         <span className="ml-2 text-sm text-muted">@{person.handle}</span>
@@ -495,8 +495,8 @@ export default function SettingsPage() {
       <NotificationSettings />
 
       {/* DATA Card */}
-      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-4 animate-fade-in-up">
-        <CardHeader>
+      <Card className="rounded-[12px] p-0 card-hover hover-lift-sm stagger-4 animate-fade-in-up">
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
             <Wifi className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
             Data
@@ -505,14 +505,14 @@ export default function SettingsPage() {
             Control how Sesh uses your mobile data.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-0 space-y-6 animate-stagger-fade-in">
+        <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
           {/* Low Data Mode */}
-          <div className="flex items-center justify-between stagger-1 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-secondary transition-transform duration-fast hover:scale-110">
+          <div className="-mx-3 flex items-center justify-between gap-4 stagger-1 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary transition-transform duration-fast hover:scale-110">
                 <WifiOff className="h-5 w-5 text-muted" />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="font-medium">Low data mode</p>
                 <p className="text-sm text-muted">
                   Uses less mobile data. Disables automatic weather fetch, video previews, and map animations.
@@ -523,7 +523,7 @@ export default function SettingsPage() {
               checked={settings.lowDataMode}
               onCheckedChange={() => toggle('lowDataMode')}
               aria-label="Low data mode"
-              className="press-scale"
+              className="shrink-0 press-scale"
             />
           </div>
 
@@ -541,8 +541,8 @@ export default function SettingsPage() {
           )}
 
           {/* Saved on this Device */}
-          <div className="flex items-center justify-between pt-2 border-t stagger-3 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2 -ml-3 -mr-3">
-            <div>
+          <div className="flex flex-col items-start gap-3 border-t pt-4 stagger-3 animate-fade-in-up sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0">
               <p className="font-medium">Saved on this device</p>
               <p className="text-sm text-muted">
                 {cachedSpotsCount} spot{cachedSpotsCount !== 1 ? 's' : ''} cached for offline access.
@@ -553,7 +553,7 @@ export default function SettingsPage() {
               size="sm"
               onClick={handleClearCache}
               disabled={cachedSpotsCount === 0}
-              className="rounded-full press-scale hover-lift"
+              className="shrink-0 rounded-full press-scale hover-lift"
             >
               <Trash2 className="mr-2 h-4 w-4 transition-transform duration-fast hover:rotate-12" />
               Clear saved data
@@ -563,8 +563,8 @@ export default function SettingsPage() {
       </Card>
 
       {/* ACCOUNT Card */}
-      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-5 animate-fade-in-up">
-        <CardHeader>
+      <Card className="rounded-[12px] p-0 card-hover hover-lift-sm stagger-5 animate-fade-in-up">
+        <CardHeader className="p-4 sm:p-6">
           <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
             <User className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
             Account
@@ -573,15 +573,15 @@ export default function SettingsPage() {
             Manage your profile and sign out.
           </CardDescription>
         </CardHeader>
-        <CardContent className="pt-0 space-y-6 animate-stagger-fade-in">
+        <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
           {/* Profile Info */}
-          <div className="flex items-center gap-4 stagger-1 animate-fade-in-up">
-            <Avatar className="h-16 w-16 transition-transform duration-fast hover:scale-105 press-scale">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-3 stagger-1 animate-fade-in-up">
+            <Avatar className="h-14 w-14 shrink-0 sm:h-16 sm:w-16 transition-transform duration-fast hover:scale-105 press-scale">
               <AvatarFallback className="text-2xl font-bold bg-accent text-accent-foreground">
                 {user ? getInitials(user.name) : '?'}
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1">
+            <div className="min-w-0 flex-1">
               {isEditingProfile ? (
                 <>
                   <input
@@ -599,12 +599,12 @@ export default function SettingsPage() {
                 </>
               ) : (
                 <>
-                  <h2 className="text-xl font-bold font-display">{user?.name}</h2>
-                  <p className="text-sm text-muted">@{user?.handle}</p>
+                  <h2 className="truncate text-xl font-bold font-display">{user?.name}</h2>
+                  <p className="truncate text-sm text-muted">@{user?.handle}</p>
                 </>
               )}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
               {isEditingProfile ? (
                 <>
                   <Button variant="outline" size="sm" onClick={handleCancelEdit} className="press-scale">
@@ -625,21 +625,21 @@ export default function SettingsPage() {
 
           {/* Username and Email */}
           {!isEditingProfile && (
-            <div className="grid gap-4 md:grid-cols-2 stagger-2 animate-fade-in-up">
+            <div className="-mx-3 grid gap-1 sm:grid-cols-2 sm:gap-4 stagger-2 animate-fade-in-up">
               <div className="transition-all duration-fast hover:bg-accent/5 rounded-lg p-3">
                 <Label className="text-sm text-muted">Username</Label>
-                <p className="mt-1 font-medium text-muted">@{user?.handle}</p>
+                <p className="mt-1 break-all font-medium text-muted">@{user?.handle}</p>
               </div>
               <div className="transition-all duration-fast hover:bg-accent/5 rounded-lg p-3">
                 <Label className="text-sm text-muted">Email</Label>
-                <p className="mt-1 font-medium">{user?.email}</p>
+                <p className="mt-1 break-all font-medium">{user?.email}</p>
               </div>
             </div>
           )}
 
           {/* Invite */}
-          <div className="flex items-center justify-between gap-4 pt-4 border-t stagger-3 animate-fade-in-up">
-            <div>
+          <div className="flex flex-col items-start gap-3 border-t pt-4 stagger-3 animate-fade-in-up sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0">
               <p className="font-medium">Invite skaters</p>
               <p className="text-sm text-muted">
                 Sesh works when your crew checks it too. Send them the link.
@@ -649,8 +649,8 @@ export default function SettingsPage() {
           </div>
 
           {/* App tour */}
-          <div className="flex items-center justify-between gap-4 pt-4 border-t stagger-3 animate-fade-in-up">
-            <div>
+          <div className="flex flex-col items-start gap-3 border-t pt-4 stagger-3 animate-fade-in-up sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+            <div className="min-w-0">
               <p className="font-medium">App tour</p>
               <p className="text-sm text-muted">
                 A quick walkthrough of the map, live sessions and ghost mode.
