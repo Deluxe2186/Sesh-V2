@@ -42,7 +42,9 @@ export async function middleware(request: NextRequest) {
   // Protected routes that require authentication
   // Spot pages are public so skaters can browse before signing up.
   // Starting or joining a session asks them to sign in (see the session cards).
-  const protectedPaths = ['/profile', '/settings', '/add-spot'];
+  // /profile and /settings show guests a "sign in" screen of their own
+  // (SignInGate), so they are not redirected here.
+  const protectedPaths = ['/add-spot'];
   const isProtectedPath = protectedPaths.some((path) =>
     request.nextUrl.pathname.startsWith(path)
   );
@@ -97,8 +99,6 @@ export const config = {
   // map, every spot, /terms, /privacy. Those pages read public data with the
   // anon key and do their own auth in the browser, so none of them needed it.
   matcher: [
-    '/profile/:path*',
-    '/settings/:path*',
     '/add-spot/:path*',
     '/backroom',
     '/backroom/:path*',
