@@ -13,7 +13,7 @@ export default function AppLoading() {
           motion on, a still frame is shown instead.
         */}
         <div className="sesh-kickflip w-[220px] max-w-[70vw]" aria-hidden="true" />
-        <span className="text-sm">Loading the session…</span>
+        <span className="text-sm dark:text-accent">Loading the session…</span>
       </div>
     </div>
   );
