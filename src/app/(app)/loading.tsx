@@ -6,15 +6,15 @@ export default function AppLoading() {
       className="flex h-[60vh] items-center justify-center"
     >
       <div className="flex flex-col items-center gap-3 text-muted">
-        {/* The board stays put; the world scrolls past it. */}
+        {/* The board stays put; the curb scrolls past it. */}
         <div className="sesh-scene relative h-32 w-72 max-w-[85vw] overflow-hidden">
-          {/* distant hills, one flat tone, drifting slower than the ground */}
-          <span className="sesh-far absolute inset-x-0 bottom-[12px] h-10" aria-hidden="true" />
-          {/* plain ground */}
-          <span className="sesh-ground absolute inset-x-0 bottom-0 h-[14px]" aria-hidden="true" />
-          {/* a rock rolls in with the ground and passes under the board mid-kickflip */}
+          {/* the curb: top face, ink edges, hatched side, the odd crack */}
+          <span className="sesh-ground absolute inset-x-0 bottom-0 h-5" aria-hidden="true" />
+          {/* halftone shadow under the board; stays put, shrinks as it pops */}
+          <span className="sesh-shadow absolute bottom-[10px] left-1/2 h-2 w-[88px]" aria-hidden="true" />
+          {/* a rock rolls in with the curb and passes under the board mid-kickflip */}
           <svg
-            className="sesh-rock absolute bottom-[12px] left-1/2 h-4 w-[26px]"
+            className="sesh-rock absolute bottom-[10px] left-1/2 h-4 w-[26px]"
             viewBox="0 0 26 16"
             aria-hidden="true"
           >
@@ -26,8 +26,8 @@ export default function AppLoading() {
             />
             <path d="M8.5 7.6c1.4-1.2 2.6-1.6 3.8-1.7" className="sesh-rock-shine" strokeWidth="1.4" strokeLinecap="round" fill="none" />
           </svg>
-          {/* the board, centred, wheels on the ground */}
-          <div className="absolute bottom-[13px] left-1/2 h-[105px] w-[108px] -translate-x-1/2">
+          {/* the board, centred, wheels resting on the curb's top face */}
+          <div className="absolute bottom-[11px] left-1/2 h-[105px] w-[108px] -translate-x-1/2">
             <div
               className="sesh-flip h-full w-full bg-no-repeat"
               style={{
