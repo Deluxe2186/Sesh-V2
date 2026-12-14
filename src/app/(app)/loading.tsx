@@ -7,23 +7,12 @@ export default function AppLoading() {
     >
       <div className="flex flex-col items-center gap-2 text-muted">
         {/*
-          The whole scene is one drawn animation: the board rolls along a
-          curb and kickflips over a rock. Its colours are the same in light
-          and dark mode; only the page behind it changes.
-          With reduced motion on, the browser picks the still frame instead.
+          One drawn animation: the board rolls along a curb and kickflips over
+          a rock. Light and dark mode each have their own drawing, chosen in
+          globals.css, so only the one on screen is downloaded. With reduced
+          motion on, a still frame is shown instead.
         */}
-        <picture className="sesh-scene block w-[220px] max-w-[70vw]">
-          <source media="(prefers-reduced-motion: reduce)" srcSet="/loading/kickflip-still.webp" />
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/loading/kickflip-rolling.webp"
-            alt=""
-            width={330}
-            height={300}
-            className="block h-auto w-full"
-            decoding="async"
-          />
-        </picture>
+        <div className="sesh-kickflip w-[220px] max-w-[70vw]" aria-hidden="true" />
         <span className="text-sm">Loading the session…</span>
       </div>
     </div>

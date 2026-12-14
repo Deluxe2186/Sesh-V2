@@ -716,11 +716,28 @@ input,
 }
 
 /* ========================================
-   LOADING SCREEN: soften the ends of the curb so it fades into the page.
-   The animation itself is an image (public/loading/kickflip-rolling.webp).
+   LOADING SCREEN: a drawn animation of the board rolling along a curb and
+   kickflipping over a rock (public/loading). Light and dark mode each have
+   their own drawing; reduced motion gets a still frame. The ends fade so
+   the curb blends into the page.
    ======================================== */
 
-.sesh-scene {
+.sesh-kickflip {
+  aspect-ratio: 330 / 300;
+  background: url('/loading/kickflip-light.webp') center / contain no-repeat;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+[data-theme='dark'] .sesh-kickflip {
+  background-image: url('/loading/kickflip-dark.webp');
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sesh-kickflip {
+    background-image: url('/loading/kickflip-light-still.webp');
+  }
+  [data-theme='dark'] .sesh-kickflip {
+    background-image: url('/loading/kickflip-dark-still.webp');
+  }
 }
