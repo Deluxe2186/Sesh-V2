@@ -716,35 +716,52 @@ input,
 }
 
 /* ========================================
-   LOADING SCREEN: the board stays centred and kickflips;
-   the world scrolls left past it, so it looks like it is rolling.
-   Ground and background are drawn in the board's comic style:
-   ink outline, halftone dots, cyan/pink fringe, peach puffs.
+   LOADING SCREEN: the board stays centred; the ground scrolls left past it
+   so it looks like it is rolling. Every 3s a rock comes by and the board
+   kickflips over it. Background and ground are flat neutral tones so the
+   board is the only thing with colour.
    ======================================== */
 
 .sesh-scene {
-  --sesh-ground: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='26' viewBox='0 0 128 26'%3E%0A%3Cdefs%3E%3Cpattern id='h' width='5' height='5' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='2.5' cy='2.5' r='1' fill='%23181824' fill-opacity='0.16'/%3E%3C/pattern%3E%3C/defs%3E%0A%3Crect y='5' width='128' height='21' fill='%23fcf0d8'/%3E%0A%3Crect y='12' width='128' height='14' fill='url(%23h)'/%3E%0A%3Crect y='2.6' width='128' height='1.2' fill='%2310c0f0' fill-opacity='.55'/%3E%0A%3Crect y='4' width='128' height='3.2' fill='%23181824'/%3E%0A%3Cpath d='M92 7 V26' stroke='%23181824' stroke-width='2.2'/%3E%0A%3Cpath d='M94.5 7 V26' stroke='%23f04080' stroke-opacity='.35' stroke-width='1'/%3E%0A%3Cpath d='M26 7.5 l3 4 -2.5 3 3.5 4.5 M29 11.5 l3 1' stroke='%23181824' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%0A%3Cpath d='M58 19 h7 M110 15 h5' stroke='%23181824' stroke-width='1.5' stroke-linecap='round' stroke-opacity='.6'/%3E%0A%3Cellipse cx='66' cy='2.4' rx='2.4' ry='1.7' fill='%23fcf0d8' stroke='%23181824' stroke-width='1.1'/%3E%0A%3Cellipse cx='118' cy='2.8' rx='1.5' ry='1.1' fill='%23fcf0d8' stroke='%23181824' stroke-width='1'/%3E%0A%3C/svg%3E");
-  --sesh-far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56' viewBox='0 0 240 56'%3E%0A%3Cdefs%3E%3Cpattern id='p' width='4' height='4' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='2' cy='2' r='1.1' fill='%23f0a060'/%3E%3C/pattern%3E%3C/defs%3E%0A%3Cg fill='url(%23p)' fill-opacity='0.55'%3E%0A%3Cellipse cx='40' cy='22' rx='22' ry='9'/%3E%3Cellipse cx='58' cy='18' rx='13' ry='8'/%3E%0A%3Cellipse cx='170' cy='36' rx='16' ry='6'/%3E%3Cellipse cx='183' cy='32' rx='9' ry='6'/%3E%0A%3C/g%3E%0A%3Cpath d='M118 9 Q118 14 123 14 Q118 14 118 19 Q118 14 113 14 Q118 14 118 9Z' fill='%23181824'/%3E%3Cpath d='M212 6.5 Q212 10 215.5 10 Q212 10 212 13.5 Q212 10 208.5 10 Q212 10 212 6.5Z' fill='%23181824'/%3E%0A%3C/svg%3E");
+  --sesh-hills: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='40'%3E%3Cpath d='M0 40 V30 C30 30 44 14 78 14 C112 14 124 28 156 28 C178 28 196 8 230 8 C266 8 284 30 320 30 V40 Z' fill='%23e6e2da'/%3E%3C/svg%3E");
+  --sesh-ground: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='14'%3E%3Crect width='128' height='14' fill='%23dad5cb'/%3E%3Crect width='128' height='2.5' fill='%23181824'/%3E%3Cpath d='M92 5.5 V11' stroke='%23c4beb2' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sesh-rock: #b9b3a8;
+  --sesh-rock-line: #181824;
+  --sesh-rock-shine: #e6e2da;
   /* soft fade at both ends so things slide in and out of view */
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent);
 }
 
 [data-theme='dark'] .sesh-scene {
-  --sesh-ground: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='26' viewBox='0 0 128 26'%3E%0A%3Cdefs%3E%3Cpattern id='h' width='5' height='5' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='2.5' cy='2.5' r='1' fill='%23f0c078' fill-opacity='0.14'/%3E%3C/pattern%3E%3C/defs%3E%0A%3Crect y='5' width='128' height='21' fill='%23303048'/%3E%0A%3Crect y='12' width='128' height='14' fill='url(%23h)'/%3E%0A%3Crect y='2.6' width='128' height='1.2' fill='%2310c0f0' fill-opacity='.55'/%3E%0A%3Crect y='4' width='128' height='3.2' fill='%23f0c078'/%3E%0A%3Cpath d='M92 7 V26' stroke='%2314141f' stroke-width='2.2'/%3E%0A%3Cpath d='M94.5 7 V26' stroke='%23f04080' stroke-opacity='.35' stroke-width='1'/%3E%0A%3Cpath d='M26 7.5 l3 4 -2.5 3 3.5 4.5 M29 11.5 l3 1' stroke='%2314141f' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%0A%3Cpath d='M58 19 h7 M110 15 h5' stroke='%2314141f' stroke-width='1.5' stroke-linecap='round' stroke-opacity='.6'/%3E%0A%3Cellipse cx='66' cy='2.4' rx='2.4' ry='1.7' fill='%23fcf0d8' stroke='%23181824' stroke-width='1.1'/%3E%0A%3Cellipse cx='118' cy='2.8' rx='1.5' ry='1.1' fill='%23fcf0d8' stroke='%23181824' stroke-width='1'/%3E%0A%3C/svg%3E");
-  --sesh-far: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='56' viewBox='0 0 240 56'%3E%0A%3Cdefs%3E%3Cpattern id='p' width='4' height='4' patternUnits='userSpaceOnUse'%3E%3Ccircle cx='2' cy='2' r='1.1' fill='%23f0a060'/%3E%3C/pattern%3E%3C/defs%3E%0A%3Cg fill='url(%23p)' fill-opacity='0.4'%3E%0A%3Cellipse cx='40' cy='22' rx='22' ry='9'/%3E%3Cellipse cx='58' cy='18' rx='13' ry='8'/%3E%0A%3Cellipse cx='170' cy='36' rx='16' ry='6'/%3E%3Cellipse cx='183' cy='32' rx='9' ry='6'/%3E%0A%3C/g%3E%0A%3Cpath d='M118 9 Q118 14 123 14 Q118 14 118 19 Q118 14 113 14 Q118 14 118 9Z' fill='%23fcf0d8'/%3E%3Cpath d='M212 6.5 Q212 10 215.5 10 Q212 10 212 13.5 Q212 10 208.5 10 Q212 10 212 6.5Z' fill='%23fcf0d8'/%3E%0A%3C/svg%3E");
+  --sesh-hills: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='320' height='40'%3E%3Cpath d='M0 40 V30 C30 30 44 14 78 14 C112 14 124 28 156 28 C178 28 196 8 230 8 C266 8 284 30 320 30 V40 Z' fill='%2318181c'/%3E%3C/svg%3E");
+  --sesh-ground: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='14'%3E%3Crect width='128' height='14' fill='%23232328'/%3E%3Crect width='128' height='2.5' fill='%2355555e'/%3E%3Cpath d='M92 5.5 V11' stroke='%232f2f36' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --sesh-rock: #4a4a53;
+  --sesh-rock-line: #0b0b0e;
+  --sesh-rock-shine: #6a6a74;
 }
 
-/* the ledge: one 128px tile, scrolling 128px every 0.96s (about 133px a second) */
+/* Everything on the ground moves at the same speed: 133.33px a second. */
 .sesh-ground {
-  background: var(--sesh-ground) repeat-x 0 0 / 128px 26px;
+  background: var(--sesh-ground) repeat-x 0 0 / 128px 14px;
   animation: sesh-ground 0.96s linear infinite;
 }
 
-/* puffs and sparkles drift by at a third of the ground's speed */
+/* hills move at a third of that, so they feel far away */
 .sesh-far {
-  background: var(--sesh-far) repeat-x 0 0 / 240px 56px;
-  animation: sesh-far 5.4s linear infinite;
+  background: var(--sesh-hills) repeat-x 0 100% / 320px 40px;
+  animation: sesh-far 7.2s linear infinite;
+}
+
+.sesh-rock {
+  animation: sesh-rock 3s linear infinite;
+}
+.sesh-rock-body {
+  fill: var(--sesh-rock);
+  stroke: var(--sesh-rock-line);
+}
+.sesh-rock-shine {
+  stroke: var(--sesh-rock-shine);
 }
 
 @keyframes sesh-ground {
@@ -752,36 +769,48 @@ input,
 }
 
 @keyframes sesh-far {
-  to { background-position-x: -240px; }
+  to { background-position-x: -320px; }
 }
 
-/* Rolls flat for 1.72s, then plays the 11 trick frames at 80ms each.
-   The drawing itself carries the pop and the landing. */
+/* 400px in 3s: enters off the right edge, is under the board at 1.5s
+   (the top of the kickflip), leaves off the left edge. */
+@keyframes sesh-rock {
+  from { transform: translateX(calc(-50% + 200px)); }
+  to { transform: translateX(calc(-50% - 200px)); }
+}
+
+/* Rolls flat, then from 0.84s plays the 11 trick frames at 120ms each,
+   so the board is in the air for about a second: long enough to clear
+   the rock at this speed. The drawing carries the pop and the landing. */
 .sesh-flip {
-  animation: sesh-frames 2.6s step-end infinite;
+  animation: sesh-frames 3s step-end infinite;
 }
 
 @keyframes sesh-frames {
   0% { background-position: 0% 0; }
-  66.15% { background-position: 9.0909% 0; }
-  69.23% { background-position: 18.1818% 0; }
-  72.31% { background-position: 27.2727% 0; }
-  75.38% { background-position: 36.3636% 0; }
-  78.46% { background-position: 45.4545% 0; }
-  81.54% { background-position: 54.5455% 0; }
-  84.62% { background-position: 63.6364% 0; }
-  87.69% { background-position: 72.7273% 0; }
-  90.77% { background-position: 81.8182% 0; }
-  93.85% { background-position: 90.9091% 0; }
-  96.92% { background-position: 100.0000% 0; }
-  100% { background-position: 0% 0; }
+  28% { background-position: 9.0909% 0; }
+  32% { background-position: 18.1818% 0; }
+  36% { background-position: 27.2727% 0; }
+  40% { background-position: 36.3636% 0; }
+  44% { background-position: 45.4545% 0; }
+  48% { background-position: 54.5455% 0; }
+  52% { background-position: 63.6364% 0; }
+  56% { background-position: 72.7273% 0; }
+  60% { background-position: 81.8182% 0; }
+  64% { background-position: 90.9091% 0; }
+  68% { background-position: 100.0000% 0; }
+  72%, 100% { background-position: 0% 0; }
 }
 
-/* Reduced motion: nothing scrolls or flips, the board just sits there. */
+/* Reduced motion: nothing moves; the board sits with the rock up ahead. */
 @media (prefers-reduced-motion: reduce) {
   .sesh-flip,
   .sesh-ground,
-  .sesh-far {
+  .sesh-far,
+  .sesh-rock {
     animation: none !important;
+  }
+  .sesh-rock {
+    transform: translateX(calc(-50% + 88px));
   }
 }
