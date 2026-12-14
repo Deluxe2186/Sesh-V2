@@ -184,7 +184,7 @@ export async function processVideo(file: File): Promise<CompressedFileResult> {
 
   try {
     // 1. Duration
-    const duration = await new Promise<number>((resolve, reject) => {
+    let duration = await new Promise<number>((resolve, reject) => {
       const timer = setTimeout(
         () => reject(new Error("Couldn't read this video. Try an MP4 or a shorter clip.")),
         15000
@@ -200,7 +200,30 @@ export async function processVideo(file: File): Promise<CompressedFileResult> {
       video.src = objectUrl;
     });
 
-    if (Number.isFinite(duration) && duration > 30) {
+    // Clips recorded in the browser (and some Android ones) report Infinity
+    // until the player has looked at the end. Seek far past it to learn the
+    // real length. The database needs a length for every video.
+    if (!Number.isFinite(duration) || duration <= 0) {
+      duration = await new Promise<number>((resolve) => {
+        const timer = setTimeout(() => resolve(video.duration), 5000);
+        const done = () => {
+          if (Number.isFinite(video.duration) && video.duration > 0) {
+            clearTimeout(timer);
+            video.ondurationchange = null;
+            video.ontimeupdate = null;
+            resolve(video.duration);
+          }
+        };
+        video.ondurationchange = done;
+        video.ontimeupdate = done;
+        video.currentTime = 1e101;
+      });
+    }
+    if (!Number.isFinite(duration) || duration <= 0) {
+      throw new Error("Couldn't tell how long this video is. Try an MP4 instead.");
+    }
+
+    if (duration > 30) {
       throw new Error(`Video must be 30 seconds or less. Current duration: ${duration.toFixed(1)}s`);
     }
 
@@ -230,7 +253,7 @@ export async function processVideo(file: File): Promise<CompressedFileResult> {
         clearTimeout(timer);
         resolve('');
       };
-      video.currentTime = Math.min(0.1, (duration || 1) / 2);
+      video.currentTime = Math.min(0.1, duration / 2);
     });
 
     return {
@@ -241,7 +264,8 @@ export async function processVideo(file: File): Promise<CompressedFileResult> {
       mimeType: resolveMimeType(file) || 'video/mp4',
       thumbnail,
       type: 'video',
-      duration: Number.isFinite(duration) ? Math.round(duration) : undefined,
+      // Whole seconds, and never 0: a half-second clip is still a video.
+      duration: Math.max(1, Math.round(duration)),
     };
   } finally {
     cleanup();

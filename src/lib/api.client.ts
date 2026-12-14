@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { isInNigeria } from '@/lib/location';
 import { cacheSpots, getCachedSpots } from '@/lib/offlineCache';
+import { putDraftBlobs, getDraftBlobs, deleteDraftBlobs } from '@/lib/draftFiles';
 import type {
   SecurityReport,
   SecurityReportType,
@@ -569,7 +570,34 @@ function writeDrafts(drafts: SpotSubmission[]) {
   window.localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
 }
 
+/** Files without their bytes, which JSON cannot carry (a Blob becomes `{}`). */
+function stripBlobs(files: SubmissionFile[]): SubmissionFile[] {
+  return files.map(({ blob: _blob, ...rest }) => rest);
+}
+
+/**
+ * Put back the bytes saved for a draft onto any of its files that lack them.
+ * Files that already carry a real Blob are left alone.
+ */
+async function withDraftBlobs(submission: SpotSubmission): Promise<SpotSubmission> {
+  if (!submission.files?.some((f) => !(f.blob instanceof Blob))) return submission;
+  const blobs = await getDraftBlobs(submission.id);
+  return {
+    ...submission,
+    files: submission.files.map((f, i) =>
+      f.blob instanceof Blob ? f : { ...f, blob: blobs[i] ?? undefined }
+    ),
+  };
+}
+
 export async function saveDraft(submission: SpotSubmission): Promise<SpotSubmission> {
+  // Keep the photo and video bytes where they survive a reload. Without this
+  // a draft sent later uploaded "{}" for every photo.
+  await putDraftBlobs(
+    submission.id,
+    (submission.files ?? []).map((f) => f.blob)
+  );
+
   const drafts = readDrafts();
   const existingIndex = drafts.findIndex((d) => d.id === submission.id);
   const now = new Date().toISOString();
@@ -579,11 +607,12 @@ export async function saveDraft(submission: SpotSubmission): Promise<SpotSubmiss
     updatedAt: now,
     status: 'ready_to_send',
   };
+  const stored: SpotSubmission = { ...draftToSave, files: stripBlobs(draftToSave.files ?? []) };
 
   if (existingIndex >= 0) {
-    drafts[existingIndex] = draftToSave;
+    drafts[existingIndex] = stored;
   } else {
-    drafts.push(draftToSave);
+    drafts.push(stored);
   }
 
   writeDrafts(drafts);
@@ -618,8 +647,10 @@ function validateSubmission(submission: SpotSubmission): string | null {
   if (!submission.howToFind?.trim() || submission.howToFind.length > 1000) {
     return 'How to find is required (max 1000 characters)';
   }
-  if (!submission.securityNote?.trim() || submission.securityNote.length > 1000) {
-    return 'Security note is required (max 1000 characters)';
+  // Optional, as the form says (Step 1 never required it). Requiring it only
+  // here failed the submission at the very last step with no way to tell why.
+  if ((submission.securityNote ?? '').length > 1000) {
+    return 'Security note is too long (max 1000 characters)';
   }
   if (!submission.bestTime?.trim() || submission.bestTime.length > 200) {
     return 'Best time is required (max 200 characters)';
@@ -653,12 +684,16 @@ function validateSubmission(submission: SpotSubmission): string | null {
       }
       // What matters is the size of what we upload, not of the original the
       // user picked: photos are resized to 1600px first.
-      const uploadSize = file.blob?.size ?? file.compressedSize;
+      const uploadSize = file.blob instanceof Blob ? file.blob.size : file.compressedSize;
       if (uploadSize > 31457280) { // 30MB, the bucket's own limit
         return `File ${file.name} is too large to upload`;
       }
       if (file.type === 'video' && file.duration && file.duration > 30) {
         return `Video ${file.name} exceeds the 30 second limit`;
+      }
+      // The database needs a video's length (whole seconds, at least 1).
+      if (file.type === 'video' && !(Number.isInteger(file.duration) && (file.duration as number) > 0)) {
+        return `Couldn't read how long ${file.name} is. Remove it, or try an MP4.`;
       }
     }
   }
@@ -690,6 +725,9 @@ export async function submitSpot(
   } = await supabase.auth.getUser();
 
   if (!user) throw new Error('Must be logged in to submit a spot');
+
+  // A draft read back from local storage has lost its bytes; fetch them.
+  submission = await withDraftBlobs(submission);
 
   // Client-side validation
   const validationError = validateSubmission(submission);
@@ -726,7 +764,8 @@ export async function submitSpot(
 
       // Upload the real file: the resized JPEG for a photo, the original for a
       // video. `thumbnail` is a 200px preview and must never be what we store.
-      if (!file.blob) {
+      // Check for a real Blob: one restored from JSON is a truthy `{}`.
+      if (!(file.blob instanceof Blob)) {
         throw new Error(
           `${file.name} is missing its file data. Please re-add it and try again.`
         );
@@ -822,14 +861,15 @@ export async function submitSpot(
       updatedAt: now,
     };
 
-    submissions.push(submissionToSave);
+    submissions.push({ ...submissionToSave, files: stripBlobs(submissionToSave.files) });
     writeSubmissions(submissions);
 
     // Only now is it safe to drop the draft. Removing it earlier lost the
     // user's work whenever an upload failed part way through.
     writeDrafts(readDrafts().filter((d) => d.id !== submission.id));
+    await deleteDraftBlobs(submission.id);
 
-    return submissionToSave;
+    return { ...submissionToSave, files: stripBlobs(submissionToSave.files) };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Submission failed';
     onError?.(message);
@@ -949,12 +989,14 @@ export async function getUserSubmissions(userId: string): Promise<SpotSubmission
 
 export async function getDraft(id: string): Promise<SpotSubmission | undefined> {
   const drafts = readDrafts();
-  return drafts.find((d) => d.id === id);
+  const draft = drafts.find((d) => d.id === id);
+  return draft ? withDraftBlobs(draft) : undefined;
 }
 
 export async function deleteDraft(id: string): Promise<void> {
   const drafts = readDrafts();
   writeDrafts(drafts.filter((d) => d.id !== id));
+  await deleteDraftBlobs(id);
 }
 export interface SpotSearchEntry {
   id: string;
