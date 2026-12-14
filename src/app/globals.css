@@ -728,3 +728,35 @@ input,
 @media (prefers-reduced-motion: reduce) {
   .page-in { animation: none; }
 }
+
+/* ========================================
+   LOADING SCREEN: a drawn animation of the board rolling along a curb and
+   kickflipping over a rock (public/loading), used by SeshLoader. Light and
+   dark mode each have their own drawing. The small still frame sits under
+   the animation, so the board shows at once on a slow connection; the
+   animation has the page background drawn in, so once it arrives it covers
+   the still. Reduced motion gets the still only. The ends fade so the curb
+   blends into the page.
+   ======================================== */
+
+.sesh-kickflip {
+  aspect-ratio: 330 / 300;
+  background:
+    url('/loading/kickflip-light.webp') center / contain no-repeat,
+    url('/loading/kickflip-light-still.webp') center / contain no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+}
+
+[data-theme='dark'] .sesh-kickflip {
+  background-image: url('/loading/kickflip-dark.webp'), url('/loading/kickflip-dark-still.webp');
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sesh-kickflip {
+    background-image: url('/loading/kickflip-light-still.webp');
+  }
+  [data-theme='dark'] .sesh-kickflip {
+    background-image: url('/loading/kickflip-dark-still.webp');
+  }
+}

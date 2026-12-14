@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
+import SeshLoader from '@/components/SeshLoader';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import { markTourPending } from '@/lib/tour';
@@ -154,31 +155,17 @@ export default function OnboardingPage() {
     router.refresh();
   };
 
-  // Show loading state while auth is initializing
-  if (!ready) {
+  // While auth starts up, and while a guest or an already onboarded skater
+  // is being sent on, show the loading screen rather than a blank page.
+  if (!ready || !user || user.onboardingCompleted) {
     return (
       <div className="flex min-h-[100dvh] flex-col">
         <MarketingNav />
-        <main className="flex flex-1 items-center justify-center px-6 py-16 animate-fade-in-up">
-          <div className="w-full max-w-sm animate-stagger-fade-in">
-            <div className="rounded-[12px] border bg-surface p-8 card-hover hover-lift-sm stagger-1 animate-fade-in-up">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full border border-accent mx-auto mb-4 animate-pulse">
-                <MapPin className="h-6 w-6 text-accent" />
-              </div>
-              <p className="text-center text-sm text-muted">Loading…</p>
-            </div>
-          </div>
+        <main className="flex flex-1 items-center justify-center px-6">
+          <SeshLoader />
         </main>
       </div>
     );
-  }
-
-  if (!user) {
-    return null; // Will redirect to login via useEffect
-  }
-
-  if (user.onboardingCompleted) {
-    return null; // Will redirect to explore via useEffect
   }
 
   return (

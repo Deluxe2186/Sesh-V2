@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { Lock } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
+import SeshLoader from '@/components/SeshLoader';
 
 /**
  * Shows its children to signed-in skaters. Guests get a short explanation and
@@ -26,11 +27,7 @@ export default function SignInGate({
   if (user) return <>{children}</>;
 
   if (!ready) {
-    return (
-      <div className="flex h-[60vh] items-center justify-center" aria-busy="true">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
-      </div>
-    );
+    return <SeshLoader />;
   }
 
   return (

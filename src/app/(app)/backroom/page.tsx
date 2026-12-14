@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation';
 import { Check, Crop, ImagePlus, MapPin, Pencil, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
+import SeshLoader from '@/components/SeshLoader';
 import {
   addSpotMedia,
   getSubmissions,
@@ -869,7 +870,7 @@ export default function BackroomPage() {
   const openEdits = editRequests.filter((r) => r.status === 'open').length;
 
   if (!ready || allowed === null) {
-    return null;
+    return <SeshLoader />;
   }
 
   // The layout already turned non-admins away on the server. If the browser
