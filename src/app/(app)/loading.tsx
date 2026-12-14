@@ -7,11 +7,11 @@ export default function AppLoading() {
     >
       <div className="flex flex-col items-center gap-4 text-muted">
         {/* The board stays put; the world scrolls past it. */}
-        <div className="sesh-scene relative h-24 w-64 max-w-[80vw] overflow-hidden">
+        <div className="sesh-scene relative h-32 w-64 max-w-[80vw] overflow-hidden">
           {/* far-off specks, slower than the ground for depth */}
           <span className="sesh-far absolute inset-x-0 top-3 h-6" aria-hidden="true" />
           {/* the board, centred, kickflipping now and then */}
-          <div className="absolute bottom-[3px] left-1/2 h-[53px] w-24 -translate-x-1/2">
+          <div className="absolute bottom-[3px] left-1/2 h-[105px] w-[108px] -translate-x-1/2">
             <div
               className="sesh-flip h-full w-full bg-no-repeat"
               style={{

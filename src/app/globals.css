@@ -764,32 +764,26 @@ input,
   to { background-position-x: -200px, -200px, -200px; }
 }
 
+/* Rolls flat for 1.72s, then plays the 11 trick frames at 80ms each.
+   The drawing itself carries the pop and the landing. */
 .sesh-flip {
-  animation:
-    sesh-frames 2.6s step-end infinite,
-    sesh-pop 2.6s ease-in-out infinite;
-}
-
-@keyframes sesh-pop {
-  0%, 36% { transform: translateY(0); }
-  50% { transform: translateY(-18px); }
-  64%, 100% { transform: translateY(0); }
+  animation: sesh-frames 2.6s step-end infinite;
 }
 
 @keyframes sesh-frames {
   0% { background-position: 0% 0; }
-  36.00% { background-position: 9.0909% 0; }
-  38.55% { background-position: 18.1818% 0; }
-  41.09% { background-position: 27.2727% 0; }
-  43.64% { background-position: 36.3636% 0; }
-  46.18% { background-position: 45.4545% 0; }
-  48.73% { background-position: 54.5455% 0; }
-  51.27% { background-position: 63.6364% 0; }
-  53.82% { background-position: 72.7273% 0; }
-  56.36% { background-position: 81.8182% 0; }
-  58.91% { background-position: 90.9091% 0; }
-  61.45% { background-position: 100.0000% 0; }
-  64.00%, 100% { background-position: 0% 0; }
+  66.15% { background-position: 9.0909% 0; }
+  69.23% { background-position: 18.1818% 0; }
+  72.31% { background-position: 27.2727% 0; }
+  75.38% { background-position: 36.3636% 0; }
+  78.46% { background-position: 45.4545% 0; }
+  81.54% { background-position: 54.5455% 0; }
+  84.62% { background-position: 63.6364% 0; }
+  87.69% { background-position: 72.7273% 0; }
+  90.77% { background-position: 81.8182% 0; }
+  93.85% { background-position: 90.9091% 0; }
+  96.92% { background-position: 100.0000% 0; }
+  100% { background-position: 0% 0; }
 }
 
 /* Reduced motion: nothing scrolls or flips, the board just sits there. */
