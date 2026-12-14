@@ -3,6 +3,7 @@ import { Inter, Space_Grotesk } from 'next/font/google';
 import { AuthProvider } from '@/components/AuthProvider';
 import InstallBanner from '@/components/InstallBanner';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
+import SplashScreen from '@/components/SplashScreen';
 import PushSync from '@/components/push/PushSync';
 import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
@@ -85,6 +86,12 @@ const themeScript = `
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');
   }
+  // On a refresh, show the full-screen loader (SplashScreen) for one loop
+  // before the page. Set here, before the first paint, so it never flickers.
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload') document.documentElement.setAttribute('data-splash', '');
+  } catch (e) {}
 })();
 `;
 
@@ -121,6 +128,7 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased">
+        <SplashScreen />
         <AuthProvider>
           <SettingsProvider>
             <SessionProvider>

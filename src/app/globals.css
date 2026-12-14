@@ -760,3 +760,26 @@ input,
     background-image: url('/loading/kickflip-dark-still.webp');
   }
 }
+
+/* Full-screen loader shown for one loop on a refresh and when the map is
+   opened from the landing page (SplashScreen). Hidden unless <html> has
+   data-splash. If the script that hides it never runs, it fades out on its
+   own after 9 seconds. */
+.sesh-splash {
+  display: none;
+}
+html[data-splash] .sesh-splash {
+  display: block;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background-color: var(--background);
+  transition: opacity 250ms ease;
+  animation: sesh-splash-fallback 300ms ease 9s forwards;
+}
+html[data-splash] .sesh-splash.sesh-splash-out {
+  opacity: 0;
+}
+@keyframes sesh-splash-fallback {
+  to { opacity: 0; visibility: hidden; }
+}
