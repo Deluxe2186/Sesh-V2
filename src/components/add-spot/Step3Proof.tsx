@@ -93,12 +93,19 @@ export default function Step3Proof({
   // Convert existing SubmissionFile to FileWithPreview for display
   const syncExistingFiles = useCallback(() => {
     if (formData.files.length > 0 && filesWithPreview.length === 0) {
-      const existing = formData.files.map((f) => ({
-        ...f,
-        id: newId(),
-        preview: f.thumbnail, // use thumbnail as preview
-        status: 'done' as const,
-      }));
+      const existing: FileWithPreview[] = formData.files.map((f) => {
+        // A draft saved by an older version, or on a browser that would not
+        // store files, has only the preview left: say so instead of letting
+        // it fail at the last step.
+        const hasBytes = f.blob instanceof Blob;
+        return {
+          ...f,
+          id: newId(),
+          preview: f.thumbnail, // use thumbnail as preview
+          status: hasBytes ? ('done' as const) : ('error' as const),
+          error: hasBytes ? undefined : 'This file needs adding again. Remove it and pick it once more.',
+        };
+      });
       setFilesWithPreview(existing);
     }
   }, [formData.files, filesWithPreview.length]);
