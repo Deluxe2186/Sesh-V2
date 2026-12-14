@@ -3,8 +3,9 @@
 import { Check, MapPin, X, Zap, Search } from 'lucide-react';
 import ExplorePlans from '@/components/plans/ExplorePlans';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import UrlQuery from '@/components/UrlQuery';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import SpotMapClient from '@/components/SpotMapClient';
 import { Button } from '@/components/ui/button';
@@ -30,6 +31,7 @@ import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
 import { useSearch } from '@/lib/search';
 import { useAuth } from '@/components/AuthProvider';
+import { getOwnPendingSpots, getSpots as getSpotsInBrowser } from '@/lib/api.client';
 import type { Obstacle, Spot } from '@/types';
 import { toast } from 'sonner';
 
@@ -44,19 +46,6 @@ const FILTER_PILLS: { id: FilterId; label: string }[] = [
   { id: 'Ramp', label: 'Ramps' },
   { id: 'Flatground', label: 'Flatground' },
 ];
-
-function CardSkeleton({ index }: { index: number }) {
-  return (
-    <div className="flex gap-3 rounded-[12px] border bg-surface p-3 animate-fade-in-up" style={{ animationDelay: `${index * 80}ms` }}>
-      <div className="h-16 w-16 shrink-0 shimmer rounded-[8px]" />
-      <div className="flex flex-1 flex-col gap-2 py-1">
-        <div className="h-3.5 w-2/3 shimmer rounded" />
-        <div className="h-3 w-1/3 shimmer rounded" />
-        <div className="mt-1 h-3 w-1/2 shimmer rounded-full" />
-      </div>
-    </div>
-  );
-}
 
 function FilterPill({ pill, active, onClick }: { pill: typeof FILTER_PILLS[0]; active: boolean; onClick: () => void }) {
   return (
@@ -176,7 +165,6 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick, onDoubl
       <div className="mt-2 flex justify-end">
         <Link
           href={`/spot/${spot.id}`}
-          prefetch={false}
           className="rounded-full px-3 py-1.5 text-xs font-semibold text-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
           View spot
@@ -186,13 +174,51 @@ function SpotCard({ spot, liveCount, isHighlighted, isSelected, onClick, onDoubl
   );
 }
 
-export default function ExploreClient({ spots }: { spots: Spot[] }) {
+export default function ExploreClient({ spots: serverSpots }: { spots: Spot[] }) {
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { sessions, startSession } = useSessions();
   const { settings } = useSettings();
   const { user, ready: authReady } = useAuth();
-  const [loading, setLoading] = useState(true);
+  // The server sends approved spots only, so the page can be cached for
+  // everyone. Spots you added that are still waiting for review are yours
+  // alone, so they are added here.
+  const [ownSpots, setOwnSpots] = useState<Spot[]>([]);
+  // Safety net: if the cached page came with no spots (e.g. the database
+  // refused the public read), load them in the browser instead.
+  const [browserSpots, setBrowserSpots] = useState<Spot[] | null>(null);
+  useEffect(() => {
+    if (serverSpots.length > 0) return;
+    let cancelled = false;
+    getSpotsInBrowser()
+      .then((all) => {
+        if (!cancelled) setBrowserSpots(all);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [serverSpots, user]);
+  const publicSpots = browserSpots ?? serverSpots;
+  useEffect(() => {
+    if (!user) {
+      setOwnSpots([]);
+      return;
+    }
+    let cancelled = false;
+    const publicIds = new Set(publicSpots.map((s) => s.id));
+    getOwnPendingSpots(user.id)
+      .then((own) => {
+        if (!cancelled) setOwnSpots(own.filter((s) => !publicIds.has(s.id)));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user, publicSpots]);
+  const spots = useMemo(
+    () => (ownSpots.length ? [...publicSpots, ...ownSpots] : publicSpots),
+    [publicSpots, ownSpots]
+  );
   const [activePills, setActivePills] = useState<Set<FilterId>>(
     () => new Set<FilterId>(['all'])
   );
@@ -218,13 +244,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
 
   // What is being typed right now wins; ?q= covers a shared link or a reload.
   const { query: liveQuery } = useSearch();
-  const urlQuery = searchParams.get('q') ?? '';
+  const [urlQuery, setUrlQuery] = useState('');
   const searchQuery = (liveQuery || urlQuery).toLowerCase().trim();
-
-  useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 350);
-    return () => clearTimeout(t);
-  }, []);
 
   function togglePill(id: FilterId) {
     setActivePills((prev) => {
@@ -284,6 +305,8 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
 
   function focusSpot(id: string) {
     setSelectedId(id);
+    // A selected spot is likely to be opened next, so fetch its page now.
+    router.prefetch(`/spot/${id}`);
     setFocusRequest((current) => ({
       id,
       request: (current?.request ?? 0) + 1,
@@ -333,6 +356,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
 
   return (
     <div className="relative min-h-0 flex-1 overflow-hidden">
+      <UrlQuery onChange={setUrlQuery} />
       {/* The map is the page background; the header, spot panel and nav float over it. */}
       <section className="map-full absolute inset-0" aria-label="Map of spots">
         <SpotMapClient
@@ -430,9 +454,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
         <ExplorePlans />
 
         <div className="flex shrink-0 flex-col gap-3 animate-stagger-fade-in">
-          {loading ? (
-            Array.from({ length: 4 }).map((_, i) => <CardSkeleton key={i} index={i} />)
-          ) : filtered.length === 0 ? (
+          {filtered.length === 0 ? (
             <div className="rounded-[12px] border bg-surface p-8 text-center animate-fade-in-up">
               <p className="text-sm font-medium">No spots match those filters</p>
               <p className="mt-1 text-sm text-muted">
@@ -465,7 +487,7 @@ export default function ExploreClient({ spots }: { spots: Spot[] }) {
           )}
         </div>
 
-        {bannerOpen && !loading && (
+        {bannerOpen && (
           <div className="flex shrink-0 items-center gap-3 rounded-[20px] border bg-surface p-4 animate-fade-in-up hover-lift-sm" style={{ animationDelay: '200ms' }}>
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
               <MapPin className="h-4 w-4" />

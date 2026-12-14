@@ -50,7 +50,6 @@ export default function MobileTabBar() {
             <li key={tab.href} className="flex-1">
               <Link
                 href={tab.href}
-                prefetch={false}
                 aria-current={active ? 'page' : undefined}
                 data-tour={'tour' in tab ? tab.tour : undefined}
                 className={cn(
