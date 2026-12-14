@@ -716,53 +716,93 @@ input,
 }
 
 /* ========================================
-   LOADING SCREEN: the board stays centred and kickflips;
-   the ground scrolls left underneath, so it looks like it is rolling.
+   LOADING SCREEN: comic-book panel (see src/app/(app)/loading.tsx)
+   The board stays centred and kickflips; the street scrolls behind it
+   in layers at different speeds for a 2.5D, moving-forward feel.
+   Inks match the board drawing.
    ======================================== */
 
-/* soft fade at both ends so things slide in and out of view */
-.sesh-scene,
-.sesh-ground {
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 18%, #000 82%, transparent);
+.sk-scene {
+  --sk-ink: #14141f;
+  --sk-sky: #fcf0d8;
+  --sk-dot: #f5b98a;
+  --sk-sun: #ff8a4c;
+  --sk-shine: #ffd9a8;
+  --sk-building: #d9d4ea;
+  --sk-window: #a9a2c8;
+  --sk-post: #30304a;
+  --sk-lamp: #f2c27a;
+  --sk-beam: transparent;
+  --sk-walk: #f2c27a;
+  --sk-kerb: #d9a15c;
+  --sk-speed: #14141f;
+  --sk-stars: 0;
+  --sk-caption-bg: #fcf0d8;
 }
 
-/* ground marks: short cracks and the odd pebble, one 96px tile repeating */
-.sesh-ground {
-  /* each layer is one mark placed inside the tile */
-  background-repeat: repeat-x;
-  background-image:
-    linear-gradient(90deg, transparent 6px, var(--border) 6px, var(--border) 16px, transparent 16px),
-    linear-gradient(90deg, transparent 52px, var(--border) 52px, var(--border) 58px, transparent 58px),
-    radial-gradient(circle at 34px 5px, var(--border) 1.5px, transparent 2px),
-    radial-gradient(circle at 78px 3px, var(--border) 1px, transparent 1.5px);
-  background-size: 96px 2px, 96px 2px, 96px 8px, 96px 8px;
-  background-position-y: 1px, 5px, 0, 0;
-  animation: sesh-ground 0.72s linear infinite;
+[data-theme='dark'] .sk-scene {
+  --sk-sky: #1d1c33;
+  --sk-dot: #34325a;
+  --sk-sun: #fcf0d8;
+  --sk-shine: #ffffff;
+  --sk-building: #2c2b48;
+  --sk-window: #f2c27a;
+  --sk-post: #0c0c18;
+  --sk-lamp: #ffe2a8;
+  --sk-beam: rgba(255, 214, 140, 0.22);
+  --sk-walk: #6f6aa0;
+  --sk-kerb: #4b4776;
+  --sk-speed: #fcf0d8;
+  --sk-stars: 1;
+  --sk-caption-bg: #f2c27a;
 }
 
-/* distant specks drift by at a third of the ground's speed */
-.sesh-far {
-  background-image:
-    radial-gradient(circle at 20px 6px, var(--border) 1.5px, transparent 2px),
-    radial-gradient(circle at 110px 18px, var(--border) 1px, transparent 1.5px),
-    radial-gradient(circle at 170px 10px, var(--border) 1.5px, transparent 2px);
-  background-size: 200px 24px;
-  background-repeat: repeat-x;
-  opacity: 0.7;
-  animation: sesh-far 4.5s linear infinite;
+/* panel: thick ink border, offset brand-orange shadow, and a faint
+   cyan/magenta misprint like the board's outlines */
+.sk-panel {
+  border: 3px solid var(--sk-ink);
+  border-radius: 6px;
+  box-shadow:
+    -2px -1px 0 rgba(64, 200, 220, 0.55),
+    6px 6px 0 var(--accent);
 }
 
-/* ground moves 96px every 0.72s (about 133px a second) */
-@keyframes sesh-ground {
-  from { background-position-x: 0, 0, 0, 0; }
-  to { background-position-x: -96px, -96px, -96px, -96px; }
+.sk-caption {
+  color: var(--sk-ink);
+  background: var(--sk-caption-bg);
+  border: 2px solid var(--sk-ink);
+  box-shadow: 1.5px 1.5px 0 rgba(236, 72, 153, 0.6), 3px 3px 0 var(--sk-ink);
+  transform: rotate(-2deg);
 }
 
-@keyframes sesh-far {
-  from { background-position-x: 0, 0, 0; }
-  to { background-position-x: -200px, -200px, -200px; }
-}
+.sk-ink-stroke { stroke: var(--sk-ink); }
+.sk-ink-fill { fill: var(--sk-ink); }
+.sk-sky { fill: var(--sk-sky); }
+.sk-dot { fill: var(--sk-dot); }
+.sk-sun { fill: var(--sk-sun); }
+.sk-shine { stroke: var(--sk-shine); }
+.sk-building { fill: var(--sk-building); }
+.sk-window { fill: var(--sk-window); }
+.sk-post { fill: var(--sk-post); }
+.sk-lamp { fill: var(--sk-lamp); }
+.sk-beam { fill: var(--sk-beam); }
+.sk-walk { fill: var(--sk-walk); }
+.sk-kerb { fill: var(--sk-kerb); }
+.sk-speed-line { stroke: var(--sk-speed); opacity: 0.45; }
+.sk-stars { opacity: var(--sk-stars); }
+.sk-star { fill: #fcf0d8; }
+
+/* layer speeds, in drawing units (the panel is 320 wide):
+   sidewalk 80 per 0.6s is the board's speed; the rest scale from it */
+.sk-layer { will-change: transform; }
+.sk-far { animation: sk-slide-320 16s linear infinite; }
+.sk-mid { animation: sk-slide-160 2s linear infinite; }
+.sk-ground { animation: sk-slide-80 0.6s linear infinite; }
+.sk-speed { animation: sk-slide-320 1.1s linear infinite; }
+
+@keyframes sk-slide-80 { to { transform: translateX(-80px); } }
+@keyframes sk-slide-160 { to { transform: translateX(-160px); } }
+@keyframes sk-slide-320 { to { transform: translateX(-320px); } }
 
 /* Rolls flat for 1.72s, then plays the 11 trick frames at 80ms each.
    The drawing itself carries the pop and the landing. */
@@ -786,11 +826,11 @@ input,
   100% { background-position: 0% 0; }
 }
 
-/* Reduced motion: nothing scrolls or flips, the board just sits there. */
+/* Reduced motion: the scene holds still and the board just sits there. */
 @media (prefers-reduced-motion: reduce) {
   .sesh-flip,
-  .sesh-ground,
-  .sesh-far {
+  .sk-layer {
     animation: none !important;
   }
+  .sk-speed { display: none; }
 }
