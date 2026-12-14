@@ -1075,3 +1075,19 @@ export async function getSessionProfile(userId: string): Promise<SessionProfile 
     stats: null,
   };
 }
+
+/**
+ * Spots the signed-in user added that are not approved yet. Usually none,
+ * which costs one small query.
+ */
+export async function getOwnPendingSpots(userId: string): Promise<Spot[]> {
+  const supabase = getBrowserClient();
+  const { data, error } = await supabase
+    .from('spots')
+    .select('id')
+    .eq('created_by', userId)
+    .neq('status', 'approved');
+  if (error || !data?.length) return [];
+  const spots = await Promise.all(data.map((row) => getSpot(row.id as string)));
+  return spots.filter((s): s is Spot => !!s);
+}
