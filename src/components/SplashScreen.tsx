@@ -25,8 +25,13 @@ function loaderImage(el: Element | null): string | null {
  * Calls back once the animation has played one full loop, counted from when its
  * image finished loading (on a slow connection that is after the page appears).
  * With reduced motion on there is only a still frame, so it calls back at once.
+ *
+ * On a refresh the splash is on screen from the first paint, so the image's own
+ * load time is when it started playing. When the splash is switched on later
+ * (the map link), the image may have loaded long before, so the loop is counted
+ * from now, or from when the image arrives.
  */
-function afterOneLoop(el: Element | null, done: () => void): () => void {
+function afterOneLoop(el: Element | null, done: () => void, shownNow = false): () => void {
   const src = loaderImage(el);
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (!src || reduced) {
@@ -37,9 +42,11 @@ function afterOneLoop(el: Element | null, done: () => void): () => void {
   const loopFrom = (loadedAt: number) => {
     timer = window.setTimeout(done, Math.max(0, loadedAt + LOOP_MS - performance.now()));
   };
-  const entry = performance
-    .getEntriesByName(new URL(src, location.href).href)
-    .at(-1) as PerformanceResourceTiming | undefined;
+  const entry = shownNow
+    ? undefined
+    : (performance.getEntriesByName(new URL(src, location.href).href).at(-1) as
+        | PerformanceResourceTiming
+        | undefined);
   const img = new Image();
   if (entry && entry.responseEnd > 0) {
     loopFrom(entry.responseEnd);
@@ -112,7 +119,7 @@ export default function SplashScreen() {
           pending.current = null;
           hide();
         }
-      });
+      }, true);
     };
     document.addEventListener('click', onClick, true);
     return () => document.removeEventListener('click', onClick, true);

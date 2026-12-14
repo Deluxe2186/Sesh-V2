@@ -768,6 +768,11 @@ input,
 .sesh-splash {
   display: none;
 }
+/* While hidden it must not download the animation: browsers fetch the
+   background images of hidden elements too. */
+html:not([data-splash]) .sesh-splash .sesh-kickflip {
+  background-image: none;
+}
 html[data-splash] .sesh-splash {
   display: block;
   position: fixed;
