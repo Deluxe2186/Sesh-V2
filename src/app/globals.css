@@ -716,49 +716,54 @@ input,
 }
 
 /* ========================================
-   LOADING SCREEN: rolling skateboard
+   LOADING SCREEN: skateboard rolls in, kickflips, rolls off
    ======================================== */
 
+/* 16rem track, 6rem board: off-screen left -> middle (5rem) -> off-screen right */
 .sesh-board {
-  animation: sesh-roll 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+  animation: sesh-roll 2.6s linear infinite;
 }
 
-.sesh-wheel {
-  animation: sesh-spin 0.45s linear infinite;
+.sesh-flip {
+  animation:
+    sesh-frames 2.6s step-end infinite,
+    sesh-pop 2.6s ease-in-out infinite;
 }
 
 @keyframes sesh-roll {
-  0% {
-    transform: translateX(-4rem) translateY(0) rotate(0deg);
-  }
-  42% {
-    transform: translateX(calc(14rem * 0.42 - 2rem)) translateY(0) rotate(0deg);
-  }
-  /* ollie: tail pops, board lifts, lands flat */
-  50% {
-    transform: translateX(calc(14rem * 0.5 - 2rem)) translateY(-14px) rotate(-12deg);
-  }
-  58% {
-    transform: translateX(calc(14rem * 0.58 - 2rem)) translateY(-10px) rotate(4deg);
-  }
-  64% {
-    transform: translateX(calc(14rem * 0.64 - 2rem)) translateY(0) rotate(0deg);
-  }
-  100% {
-    transform: translateX(14rem) translateY(0) rotate(0deg);
-  }
+  /* eases into the trick, drifts through it, pushes off after */
+  0% { transform: translateX(-6rem); animation-timing-function: ease-out; }
+  30% { transform: translateX(4rem); animation-timing-function: linear; }
+  70% { transform: translateX(6rem); animation-timing-function: ease-in; }
+  100% { transform: translateX(16rem); }
 }
 
-@keyframes sesh-spin {
-  to {
-    transform: rotate(360deg);
-  }
+@keyframes sesh-pop {
+  0%, 36% { transform: translateY(0); }
+  50% { transform: translateY(-18px); }
+  64%, 100% { transform: translateY(0); }
 }
 
-/* No rolling for reduced motion: park the board in the middle. */
+@keyframes sesh-frames {
+  0% { background-position: 0% 0; }
+  36.00% { background-position: 9.0909% 0; }
+  38.55% { background-position: 18.1818% 0; }
+  41.09% { background-position: 27.2727% 0; }
+  43.64% { background-position: 36.3636% 0; }
+  46.18% { background-position: 45.4545% 0; }
+  48.73% { background-position: 54.5455% 0; }
+  51.27% { background-position: 63.6364% 0; }
+  53.82% { background-position: 72.7273% 0; }
+  56.36% { background-position: 81.8182% 0; }
+  58.91% { background-position: 90.9091% 0; }
+  61.45% { background-position: 100.0000% 0; }
+  64.00%, 100% { background-position: 0% 0; }
+}
+
+/* No rolling or flipping for reduced motion: park the board in the middle. */
 @media (prefers-reduced-motion: reduce) {
   .sesh-board,
-  .sesh-wheel {
+  .sesh-flip {
     animation: none !important;
   }
   .sesh-board {
