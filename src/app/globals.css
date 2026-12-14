@@ -714,3 +714,54 @@ input,
 .leaflet-control-attribution a:hover {
   text-decoration: underline;
 }
+
+/* ========================================
+   LOADING SCREEN: rolling skateboard
+   ======================================== */
+
+.sesh-board {
+  animation: sesh-roll 1.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.sesh-wheel {
+  animation: sesh-spin 0.45s linear infinite;
+}
+
+@keyframes sesh-roll {
+  0% {
+    transform: translateX(-4rem) translateY(0) rotate(0deg);
+  }
+  42% {
+    transform: translateX(calc(14rem * 0.42 - 2rem)) translateY(0) rotate(0deg);
+  }
+  /* ollie: tail pops, board lifts, lands flat */
+  50% {
+    transform: translateX(calc(14rem * 0.5 - 2rem)) translateY(-14px) rotate(-12deg);
+  }
+  58% {
+    transform: translateX(calc(14rem * 0.58 - 2rem)) translateY(-10px) rotate(4deg);
+  }
+  64% {
+    transform: translateX(calc(14rem * 0.64 - 2rem)) translateY(0) rotate(0deg);
+  }
+  100% {
+    transform: translateX(14rem) translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes sesh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* No rolling for reduced motion: park the board in the middle. */
+@media (prefers-reduced-motion: reduce) {
+  .sesh-board,
+  .sesh-wheel {
+    animation: none !important;
+  }
+  .sesh-board {
+    transform: translateX(5rem);
+  }
+}
