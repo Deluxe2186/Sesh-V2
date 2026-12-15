@@ -148,6 +148,24 @@ export async function setSpotStatus(
     .update({ status, verified: status === 'approved' })
     .eq('id', spotId);
   if (error) throw new Error(error.message);
+  await refreshPublicSpotPages(spotId);
+}
+
+/**
+ * Explore, heatmap and spot pages are cached, so ask the server to rebuild
+ * them after a review change. Without this an approved spot stayed missing
+ * and a rejected one stayed listed for visitors. Never fails the change itself.
+ */
+export async function refreshPublicSpotPages(spotId?: string): Promise<void> {
+  try {
+    await fetch('/api/revalidate-spots', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(spotId ? { spotId } : {}),
+    });
+  } catch {
+    // The pages still refresh on their own schedule.
+  }
 }
 
 /** Removes the storage file first, then the row that points at it. */
@@ -269,4 +287,5 @@ export async function updateSpotDetails(
     .eq('id', spotId);
 
   if (error) throw new Error(error.message);
+  await refreshPublicSpotPages(spotId);
 }
