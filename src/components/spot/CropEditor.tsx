@@ -36,7 +36,7 @@ export default function CropEditor({
   async function save() {
     setSaving(true);
     try {
-      await updateMediaCrop(media.id, crop);
+      await updateMediaCrop(media.spotId, media.id, crop);
       toast.success('Crop saved');
       onSaved();
       onClose();

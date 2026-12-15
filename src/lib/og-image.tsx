@@ -74,6 +74,7 @@ async function loadSpot(id: string): Promise<SpotCard | null> {
     .select('path, focus_x, focus_y')
     .eq('spot_id', id)
     .eq('kind', 'image')
+    .order('position', { ascending: true, nullsFirst: false })
     .order('created_at')
     .limit(1);
   let row = withCrop.data?.[0] as

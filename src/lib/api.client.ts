@@ -154,6 +154,7 @@ export async function getSpots(): Promise<Spot[]> {
       .select('id, spot_id, path, focus_x, focus_y, zoom')
       .in('spot_id', spotIds)
       .eq('kind', 'image')
+      .order('position', { ascending: true, nullsFirst: false })
       .order('created_at');
     if (withCrop.error) {
       const plain = await supabase
