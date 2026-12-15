@@ -7,6 +7,7 @@ const BUCKET = 'spot-media';
 
 export interface ReviewMedia {
   id: string;
+  spotId: string;
   kind: 'image' | 'video';
   path: string;
   url: string;
@@ -78,9 +79,34 @@ type SpotRow = {
   created_at: string;
   profiles: { name: string | null; handle: string | null } | { name: string | null; handle: string | null }[] | null;
   spot_media:
-    | { id: string; kind: 'image' | 'video'; path: string; size_bytes: number; focus_x: number | null; focus_y: number | null; zoom: number | null }[]
+    | {
+        id: string;
+        kind: 'image' | 'video';
+        path: string;
+        size_bytes: number;
+        focus_x: number | null;
+        focus_y: number | null;
+        zoom: number | null;
+        position: number | null;
+        created_at: string;
+      }[]
     | null;
 };
+
+/**
+ * The order the public pages use: admin-set position first, then files with
+ * none (new uploads) oldest first.
+ */
+function sortMedia<T extends { position: number | null; created_at: string }>(media: T[]): T[] {
+  return [...media].sort((a, b) => {
+    if (a.position !== b.position) {
+      if (a.position === null) return 1;
+      if (b.position === null) return -1;
+      return a.position - b.position;
+    }
+    return a.created_at.localeCompare(b.created_at);
+  });
+}
 
 function mapSpot(row: SpotRow): ReviewSpot {
   const submitter = Array.isArray(row.profiles) ? row.profiles[0] : row.profiles;
@@ -104,8 +130,9 @@ function mapSpot(row: SpotRow): ReviewSpot {
     submittedBy: submitter?.handle
       ? { name: submitter.name ?? '', handle: submitter.handle }
       : null,
-    media: (row.spot_media ?? []).map((m) => ({
+    media: sortMedia(row.spot_media ?? []).map((m) => ({
       id: m.id,
+      spotId: row.id,
       kind: m.kind,
       path: m.path,
       url: publicUrl(m.path),
@@ -122,7 +149,7 @@ const SELECT = `
   security_level, security_note, best_time, notes, how_to_find,
   approximate_location, created_at,
   profiles:created_by (name, handle),
-  spot_media (id, kind, path, size_bytes, focus_x, focus_y, zoom)
+  spot_media (id, kind, path, size_bytes, focus_x, focus_y, zoom, position, created_at)
 `;
 
 /** Every submission, oldest pending first so the queue reads top to bottom. */
@@ -177,6 +204,7 @@ export async function removeSpotMedia(media: ReviewMedia): Promise<void> {
 
   const { error } = await supabase.from('spot_media').delete().eq('id', media.id);
   if (error) throw new Error(error.message);
+  await refreshPublicSpotPages(media.spotId);
 }
 
 /**
@@ -212,8 +240,10 @@ export async function addSpotMedia(spotId: string, file: File): Promise<ReviewMe
     throw new Error(error.message);
   }
 
+  await refreshPublicSpotPages(spotId);
   return {
     id: data.id,
+    spotId,
     kind: data.kind as ReviewMedia['kind'],
     path: data.path,
     url: publicUrl(data.path),
@@ -226,6 +256,7 @@ export async function addSpotMedia(spotId: string, file: File): Promise<ReviewMe
 
 /** Saves which part of a photo is shown. */
 export async function updateMediaCrop(
+  spotId: string,
   mediaId: string,
   crop: { focusX: number; focusY: number; zoom: number }
 ): Promise<void> {
@@ -235,6 +266,23 @@ export async function updateMediaCrop(
     .update({ focus_x: crop.focusX, focus_y: crop.focusY, zoom: crop.zoom })
     .eq('id', mediaId);
   if (error) throw new Error(error.message);
+  await refreshPublicSpotPages(spotId);
+}
+
+/**
+ * Saves the order of a spot's files: the first is the cover on the spot
+ * page, the first photo is the list thumbnail and share image.
+ */
+export async function reorderSpotMedia(spotId: string, orderedIds: string[]): Promise<void> {
+  const supabase = createClient();
+  const results = await Promise.all(
+    orderedIds.map((id, position) =>
+      supabase.from('spot_media').update({ position }).eq('id', id).eq('spot_id', spotId)
+    )
+  );
+  const failed = results.find((r) => r.error);
+  if (failed?.error) throw new Error(failed.error.message);
+  await refreshPublicSpotPages(spotId);
 }
 
 /** The fields a reviewer may correct on a submitted spot. */

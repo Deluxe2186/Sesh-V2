@@ -132,6 +132,7 @@ export async function getSpotsServer(): Promise<Spot[]> {
         .select('id, spot_id, path, focus_x, focus_y, zoom')
         .in('spot_id', spotIds)
         .eq('kind', 'image')
+        .order('position', { ascending: true, nullsFirst: false })
         .order('created_at');
       if (!withCrop.error) return withCrop.data as ThumbRow[] | null;
       const plain = await supabase
@@ -196,6 +197,38 @@ export async function getSpotsServer(): Promise<Spot[]> {
   }
 }
 
+type MediaRow = {
+  id: string;
+  kind: string;
+  path: string;
+  focus_x?: number | null;
+  focus_y?: number | null;
+  zoom?: number | null;
+};
+
+/**
+ * A spot's photos and videos in the order admins set (migration 0027), then
+ * upload order. Falls back to upload order alone if that column is missing.
+ */
+async function loadSpotMedia(
+  supabase: ReturnType<typeof getPublicSupabase>,
+  id: string
+): Promise<{ data: MediaRow[] | null }> {
+  const ordered = await supabase
+    .from('spot_media')
+    .select('id, kind, path, focus_x, focus_y, zoom')
+    .eq('spot_id', id)
+    .order('position', { ascending: true, nullsFirst: false })
+    .order('created_at');
+  if (!ordered.error) return { data: ordered.data as MediaRow[] | null };
+  const plain = await supabase
+    .from('spot_media')
+    .select('id, kind, path, focus_x, focus_y, zoom')
+    .eq('spot_id', id)
+    .order('created_at');
+  return { data: plain.data as MediaRow[] | null };
+}
+
 /**
  * One approved spot. Wrapped in cache() so generateMetadata and the page
  * share a single load per request.
@@ -209,11 +242,7 @@ export const getSpotServer = cache(async (id: string): Promise<Spot | undefined>
         supabase.from('spots').select('*').eq('id', id).eq('status', 'approved').maybeSingle(),
         supabase.from('spot_live_counts').select('live_count').eq('spot_id', id).maybeSingle(),
         supabase.from('security_reports').select('id, type, created_at').eq('spot_id', id),
-        supabase
-          .from('spot_media')
-          .select('id, kind, path, focus_x, focus_y, zoom')
-          .eq('spot_id', id)
-          .order('created_at'),
+        loadSpotMedia(supabase, id),
         supabase.rpc('spot_stats', { p_spot_id: id }),
       ]);
 
