@@ -10,6 +10,7 @@ import MobileSessionBar from '@/components/spot/MobileSessionBar';
 import LiveSessionCard from '@/components/spot/LiveSessionCard';
 import RecentSessions from '@/components/spot/RecentSessions';
 import SecurityCard from '@/components/spot/SecurityCard';
+import SpotVideo from '@/components/spot/SpotVideo';
 import PhotoPlaceholder from '@/components/PhotoPlaceholder';
 import ReportDialog from '@/components/ReportDialog';
 import ShareButton from '@/components/ShareButton';
@@ -154,13 +155,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                         className="relative aspect-[4/3] w-[88%] shrink-0 snap-center overflow-hidden rounded-[12px] border bg-secondary"
                       >
                         {item.kind === 'video' ? (
-                          <video
-                            src={item.url}
-                            className="h-full w-full object-cover"
-                            controls
-                            playsInline
-                            preload="metadata"
-                          />
+                          <SpotVideo src={item.url} className="h-full w-full object-cover" />
                         ) : (
                           /* eslint-disable-next-line @next/next/no-img-element */
                           <button
@@ -194,12 +189,10 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                   }`}
                 >
                   {selectedMedia.kind === 'video' ? (
-                    <video
+                    <SpotVideo
+                      key={selectedMedia.id}
                       src={selectedMedia.url}
                       className="h-full w-full object-cover"
-                      controls
-                      playsInline
-                      preload="metadata"
                     />
                   ) : (
                     /* eslint-disable-next-line @next/next/no-img-element */
@@ -239,13 +232,7 @@ export default function SpotDetail({ spot }: { spot: Spot }) {
                       }`}
                     >
                       {item.kind === 'video' ? (
-                        <video
-                          src={item.url}
-                          className="h-full w-full object-cover"
-                          muted
-                          playsInline
-                          preload="metadata"
-                        />
+                        <SpotVideo src={item.url} className="h-full w-full object-cover" thumbnail />
                       ) : (
                         /* eslint-disable-next-line @next/next/no-img-element */
                         <img
