@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/client';
 import { isInNigeria } from '@/lib/location';
+import { refreshPublicSpotPages } from '@/lib/admin';
 
 /** Column names a skater may propose a change to, with readable labels. */
 export const EDITABLE_FIELDS = {
@@ -213,10 +214,16 @@ export async function getEditRequests(
 /** Applies the change to the spot and marks the request approved, in one go. */
 export async function approveEditRequest(requestId: string): Promise<void> {
   const supabase = createClient();
+  const { data: request } = await supabase
+    .from('spot_edit_requests')
+    .select('spot_id')
+    .eq('id', requestId)
+    .maybeSingle();
   const { error } = await supabase.rpc('apply_spot_edit_request', {
     p_request_id: requestId,
   });
   if (error) throw new Error(error.message);
+  await refreshPublicSpotPages(request?.spot_id ?? undefined);
 }
 
 export async function rejectEditRequest(
