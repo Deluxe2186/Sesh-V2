@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import {
@@ -67,7 +67,6 @@ function SignedInMenu({
   user: NonNullable<ReturnType<typeof useAuth>['user']>;
   className?: string;
 }) {
-  const router = useRouter();
   const { logOut } = useAuth();
 
   const displayName = user.name || user.handle;
@@ -81,7 +80,8 @@ function SignedInMenu({
 
   async function handleLogOut() {
     await logOut();
-    router.push('/login');
+    // A full page load, so nothing fetched while logged in is reused.
+    window.location.assign('/login');
   }
 
   return (
