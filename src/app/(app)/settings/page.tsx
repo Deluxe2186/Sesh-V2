@@ -244,7 +244,8 @@ export default function SettingsPage() {
     try {
       await deleteMyAccount();
       await logOut();
-      router.push('/?deleted=1');
+      // A full page load, so nothing fetched while logged in is reused.
+      window.location.assign('/?deleted=1');
     } catch (error) {
       setDeleting(false);
       toast.error(
@@ -255,7 +256,8 @@ export default function SettingsPage() {
 
   const handleLogOut = async () => {
     await logOut();
-    router.push('/login');
+    // A full page load, so nothing fetched while logged in is reused.
+    window.location.assign('/login');
   };
 
   const getPrivacyPreview = () => {
