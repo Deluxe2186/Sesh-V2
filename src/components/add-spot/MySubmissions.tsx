@@ -1,20 +1,38 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { Clock, CheckCircle, FileText, Send, Trash2, Loader2, type LucideIcon } from 'lucide-react';
+import { Clock, CheckCircle, FileText, Send, Trash2, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
+import { Card, CardContent } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { getUserSubmissions, submitSpot, deleteDraft, getDraft } from '@/lib/api.client';
 import { useAuth } from '@/components/AuthProvider';
 import { SpotSubmission, SubmissionStatus } from '@/types';
 import { toast } from 'sonner';
 
-const STATUS_CONFIG: Record<SubmissionStatus, { label: string; icon: LucideIcon; tone: string }> = {
-  draft: { label: 'Draft', icon: FileText, tone: 'text-muted' },
-  ready_to_send: { label: 'Ready to send', icon: Send, tone: 'text-foreground' },
-  pending_review: { label: 'Being reviewed', icon: Clock, tone: 'text-muted' },
-  approved: { label: 'On the map', icon: CheckCircle, tone: 'text-live' },
+const STATUS_CONFIG: Record<SubmissionStatus, { label: string; variant: 'default' | 'secondary' | 'destructive' | 'outline'; icon: React.ReactNode }> = {
+  draft: {
+    label: 'Draft',
+    variant: 'outline',
+    icon: <FileText className="h-3 w-3" />,
+  },
+  ready_to_send: {
+    label: 'Ready to send',
+    variant: 'secondary',
+    icon: <Send className="h-3 w-3" />,
+  },
+  pending_review: {
+    label: 'Pending review',
+    variant: 'default',
+    icon: <Clock className="h-3 w-3" />,
+  },
+  approved: {
+    label: 'Approved',
+    variant: 'default',
+    icon: <CheckCircle className="h-3 w-3" />,
+  },
 };
 
 interface MySubmissionsProps {
@@ -107,9 +125,14 @@ export default function MySubmissions({ className, onEditDraft }: MySubmissionsP
 
   if (loading) {
     return (
-      <div className={cn('flex flex-col gap-3', className)} role="status" aria-label="Loading your submissions">
+      <div className={cn('space-y-4', className)}>
         {[1, 2, 3].map((i) => (
-          <div key={i} className="shimmer h-20 rounded-[20px]" />
+          <Card key={i} className="animate-pulse">
+            <CardContent className="pt-6">
+              <div className="h-4 w-1/4 bg-secondary rounded" />
+              <div className="mt-4 h-3 w-1/2 bg-secondary rounded" />
+            </CardContent>
+          </Card>
         ))}
       </div>
     );
@@ -117,62 +140,87 @@ export default function MySubmissions({ className, onEditDraft }: MySubmissionsP
 
   if (submissions.length === 0) {
     return (
-      <div className={className}>
-        <h2 className="font-display text-xl font-bold">Nothing sent yet</h2>
-        <p className="mt-1 text-[15px] text-muted">
-          Spots you add, and drafts you save for later, show up here with their status.
+      <div className={cn('rounded-[12px] border bg-surface p-8 text-center', className)}>
+        <FileText className="mx-auto h-12 w-12 text-muted" />
+        <h3 className="mt-4 text-lg font-semibold">No submissions yet</h3>
+        <p className="mt-1 text-sm text-muted">
+          Your drafts and submitted spots will appear here
         </p>
       </div>
     );
   }
 
   return (
-    <ul className={cn('divide-y border-y', className)}>
+    <div className={cn('space-y-4', className)}>
       {submissions.map((submission) => {
-        const { label, icon: Icon, tone } = STATUS_CONFIG[submission.status];
+        const config = STATUS_CONFIG[submission.status];
         const isDraft = submission.status === 'draft' || submission.status === 'ready_to_send';
-        const busy = submittingId === submission.id || deletingId === submission.id;
 
         return (
-          <li key={submission.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 py-4">
-            <div className="min-w-0 flex-1 basis-56">
-              <h3 className="truncate text-base font-semibold">{submission.name}</h3>
-              <p className="text-[15px] text-muted">
-                {submission.area}, updated {formatDate(submission.updatedAt)}
-              </p>
-              <p className={cn('mt-1 flex items-center gap-1.5 text-sm font-semibold', tone)}>
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                {label}
-              </p>
-            </div>
-
-            {isDraft && (
-              <div className="flex shrink-0 items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => handleDeleteDraft(submission.id)}
-                  disabled={busy}
-                  aria-label={`Delete the ${submission.name} draft`}
-                  className="text-muted hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
-                <Button variant="outline" onClick={() => handleEditDraft(submission.id)} disabled={busy}>
-                  Edit
-                </Button>
-                <Button onClick={() => handleSendNow(submission)} disabled={busy}>
-                  {submittingId === submission.id ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-label="Sending" />
-                  ) : (
-                    'Send'
+          <Card key={submission.id} className="overflow-hidden">
+            <CardContent className="pt-6">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold font-display truncate">{submission.name}</h3>
+                    <Badge variant={config.variant} className="gap-1">
+                      {config.icon}
+                      {config.label}
+                    </Badge>
+                  </div>
+                  <p className="mt-1 text-sm text-muted">{submission.area}</p>
+                  <p className="mt-1 text-xs text-muted">Updated {formatDate(submission.updatedAt)}</p>
+                  {submission.totalDataMB && (
+                    <p className="mt-1 text-xs text-muted">
+                      {submission.totalDataMB.toFixed(2)} MB • {submission.files.length} file(s)
+                    </p>
                   )}
-                </Button>
+                </div>
+
+                <div className="flex items-center gap-2 shrink-0">
+                  {isDraft && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleEditDraft(submission.id)}
+                        disabled={submittingId === submission.id || deletingId === submission.id}
+                        className="rounded-full"
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => handleSendNow(submission)}
+                        disabled={submittingId === submission.id || deletingId === submission.id}
+                        className="rounded-full bg-accent text-accent-foreground border-accent hover:bg-accent/90"
+                      >
+                        {submittingId === submission.id ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          'Submit'
+                        )}
+                      </Button>
+                    </>
+                  )}
+                  {(submission.status === 'draft' || submission.status === 'ready_to_send') && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDeleteDraft(submission.id)}
+                      disabled={deletingId === submission.id}
+                      className="text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  )}
+                </div>
               </div>
-            )}
-          </li>
+            </CardContent>
+          </Card>
         );
       })}
-    </ul>
+    </div>
   );
 }

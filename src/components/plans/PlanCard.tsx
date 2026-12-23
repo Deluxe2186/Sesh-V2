@@ -1,6 +1,6 @@
 'use client';
 
-import { Check, X } from 'lucide-react';
+import { CalendarClock, Check, X } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -76,16 +76,19 @@ export default function PlanCard({
   }
 
   return (
-    <article className="py-4 last:pb-1">
+    <article className="rounded-[12px] border bg-background p-4">
       <div className="flex items-start gap-3">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+          <CalendarClock className="h-4 w-4" />
+        </span>
         <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold">
+          <p className="font-semibold font-display">
             {started ? 'Happening now' : when}
             {showSpot && (
               <>
                 {' '}
                 <span className="text-muted">at</span>{' '}
-                <Link href={`/spot/${plan.spotId}`} className="hover:underline">
+                <Link href={`/spot/${plan.spotId}`} className="hover:text-accent">
                   {plan.spotName}
                 </Link>
               </>
@@ -97,7 +100,7 @@ export default function PlanCard({
           </p>
           {plan.note && <p className="mt-1.5 break-words text-sm">{plan.note}</p>}
           {plan.creatorName && (
-            <p className="mt-1 text-[13px] text-muted">Planned by {plan.creatorName}</p>
+            <p className="mt-1 text-xs text-muted">Planned by {plan.creatorName}</p>
           )}
         </div>
         <ShareButton
@@ -112,15 +115,16 @@ export default function PlanCard({
       <div className="mt-3 flex flex-wrap gap-2">
         {plan.isMine ? (
           <>
-            <span className="inline-flex min-h-[44px] items-center gap-1.5 pr-2 text-sm font-semibold">
-              <Check className="h-4 w-4" />
+            <span className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-accent/10 px-3 text-xs font-semibold text-accent">
+              <Check className="h-3.5 w-3.5" />
               Your plan
             </span>
             {!started && (
               <Button
                 type="button"
                 variant="ghost"
-                  onClick={cancel}
+                size="sm"
+                onClick={cancel}
                 disabled={busy}
                 className="text-muted hover:text-destructive"
               >
@@ -132,26 +136,29 @@ export default function PlanCard({
           <>
             <Button
               type="button"
+              size="sm"
               variant={plan.myStatus === 'going' ? 'default' : 'outline'}
               aria-pressed={plan.myStatus === 'going'}
               onClick={() => answer('going')}
               disabled={busy}
+              className="press-scale"
             >
-              <Check className="h-4 w-4" />
+              <Check className="h-3.5 w-3.5" />
               I&apos;m in
             </Button>
             <Button
               type="button"
+              size="sm"
               variant="ghost"
               aria-pressed={plan.myStatus === 'not_going'}
               onClick={() => answer('not_going')}
               disabled={busy}
               className={cn(
-                'border border-foreground/25',
+                'press-scale border border-border',
                 plan.myStatus === 'not_going' && 'bg-secondary text-foreground'
               )}
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
               Not going
             </Button>
           </>

@@ -47,7 +47,7 @@ export default function GoogleButton({
         onClick={signInWithGoogle}
         disabled={disabled || busy}
         aria-describedby={disabled && disabledHint ? 'google-hint' : undefined}
-        className="flex h-12 w-full items-center justify-center gap-2.5 rounded-full border border-foreground/25 text-base font-semibold transition-colors hover:border-foreground/60 disabled:cursor-not-allowed disabled:opacity-50"
+        className="flex h-10 w-full items-center justify-center gap-2.5 rounded-full border bg-background text-sm font-medium transition-colors duration-fast hover:border-accent/40 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <svg viewBox="0 0 48 48" className="h-4 w-4" aria-hidden="true">
           <path
@@ -70,11 +70,11 @@ export default function GoogleButton({
         {busy ? 'Opening Google…' : 'Continue with Google'}
       </button>
       {disabled && disabledHint && (
-        <p id="google-hint" className="text-sm text-muted">
+        <p id="google-hint" className="text-xs text-muted">
           {disabledHint}
         </p>
       )}
-      {error && <p role="alert" className="text-sm font-medium text-warning">{error}</p>}
+      {error && <p role="alert" className="text-xs text-[var(--warning)]">{error}</p>}
     </div>
   );
 }

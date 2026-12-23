@@ -169,7 +169,7 @@ export default function PrivacyPage() {
           href="https://ndpc.gov.ng"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium underline underline-offset-4"
+          className="text-accent hover:underline"
         >
           Nigeria Data Protection Commission
         </a>

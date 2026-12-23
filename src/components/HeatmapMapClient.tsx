@@ -6,7 +6,7 @@ import type { Spot } from '@/types';
 const HeatmapMap = dynamic(() => import('@/components/HeatmapMap'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-secondary text-sm text-muted">
+    <div className="flex h-full w-full items-center justify-center rounded-[12px] border bg-surface text-sm text-muted">
       Loading heatmap…
     </div>
   ),

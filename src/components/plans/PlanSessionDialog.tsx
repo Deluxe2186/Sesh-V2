@@ -126,6 +126,7 @@ export default function PlanSessionDialog({
                 max={limits.max}
                 value={date}
                 onChange={(e) => setDate(e.target.value)}
+                className="min-h-[44px]"
               />
             </div>
             <div className="flex flex-col gap-1.5">
@@ -137,6 +138,7 @@ export default function PlanSessionDialog({
                 step={300}
                 value={time}
                 onChange={(e) => setTime(e.target.value)}
+                className="min-h-[44px]"
               />
             </div>
           </div>
@@ -154,17 +156,17 @@ export default function PlanSessionDialog({
               maxLength={PLAN_NOTE_MAX}
               value={note}
               onChange={(e) => setNote(e.target.value.replace(/[\r\n]+/g, ' '))}
-              placeholder="Filming lines, bring a broom…"
+              placeholder="Filming lines, bring a broom..."
             />
-            <span className="self-end text-sm text-muted tabular-nums">
+            <span className="self-end text-xs text-muted tabular-nums">
               {note.length}/{PLAN_NOTE_MAX}
             </span>
           </div>
 
-          <div className="mt-2 flex items-center justify-between gap-4 border-y py-3">
+          <div className="mt-2 flex items-center justify-between gap-4 rounded-[12px] border px-3 py-2">
             <div>
-              <p className="text-[15px] font-semibold">Show my name on this plan</p>
-              <p className="text-sm text-muted">
+              <p className="text-sm font-medium">Show my name on this plan</p>
+              <p className="text-xs text-muted">
                 Off: skaters only see how many are going.
               </p>
             </div>
@@ -179,15 +181,17 @@ export default function PlanSessionDialog({
             <Button
               type="button"
               variant="outline"
+              className="rounded-full press-scale"
               onClick={() => onOpenChange(false)}
             >
               Cancel
             </Button>
             <Button
               type="submit"
+              className="rounded-full press-scale"
               disabled={saving || Boolean(problem)}
             >
-              {saving ? 'Saving…' : 'Plan it'}
+              {saving ? 'Saving...' : 'Plan it'}
             </Button>
           </DialogFooter>
         </form>

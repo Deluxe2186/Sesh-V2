@@ -74,7 +74,7 @@ export default function ReportDialog({
         </DialogHeader>
 
         <fieldset>
-          <legend className="mb-3 text-[15px] font-semibold">What is wrong?</legend>
+          <legend className="mb-3 text-sm font-medium">What is wrong?</legend>
           <div className="flex flex-wrap gap-2">
             {REPORT_REASONS.map((option) => (
               <button
@@ -84,10 +84,10 @@ export default function ReportDialog({
                 aria-checked={reason === option}
                 onClick={() => setReason(option)}
                 className={cn(
-                  'min-h-[44px] rounded-full px-4 text-sm font-semibold transition-colors',
+                  'min-h-[40px] rounded-full border px-3.5 text-sm font-medium transition-all duration-fast press-scale',
                   reason === option
-                    ? 'bg-foreground text-background'
-                    : 'bg-secondary hover:bg-foreground/15'
+                    ? 'border-accent bg-accent text-accent-foreground'
+                    : 'border-border bg-background hover:border-accent/40'
                 )}
               >
                 {option}
@@ -114,14 +114,14 @@ export default function ReportDialog({
         <DialogFooter className="mt-2 gap-2 sm:gap-2">
           <Button
             variant="ghost"
-           
+            className="min-h-[44px] rounded-full press-scale"
             onClick={() => onOpenChange(false)}
             disabled={sending}
           >
             Cancel
           </Button>
           <Button
-           
+            className="min-h-[44px] rounded-full press-scale"
             onClick={handleSubmit}
             disabled={!reason || sending}
           >

@@ -8,7 +8,7 @@ const MONTHS = [
 ];
 
 const boxClass =
-  'h-12 w-full min-w-0 rounded-[14px] border border-input bg-surface px-3.5 text-base outline-none placeholder:text-muted transition-colors focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-foreground';
+  'h-11 w-full min-w-0 rounded-[12px] border bg-background px-3 text-base outline-none transition-all focus:border-accent focus:ring-1 focus:ring-accent sm:text-sm';
 
 /**
  * Date of birth as day, month and year. Month is picked by name, so day and
@@ -33,12 +33,12 @@ export default function DobField({
     onChange(d && m && y.length === 4 ? `${y}-${m.padStart(2, '0')}-${d.padStart(2, '0')}` : '');
   }
 
-  const border = error ? ' border-warning' : '';
+  const border = error ? ' border-[var(--warning)]' : '';
   const digits = (v: string, max: number) => v.replace(/\D/g, '').slice(0, max);
 
   return (
     <fieldset aria-describedby="dob-help" className="flex flex-col gap-1.5">
-      <legend className="mb-2 text-[15px] font-semibold">Date of birth</legend>
+      <legend className="mb-1.5 text-sm font-medium">Date of birth</legend>
       <div className="grid grid-cols-[4.5rem_1fr_5.5rem] gap-2">
         <input
           aria-label="Day"
@@ -79,11 +79,11 @@ export default function DobField({
         />
       </div>
       {error ? (
-        <p id="dob-help" role="alert" className="text-sm font-medium text-warning">
+        <p id="dob-help" role="alert" className="text-xs text-[var(--warning)]">
           {error}
         </p>
       ) : (
-        <p id="dob-help" className="text-sm text-muted">
+        <p id="dob-help" className="text-xs text-muted">
           You must be 18 or older. We don&apos;t save your date of birth.
         </p>
       )}

@@ -77,7 +77,7 @@ export default function ShareButton({
           {!iconOnly && label}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-60 rounded-[18px] border bg-surface p-1.5 shadow-lg">
+      <PopoverContent align="end" className="w-60 rounded-[12px] border bg-surface p-1.5 shadow-lg">
         {current && (
           <ul className="flex flex-col" role="menu" aria-label="Share to">
             <li role="none">
@@ -88,7 +88,7 @@ export default function ShareButton({
                   await copyLink(current);
                   setOpen(false);
                 }}
-                className="flex min-h-[44px] w-full items-center gap-3 rounded-[12px] px-3 text-left text-sm font-medium transition-colors hover:bg-secondary"
+                className="flex min-h-[44px] w-full items-center gap-3 rounded-[8px] px-3 text-left text-sm font-medium transition-colors hover:bg-accent/10"
               >
                 <Link2 className="h-4 w-4 text-muted" />
                 Copy link
@@ -104,7 +104,7 @@ export default function ShareButton({
                     target={target.id === 'email' ? undefined : '_blank'}
                     rel="noopener noreferrer"
                     onClick={() => setOpen(false)}
-                    className="flex min-h-[44px] w-full items-center gap-3 rounded-[12px] px-3 text-sm font-medium transition-colors hover:bg-secondary"
+                    className="flex min-h-[44px] w-full items-center gap-3 rounded-[8px] px-3 text-sm font-medium transition-colors hover:bg-accent/10"
                   >
                     <Icon className="h-4 w-4 text-muted" />
                     {target.label}

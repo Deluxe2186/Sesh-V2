@@ -16,20 +16,17 @@
   --surface-elevated: #f6f4ef;
   --foreground: #111111;
   --foreground-rgb: 17 17 17;
-  --muted: #57544f;
-  --muted-rgb: 87 84 79;
-  --muted-foreground: #57544f;
-  --muted-foreground-rgb: 87 84 79;
-  --border: #dcd8cf;
-  --border-rgb: 220 216 207;
+  --muted: #555555;
+  --muted-rgb: 85 85 85;
+  --muted-foreground: #555555;
+  --muted-foreground-rgb: 85 85 85;
+  --border: #d4d0c8;
+  --border-rgb: 212 208 200;
   --accent: #ff5a1f;
   --accent-rgb: 255 90 31;
-  --accent-text-rgb: 190 56 6;
-  --live-text-rgb: 17 110 52;
-  --warning-text-rgb: 146 84 4;
   --accent-soft: #fff3f0;
-  --accent-foreground: #160a04;
-  --accent-foreground-rgb: 22 10 4;
+  --accent-foreground: #ffffff;
+  --accent-foreground-rgb: 255 255 255;
   --primary: #111111;
   --primary-rgb: 17 17 17;
   --primary-foreground: #ffffff;
@@ -42,8 +39,8 @@
   --destructive-rgb: 220 38 38;
   --destructive-foreground: #ffffff;
   --destructive-foreground-rgb: 255 255 255;
-  --ring: #111111;
-  --ring-rgb: 17 17 17;
+  --ring: #ff5a1f;
+  --ring-rgb: 255 90 31;
   --input: #d4d0c8;
   --input-rgb: 212 208 200;
   --live: #16a34a;
@@ -82,16 +79,13 @@
   --muted-rgb: 163 163 174;
   --muted-foreground: #a3a3ae;
   --muted-foreground-rgb: 163 163 174;
-  --border: #2f2f34;
-  --border-rgb: 47 47 52;
+  --border: #3a3a3f;
+  --border-rgb: 58 58 63;
   --accent: #ff5a1f;
   --accent-rgb: 255 90 31;
-  --accent-text-rgb: 255 128 79;
-  --live-text-rgb: 74 210 124;
-  --warning-text-rgb: 251 191 36;
   --accent-soft: #3d1a0f;
-  --accent-foreground: #160a04;
-  --accent-foreground-rgb: 22 10 4;
+  --accent-foreground: #ffffff;
+  --accent-foreground-rgb: 255 255 255;
   --primary: #f4f4f5;
   --primary-rgb: 244 244 245;
   --primary-foreground: #0e0e10;
@@ -104,8 +98,8 @@
   --destructive-rgb: 239 68 68;
   --destructive-foreground: #0e0e10;
   --destructive-foreground-rgb: 14 14 16;
-  --ring: #f4f4f4;
-  --ring-rgb: 244 244 244;
+  --ring: #ff5a1f;
+  --ring-rgb: 255 90 31;
   --input: #3a3a3f;
   --input-rgb: 58 58 63;
   --live: #22c55e;
@@ -164,9 +158,6 @@
   --shadow-lg: 0 12px 24px rgba(0, 0, 0, 0.12);
   --shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.15);
 
-  /* Archivo runs from 62% to 125% wide. Headings use the wide end. */
-  --font-width-display: 115%;
-
   /* Typography Scale */
   --text-display-xl: 4.5rem;   /* 72px */
   --text-display-lg: 3.5rem;   /* 56px */
@@ -220,27 +211,12 @@ body {
   color: var(--foreground);
   transition: background-color 200ms ease, color 200ms ease;
   overflow-x: clip;
-  font-family: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-h1, h2, h3, h4, h5, h6,
-.font-display {
-  font-family: var(--font-archivo), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-stretch: var(--font-width-display);
-  letter-spacing: -0.025em;
-}
-
-/* The loudest text: page titles and live counts. */
-/* In a layer so size and leading utilities can adjust it. */
-@layer components {
-  .type-poster {
-    font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-    font-stretch: 125%;
-    font-weight: 800;
-    line-height: 0.95;
-    letter-spacing: -0.045em;
-    text-wrap: balance;
-  }
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-space-grotesk), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
 a,
@@ -254,24 +230,9 @@ input,
 }
 
 /* Focus visible styles */
-/* In the base layer, so fields that draw their own focus don't get two. */
-@layer base {
-  :focus-visible {
-    outline: 2px solid var(--foreground);
-    outline-offset: 2px;
-  }
-}
-
-/* Native date, time and select controls follow the theme too. */
-:root { color-scheme: light; }
-[data-theme='dark'] { color-scheme: dark; }
-
-/* Toasts sit above the tab bar on phones and use the app's type. */
-[data-sonner-toaster] { font-family: inherit !important; }
-@media (max-width: 1023px) {
-  [data-sonner-toaster][data-y-position='bottom'] {
-    bottom: calc(6.5rem + env(safe-area-inset-bottom)) !important;
-  }
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
 }
 
 /* Reduced motion */
@@ -290,12 +251,129 @@ input,
    ANIMATION KEYFRAMES
    ======================================== */
 
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes scale-out {
+  from {
+    opacity: 1;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}
+
 @keyframes shimmer {
   0% {
     background-position: -200% 0;
   }
   100% {
     background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+@keyframes spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes ping {
+  75%, 100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+
+@keyframes bounce-subtle {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+@keyframes slide-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }
 
@@ -307,6 +385,52 @@ input,
 @keyframes accordion-up {
   from { height: var(--radix-accordion-content-height); }
   to { height: 0; }
+}
+
+@keyframes dialog-overlay-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes dialog-content-show {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes popover-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tooltip-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes select-content-show {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes toast-show {
+  from { opacity: 0; transform: translateX(100%); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes toast-hide {
+  from { opacity: 1; transform: translateX(0); }
+  to { opacity: 0; transform: translateX(100%); }
+}
+
+@keyframes progress-indeterminate {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(100%); }
 }
 
 /* ========================================
@@ -337,12 +461,111 @@ input,
   .transition-slow { transition-duration: 350ms; transition-timing-function: ease-in-out; }
   .transition-slow-spring { transition-duration: 500ms; transition-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1); }
 
-  .press-scale:active { transform: scale(0.97); }
-  .press-scale-sm:active { transform: scale(0.98); }
+  /* Stagger Delays */
+  .stagger-1 { animation-delay: 50ms; }
+  .stagger-2 { animation-delay: 100ms; }
+  .stagger-3 { animation-delay: 150ms; }
+  .stagger-4 { animation-delay: 200ms; }
+  .stagger-5 { animation-delay: 250ms; }
+  .stagger-6 { animation-delay: 300ms; }
+  .stagger-7 { animation-delay: 350ms; }
+  .stagger-8 { animation-delay: 400ms; }
+
+  /* Entry Animations */
+  .animate-fade-in {
+    animation: fade-in var(--duration-normal) var(--ease-out) forwards;
+  }
+  .animate-fade-out {
+    animation: fade-out var(--duration-normal) var(--ease-in-out) forwards;
+  }
+  .animate-fade-in-up {
+    animation: fade-in-up var(--duration-slow) var(--ease-out) forwards;
+  }
+  .animate-fade-in-down {
+    animation: fade-in-down var(--duration-slow) var(--ease-out) forwards;
+  }
+  .animate-slide-in-right {
+    animation: slide-in-right var(--duration-slow) var(--ease-out) forwards;
+  }
+  .animate-slide-in-left {
+    animation: slide-in-left var(--duration-slow) var(--ease-out) forwards;
+  }
+  .animate-scale-in {
+    animation: scale-in var(--duration-normal-spring) var(--ease-spring) forwards;
+  }
+  .animate-scale-out {
+    animation: scale-out var(--duration-normal-spring) var(--ease-in-out) forwards;
+  }
+  .animate-slide-in-up {
+    animation: slide-in-up var(--duration-slow) var(--ease-out) forwards;
+  }
+
+  /* Staggered Entry Animations */
+  .animate-stagger-fade-in > * {
+    animation: fade-in-up var(--duration-slow) var(--ease-out) forwards;
+    opacity: 0;
+  }
+  .animate-stagger-fade-in > *:nth-child(1) { animation-delay: 0ms; }
+  .animate-stagger-fade-in > *:nth-child(2) { animation-delay: 80ms; }
+  .animate-stagger-fade-in > *:nth-child(3) { animation-delay: 160ms; }
+  .animate-stagger-fade-in > *:nth-child(4) { animation-delay: 240ms; }
+  .animate-stagger-fade-in > *:nth-child(5) { animation-delay: 320ms; }
+  .animate-stagger-fade-in > *:nth-child(6) { animation-delay: 400ms; }
+  .animate-stagger-fade-in > *:nth-child(7) { animation-delay: 480ms; }
+  .animate-stagger-fade-in > *:nth-child(8) { animation-delay: 560ms; }
+
+  /* Micro-interaction Animations */
+  .hover-lift {
+    transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .hover-lift:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-lg);
+  }
+  .hover-lift-sm {
+    transition: transform var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .hover-lift-sm:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-md);
+  }
+  .press-scale {
+    transition: transform var(--duration-instant) var(--ease-out);
+  }
+  .press-scale:active {
+    transform: scale(0.97);
+  }
+  .press-scale-sm:active {
+    transform: scale(0.98);
+  }
+
+  /* Border Accent Animation */
+  .border-accent-hover {
+    transition: border-color var(--duration-fast) var(--ease-out), box-shadow var(--duration-fast) var(--ease-out);
+  }
+  .border-accent-hover:hover {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  /* Background Accent Animation */
+  .bg-accent-hover {
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .bg-accent-hover:hover {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .bg-accent-hover-subtle {
+    transition: background-color var(--duration-fast) var(--ease-out);
+  }
+  .bg-accent-hover-subtle:hover {
+    background-color: var(--accent-soft);
+  }
 
   /* Shimmer Effect */
   .shimmer {
-    background: linear-gradient(90deg, var(--secondary) 25%, var(--surface-elevated) 50%, var(--secondary) 75%);
+    background: linear-gradient(90deg, var(--muted) 25%, var(--surface-elevated) 50%, var(--muted) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.5s infinite;
   }
@@ -352,8 +575,14 @@ input,
   .hover\:border-accent\/30:hover { border-color: rgb(var(--accent-rgb) / 0.3); }
   .hover\:bg-accent\/10:hover { background-color: rgb(var(--accent-rgb) / 0.1); }
   .hover\:bg-accent\/5:hover { background-color: rgb(var(--accent-rgb) / 0.05); }
+  .hover\:bg-gray-50:hover { background-color: #f9fafb; }
+  .dark\:hover\:bg-gray-50:hover { background-color: #1f2937; }
   .hover\:border-accent\/20:hover { border-color: rgb(var(--accent-rgb) / 0.2); }
 
+  /* Transform utilities */
+  .hover\:-translate-y-0\.5:hover { transform: translateY(-0.5rem); }
+  .hover\:-translate-y-1:hover { transform: translateY(-0.25rem); }
+  .hover\:-translate-y-2:hover { transform: translateY(-0.5rem); }
   .active\:scale-\[0\.97\]:active { transform: scale(0.97); }
   .active\:scale-\[0\.98\]:active { transform: scale(0.98); }
   .active\:scale-\[0\.99\]:active { transform: scale(0.99); }
@@ -362,6 +591,27 @@ input,
   .hover\:brightness-105:hover { filter: brightness(1.05); }
   .hover\:brightness-110:hover { filter: brightness(1.1); }
 
+  /* Card base styles */
+  .card-base {
+    @apply rounded-[12px] border bg-surface transition-all duration-normal ease-out;
+  }
+  .card-hover {
+    @apply hover:border-accent/50 hover:shadow-lg hover:-translate-y-1;
+  }
+  .card-interactive {
+    @apply card-base card-hover press-scale cursor-pointer;
+  }
+
+  /* Button enhancements */
+  .btn-primary {
+    @apply bg-accent text-accent-foreground hover:brightness-105 shadow-sm press-scale transition-all duration-fast;
+  }
+  .btn-outline {
+    @apply border-2 border-accent text-accent bg-transparent hover:bg-accent/10 press-scale transition-all duration-fast;
+  }
+  .btn-ghost {
+    @apply bg-transparent hover:bg-surface-elevated press-scale transition-all duration-fast;
+  }
 }
 
 /* ========================================
@@ -393,15 +643,15 @@ input,
    FULL-SCREEN MAP: keep controls clear of the floating UI
    ======================================== */
 
-.map-full .leaflet-left { left: auto; right: 1rem; }
-.map-full .leaflet-left .leaflet-control { margin-left: 0; margin-right: 0; }
+.map-full .leaflet-left { left: auto; right: 6px; }
 .map-full .leaflet-top { top: calc(9rem + env(safe-area-inset-top)); }
 .map-full .map-compass { top: calc(5.75rem + env(safe-area-inset-top)); right: 1rem; }
 /* The attribution belongs in the corner. Only the locate button and legend
    are lifted clear of the bottom sheet. */
 .map-full .leaflet-bottom { bottom: 0; }
 .map-full .leaflet-bottom.leaflet-right { right: 0; }
-.map-full .map-locate { bottom: calc(var(--sheet-height, 40vh) + 0.75rem); }
+.map-full .map-locate { bottom: calc(40dvh + 7.5rem + env(safe-area-inset-bottom)); }
+.map-full .heatmap-legend { bottom: calc(40dvh + 5.75rem + env(safe-area-inset-bottom)); }
 
 /* Phones on Chrome before 108 or Samsung Internet before 21 don't know the
    dvh unit and drop any rule using it. The map pages then had no height at
@@ -409,14 +659,16 @@ input,
 @supports not (height: 1dvh) {
   .h-\[100dvh\] { height: 100vh; }
   .min-h-\[100dvh\] { min-height: 100vh; }
+  .h-\[40dvh\] { height: 40vh; }
   .max-h-\[calc\(100dvh-2rem\)\] { max-height: calc(100vh - 2rem); }
+  .map-full .map-locate { bottom: calc(40vh + 7.5rem + env(safe-area-inset-bottom)); }
+  .map-full .heatmap-legend { bottom: calc(40vh + 5.75rem + env(safe-area-inset-bottom)); }
 }
 
 @media (min-width: 1024px) {
-  .map-full .map-locate { bottom: 2.25rem; }
-  .map-full .map-locate.left-4 { left: 450px; }
-  .map-full .leaflet-top { top: 9.25rem; }
-  .map-full .map-compass { top: 6rem; right: 1rem; }
+  .map-full .map-locate { bottom: 6rem; }
+  .map-full .map-locate.left-4 { left: 430px; }
+  .map-full .heatmap-legend { bottom: 6rem; left: 430px; }
 }
 
 /* ========================================
@@ -470,109 +722,6 @@ input,
 }
 
 /* ========================================
-   MAP LOOK: the street map is toned down so the pins are the only colour on
-   it, and flipped to a night map in dark mode. The filter sits on the tile
-   layer alone, so pins, cards and buttons keep their true colours.
-   ======================================== */
-.leaflet-container {
-  background: var(--map-ground);
-  font-family: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-}
-:root, [data-theme='light'] {
-  --map-ground: #e9e6df;
-  --heat-1: #ea8757;
-  --heat-2: #ee5a1c;
-  --heat-3: #bf3a06;
-  --heat-4: #7d2100;
-}
-[data-theme='dark'] {
-  --map-ground: #17171a;
-  --heat-1: #8a4326;
-  --heat-2: #c64a17;
-  --heat-3: #ff6a30;
-  --heat-4: #ffb08a;
-}
-.leaflet-tile-pane { filter: grayscale(0.88) sepia(0.12) contrast(0.88) brightness(1.06); }
-[data-theme='dark'] .leaflet-tile-pane { filter: invert(1) grayscale(0.92) contrast(0.82) brightness(0.72); }
-
-.leaflet-touch .leaflet-bar,
-.leaflet-bar {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 9999px;
-  box-shadow: var(--shadow-md);
-}
-.leaflet-touch .leaflet-bar a,
-.leaflet-bar a {
-  width: 44px;
-  height: 44px;
-  line-height: 44px;
-  background: var(--surface);
-  border-bottom-color: var(--border);
-  color: var(--foreground);
-  font-family: inherit;
-  font-weight: 500;
-}
-.leaflet-bar a:hover,
-.leaflet-bar a:focus { background: var(--secondary); color: var(--foreground); }
-.leaflet-bar a.leaflet-disabled { background: var(--surface); color: var(--border); }
-
-/* Pins. Orange with a number: people are skating. Small and plain: quiet. */
-.sesh-pin {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-}
-.sesh-pin::before { content: ''; position: absolute; inset: -14px; border-radius: 9999px; }
-.sesh-pin--quiet > span {
-  width: 14px;
-  height: 14px;
-  border-radius: 9999px;
-  background: var(--surface);
-  border: 3px solid var(--foreground);
-  transition: transform 150ms ease;
-}
-.sesh-pin--live > span {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 34px;
-  height: 34px;
-  padding: 0 9px;
-  border-radius: 9999px;
-  background: var(--accent);
-  color: var(--accent-foreground);
-  font-size: 16px;
-  font-weight: 800;
-  font-stretch: 115%;
-  font-variant-numeric: tabular-nums;
-  box-shadow: 0 0 0 3px var(--surface), 0 4px 14px rgba(0, 0, 0, 0.25);
-  transition: transform 150ms ease;
-}
-.sesh-pin--live::after {
-  content: '';
-  position: absolute;
-  width: 34px;
-  height: 34px;
-  border-radius: 9999px;
-  background: rgb(var(--accent-rgb) / 0.5);
-  z-index: -1;
-  animation: sesh-pin-pulse 2.4s ease-out infinite;
-}
-@keyframes sesh-pin-pulse {
-  from { transform: scale(1); opacity: 0.8; }
-  to { transform: scale(2.3); opacity: 0; }
-}
-.sesh-pin.is-hovered > span { transform: scale(1.18); }
-.sesh-pin.is-selected > span {
-  transform: scale(1.25);
-  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--foreground);
-}
-
-/* ========================================
    MAP HOVER CARD - white in light mode, black in dark mode
    ======================================== */
 .sesh-popup .leaflet-popup-content-wrapper,
@@ -589,6 +738,15 @@ input,
   margin: 14px 16px;
 }
 
+[data-theme='dark'] .sesh-popup .leaflet-popup-content-wrapper,
+[data-theme='dark'] .sesh-popup .leaflet-popup-tip {
+  background: #000000;
+  color: #f4f4f5;
+}
+
+[data-theme='dark'] .sesh-popup .leaflet-popup-content-wrapper {
+  border: 1px solid var(--border);
+}
 
 /* ========================================
    MAP ATTRIBUTION - required by OpenStreetMap, kept legible bottom right
@@ -607,7 +765,7 @@ input,
 }
 
 .leaflet-control-attribution a {
-  color: var(--foreground);
+  color: var(--accent);
   text-decoration: none;
 }
 
@@ -687,66 +845,4 @@ html[data-splash] .sesh-splash.sesh-splash-out {
 }
 @keyframes sesh-splash-fallback {
   to { opacity: 0; visibility: hidden; }
-}
-
-
-/* ========================================
-   THE LINE: a spot drawn side-on from its obstacles (components/line).
-   Strokes keep one thickness at every size.
-   ======================================== */
-.sesh-line-stroke {
-  fill: none;
-  stroke: var(--foreground);
-  stroke-width: 2.5px;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-.sesh-line-ground { fill: rgb(var(--foreground-rgb) / 0.07); }
-.sesh-line-board path {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 3px;
-  stroke-linecap: round;
-}
-.sesh-line-board circle { fill: var(--accent); }
-
-.sesh-glyph path {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75px;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  vector-effect: non-scaling-stroke;
-}
-
-.sesh-line-draw { animation: sesh-line-draw 1100ms cubic-bezier(0.3, 0, 0.1, 1) both; }
-@keyframes sesh-line-draw {
-  from { clip-path: inset(0 100% 0 0); }
-  to { clip-path: inset(0); }
-}
-
-/* Bottom sheet over the maps (MapSheet). It runs under the tab bar, so every
-   height leaves room for it. */
-.map-sheet {
-  --tab-room: calc(5rem + env(safe-area-inset-bottom));
-}
-@media (max-width: 1023px) {
-  .map-sheet { height: var(--sheet-drag, 42vh); }
-  .map-sheet.is-settled { transition: height 320ms cubic-bezier(0.2, 0.9, 0.25, 1); }
-  .map-sheet.is-settled[data-snap='peek'] { height: calc(var(--sheet-peek) + var(--tab-room)); }
-  .map-sheet.is-settled[data-snap='half'] { height: 52vh; }
-  .map-sheet.is-settled[data-snap='full'] { height: calc(100% - 6rem - env(safe-area-inset-top)); }
-}
-
-.no-scrollbar { scrollbar-width: none; }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-
-/* On a live (orange) surface the page's ink flips with the theme but the
-   orange doesn't, so buttons there use one fixed dark ink in both themes. */
-.on-live {
-  --foreground: #160a04;
-  --foreground-rgb: 22 10 4;
-  --background: #ffffff;
-  --background-rgb: 255 255 255;
 }

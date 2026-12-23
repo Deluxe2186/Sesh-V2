@@ -48,8 +48,11 @@ export default function InstallBanner() {
   return (
     <div
       role="status"
-      className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-[24px] border bg-surface p-3 pl-4 shadow-lg lg:hidden"
+      className="fixed inset-x-3 bottom-[calc(6rem+env(safe-area-inset-bottom))] z-50 flex items-center gap-3 rounded-[12px] border bg-surface p-3 shadow-lg lg:hidden"
     >
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-accent text-lg font-bold text-accent-foreground">
+        s
+      </span>
       <p className="flex-1 text-sm">
         <span className="font-semibold">Install Sesh:</span> tap Share, then Add
         to Home Screen.

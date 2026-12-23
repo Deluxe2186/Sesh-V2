@@ -23,7 +23,7 @@ export function SeshToaster() {
       toastOptions={{
         classNames: {
           toast:
-            'group toast group-[.toaster]:bg-surface group-[.toaster]:text-foreground group-[.toaster]:border-border group-[.toaster]:rounded-[18px] group-[.toaster]:text-[15px]',
+            'group toast group-[.toaster]:bg-surface group-[.toaster]:text-foreground group-[.toaster]:border-border',
           description: 'group-[.toast]:text-muted',
         },
       }}

@@ -80,7 +80,7 @@ function Field({
 }
 
 const inputClass =
-  'mt-1.5 min-h-[48px] w-full rounded-[14px] border border-input bg-surface px-3.5 py-2 text-base outline-none focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-foreground sm:text-sm';
+  'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent';
 
 function EditSpotForm({
   spot,
@@ -169,10 +169,10 @@ function EditSpotForm({
                 aria-pressed={on}
                 onClick={() => toggleObstacle(obstacle)}
                 className={cn(
-                  'min-h-[44px] rounded-full border px-3.5 text-sm font-medium transition-colors',
+                  'min-h-[40px] rounded-full border px-3.5 text-sm font-medium transition-all duration-fast press-scale',
                   on
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'border-border bg-background hover:border-foreground/40'
+                    ? 'border-accent bg-accent text-accent-foreground'
+                    : 'border-border bg-background hover:border-accent/40'
                 )}
               >
                 {obstacle}
@@ -260,7 +260,7 @@ function EditSpotForm({
 
       <div>
         <span className="text-sm font-medium">Location</span>
-        <p className="mb-2 text-sm text-muted">
+        <p className="mb-2 text-xs text-muted">
           Drag the pin to correct where the spot actually is.
         </p>
         <SpotMapPicker
@@ -278,7 +278,7 @@ function EditSpotForm({
 
       <div className="flex flex-wrap gap-2">
         <Button
-          className="min-h-[44px] rounded-full"
+          className="min-h-[44px] rounded-full press-scale"
           onClick={handleSave}
           disabled={saving}
         >
@@ -286,7 +286,7 @@ function EditSpotForm({
         </Button>
         <Button
           variant="ghost"
-          className="min-h-[44px] rounded-full"
+          className="min-h-[44px] rounded-full press-scale"
           onClick={onCancel}
           disabled={saving}
         >
@@ -377,7 +377,7 @@ function MediaStrip({
         <Button
           type="button"
           variant="outline"
-          className="min-h-[44px] rounded-full"
+          className="min-h-[40px] rounded-full press-scale"
           onClick={() => inputRef.current?.click()}
           disabled={busy}
         >
@@ -395,7 +395,7 @@ function MediaStrip({
       </div>
 
       {order.length > 1 && (
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-xs text-muted">
           Use the arrows to set the order. The first file is the cover on the spot page; the
           first photo is the thumbnail in lists and link previews.
         </p>
@@ -478,7 +478,7 @@ function MediaStrip({
                   </span>
                 )}
               </div>
-              <span className="h-3 text-center text-[10px] font-medium leading-3 text-foreground">
+              <span className="h-3 text-center text-[10px] font-medium leading-3 text-accent">
                 {[index === 0 && 'Cover', media.id === thumbnailId && 'Thumbnail']
                   .filter(Boolean)
                   .join(' · ')}
@@ -550,7 +550,7 @@ function SubmissionCard({
   });
 
   return (
-    <article className="rounded-[24px] border bg-surface p-5">
+    <article className="rounded-[16px] border bg-surface p-5 animate-fade-in-up">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h2 className="truncate text-lg font-bold font-display">{spot.name}</h2>
@@ -635,7 +635,7 @@ function SubmissionCard({
       <footer className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
         <Button
           variant="outline"
-          className="min-h-[44px] rounded-full"
+          className="min-h-[44px] rounded-full press-scale"
           onClick={() => setEditing((v) => !v)}
           disabled={busy}
         >
@@ -645,7 +645,7 @@ function SubmissionCard({
         {spot.status !== 'approved' && (
           <Button
             type="button"
-            className="min-h-[44px] rounded-full"
+            className="min-h-[44px] rounded-full press-scale"
             onClick={() => decide('approved')}
             disabled={busy}
           >
@@ -662,7 +662,7 @@ function SubmissionCard({
               <Button
                 type="button"
                 variant="destructive"
-                className="min-h-[44px] rounded-full"
+                className="min-h-[40px] rounded-full press-scale"
                 onClick={() => decide('rejected')}
                 disabled={busy}
               >
@@ -671,7 +671,7 @@ function SubmissionCard({
               <Button
                 type="button"
                 variant="ghost"
-                className="min-h-[44px] rounded-full"
+                className="min-h-[40px] rounded-full press-scale"
                 onClick={() => setConfirmReject(false)}
                 disabled={busy}
               >
@@ -682,7 +682,7 @@ function SubmissionCard({
             <Button
               type="button"
               variant="outline"
-              className="min-h-[44px] rounded-full"
+              className="min-h-[44px] rounded-full press-scale"
               onClick={() => setConfirmReject(true)}
               disabled={busy}
             >
@@ -692,7 +692,7 @@ function SubmissionCard({
           ))}
         {spot.status === 'approved' && (
           <Link href={`/spot/${spot.id}`} className="ml-auto">
-            <Button variant="ghost" className="min-h-[44px] rounded-full">
+            <Button variant="ghost" className="min-h-[44px] rounded-full press-scale">
               View on Sesh
             </Button>
           </Link>
@@ -738,7 +738,7 @@ function EditRequestCard({
   });
 
   return (
-    <article className="rounded-[24px] border bg-surface p-5">
+    <article className="rounded-[16px] border bg-surface p-5 animate-fade-in-up">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h3 className="truncate text-base font-bold font-display">{request.spotName}</h3>
@@ -834,7 +834,7 @@ function EditRequestCard({
       {request.status === 'open' && (
         <footer className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
           <Button
-            className="min-h-[44px] rounded-full"
+            className="min-h-[44px] rounded-full press-scale"
             onClick={() => resolve(true)}
             disabled={busy}
           >
@@ -846,7 +846,7 @@ function EditRequestCard({
               <span className="text-sm">Discard this suggestion?</span>
               <Button
                 variant="destructive"
-                className="min-h-[44px] rounded-full"
+                className="min-h-[40px] rounded-full press-scale"
                 onClick={() => resolve(false)}
                 disabled={busy}
               >
@@ -854,7 +854,7 @@ function EditRequestCard({
               </Button>
               <Button
                 variant="ghost"
-                className="min-h-[44px] rounded-full"
+                className="min-h-[40px] rounded-full press-scale"
                 onClick={() => setConfirmReject(false)}
                 disabled={busy}
               >
@@ -864,7 +864,7 @@ function EditRequestCard({
           ) : (
             <Button
               variant="outline"
-              className="min-h-[44px] rounded-full"
+              className="min-h-[44px] rounded-full press-scale"
               onClick={() => setConfirmReject(true)}
               disabled={busy}
             >
@@ -873,7 +873,7 @@ function EditRequestCard({
             </Button>
           )}
           <Link href={`/spot/${request.spotId}`} className="ml-auto">
-            <Button variant="ghost" className="min-h-[44px] rounded-full">
+            <Button variant="ghost" className="min-h-[44px] rounded-full press-scale">
               View spot
             </Button>
           </Link>
@@ -940,7 +940,7 @@ export default function BackroomPage() {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 space-y-6">
       <header>
-        <h1 className="type-poster text-[clamp(2.25rem,7vw,4.5rem)] leading-[0.95]">Review queue</h1>
+        <h1 className="text-2xl font-bold font-display">Review queue</h1>
         <p className="mt-1 text-sm text-muted">
           Every spot anyone has submitted, and every correction skaters have
           suggested. Approving puts it on the map.
@@ -961,10 +961,10 @@ export default function BackroomPage() {
             onClick={() => setTab(option.value)}
             aria-pressed={tab === option.value}
             className={cn(
-              'min-h-[44px] rounded-full border px-4 text-sm font-semibold transition-colors',
+              'min-h-[44px] rounded-full border px-4 text-sm font-semibold transition-all duration-fast press-scale',
               tab === option.value
-                ? 'border-foreground bg-foreground text-background'
-                : 'border-border bg-surface hover:border-foreground/40'
+                ? 'border-accent bg-accent text-accent-foreground'
+                : 'border-border bg-surface hover:border-accent/40'
             )}
           >
             {option.label}
@@ -976,7 +976,7 @@ export default function BackroomPage() {
         loading ? (
           <p className="text-sm text-muted">Loading suggestions…</p>
         ) : editRequests.length === 0 ? (
-          <div className="rounded-[24px] border border-dashed p-10 text-center">
+          <div className="rounded-[16px] border border-dashed p-10 text-center">
             <p className="text-sm font-medium">No suggestions yet</p>
             <p className="mt-1 text-sm text-muted">
               Skaters can suggest corrections from any spot page.
@@ -999,10 +999,10 @@ export default function BackroomPage() {
             onClick={() => setFilter(option.value)}
             aria-pressed={filter === option.value}
             className={cn(
-              'min-h-[44px] rounded-full border px-4 text-sm font-medium transition-colors',
+              'min-h-[40px] rounded-full border px-4 text-sm font-medium transition-all duration-fast press-scale',
               filter === option.value
-                ? 'border-foreground bg-foreground text-background'
-                : 'border-border bg-surface hover:border-foreground/40'
+                ? 'border-accent bg-accent text-accent-foreground'
+                : 'border-border bg-surface hover:border-accent/40'
             )}
           >
             {option.label}
@@ -1013,7 +1013,7 @@ export default function BackroomPage() {
       {loading ? (
         <p className="text-sm text-muted">Loading submissions…</p>
       ) : spots.length === 0 ? (
-        <div className="rounded-[24px] border border-dashed p-10 text-center">
+        <div className="rounded-[16px] border border-dashed p-10 text-center">
           <MapPin className="mx-auto mb-3 h-6 w-6 text-muted" />
           <p className="text-sm font-medium">Nothing to review</p>
           <p className="mt-1 text-sm text-muted">

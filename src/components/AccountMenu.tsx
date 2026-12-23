@@ -46,13 +46,13 @@ function GuestActions() {
     <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
       <Link
         href={loginHref}
-        className="flex h-11 items-center whitespace-nowrap rounded-full px-1.5 text-[13px] font-semibold text-foreground sm:text-sm transition-colors hover:bg-secondary sm:px-3"
+        className="flex h-11 items-center whitespace-nowrap rounded-full px-1.5 text-[13px] font-semibold text-foreground sm:text-sm transition-colors hover:bg-secondary sm:px-3 lg:h-9"
       >
         Log in
       </Link>
       <Link
         href="/signup"
-        className="flex h-11 items-center whitespace-nowrap rounded-full bg-foreground px-4 text-[13px] font-semibold sm:text-sm text-background press-scale"
+        className="flex h-11 items-center whitespace-nowrap rounded-full bg-accent px-3 text-[13px] font-semibold sm:text-sm text-accent-foreground press-scale sm:px-4 lg:h-9"
       >
         Get started
       </Link>
@@ -91,7 +91,7 @@ function SignedInMenu({
           type="button"
           aria-label="Account menu"
           className={cn(
-            'flex h-11 w-11 items-center justify-center rounded-full bg-secondary text-[13px] font-bold text-foreground transition-colors hover:bg-foreground hover:text-background press-scale',
+            'flex h-11 w-11 items-center justify-center rounded-full bg-accent text-xs font-bold text-accent-foreground press-scale',
             className
           )}
           title={`@${handle}`}

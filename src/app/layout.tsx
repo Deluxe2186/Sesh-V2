@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Archivo } from 'next/font/google';
+import { Inter, Space_Grotesk } from 'next/font/google';
 import { AuthProvider } from '@/components/AuthProvider';
 import InstallBanner from '@/components/InstallBanner';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
@@ -10,14 +10,17 @@ import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
 import './globals.css';
 
-// One variable file covers everything: normal width for text, expanded width
-// for headings and numbers (see --font-width-display in globals.css). Loading
-// one family instead of two also keeps the first visit light on mobile data.
-const archivo = Archivo({
+const inter = Inter({
   subsets: ['latin'],
-  axes: ['wdth'],
+  weight: ['400', '500', '600', '700'],
   display: 'swap',
-  variable: '--font-archivo',
+  variable: '--font-inter',
+});
+const spaceGrotesk = Space_Grotesk({
+  subsets: ['latin'],
+  weight: ['500', '600', '700'],
+  display: 'swap',
+  variable: '--font-space-grotesk',
 });
 const TITLE = 'Sesh | Live skate spots in Lagos';
 const DESCRIPTION =
@@ -116,7 +119,7 @@ export default function RootLayout({
     : null;
 
   return (
-    <html lang="en" data-theme="light" suppressHydrationWarning className={archivo.variable}>
+    <html lang="en" data-theme="light" suppressHydrationWarning className={`${inter.variable} ${spaceGrotesk.variable}`}>
       <head>
         {/* Open the connections the first screen needs before it asks for
             them. On a Lagos mobile connection the DNS and TLS handshake to

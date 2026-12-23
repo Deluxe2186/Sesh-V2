@@ -1,21 +1,36 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Pencil } from 'lucide-react';
+import { Edit, MapPin, Clock, Users, Plus, Check, Star, Target } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { createClient } from '@/lib/supabase/client';
+import { useSettings } from '@/lib/settings';
 import { formatDuration } from '@/lib/time';
 import { getSpots, getCurrentUser, updateProfile, getRecentSessions, getProfileStats } from '@/lib/api.client';
 import type { ProfileStats } from '@/lib/api.client';
 import type { Spot, Obstacle } from '@/types';
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import Segmented from '@/components/ui/segmented';
-import SpotLine from '@/components/line/SpotLine';
-import ObstacleGlyph from '@/components/line/ObstacleGlyph';
-import ObstaclePicker from '@/components/line/ObstaclePicker';
-import SpotThumb from '@/components/SpotThumb';
+import { Avatar, AvatarFallback } from '@/components/ui/avatar';
+import {
+  ToggleGroup,
+  ToggleGroupItem,
+} from '@/components/ui/toggle-group';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
+import { Toggle } from '@/components/ui/toggle';
 import { toast } from 'sonner';
 
 const STANCES: { value: 'Regular' | 'Goofy'; label: string }[] = [
@@ -29,9 +44,32 @@ const LEVELS: { value: 'Beginner' | 'Intermediate' | 'Advanced'; label: string }
   { value: 'Advanced', label: 'Advanced' },
 ];
 
+const OBSTACLES: Obstacle[] = [
+  'Stairs',
+  'Ramp',
+  'Rail',
+  'Ledge',
+  'Gap',
+  'Flatground',
+  'Bank',
+  'Manual pad',
+  'Bowl',
+];
+
+function getInitials(name: string): string {
+  return name
+    .split(' ')
+    .map((part) => part[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+}
+
 export default function ProfilePage() {
-  const { user } = useAuth();
+  const { user, logOut } = useAuth();
+  const { settings } = useSettings();
   const [isEditing, setIsEditing] = useState(false);
+  const [spots, setSpots] = useState<Spot[]>([]);
   const [recommendedSpots, setRecommendedSpots] = useState<Spot[]>([]);
   const [recentSessions, setRecentSessions] = useState<{
     spotName: string;
@@ -89,6 +127,7 @@ export default function ProfilePage() {
   useEffect(() => {
     async function loadData() {
       const spotsData = await getSpots();
+      setSpots(spotsData);
 
       // Get full user data from API
       const fullUserData = await getCurrentUser();
@@ -201,240 +240,327 @@ export default function ProfilePage() {
       setNotifyCosmetics(value);
       localStorage.setItem('notify-cosmetics', String(value));
     }
-    toast(value ? "We'll let you know" : 'Turned off');
+    toast.success("We'll let you know");
   };
 
   // Real counters from the user's own sessions and spots. Zero until they skate.
   const stats = [
-    { label: 'hours in sessions', value: String(profileStats.sessionHours) },
-    { label: 'sessions joined', value: String(profileStats.sessionsJoined) },
-    { label: 'spots visited', value: String(profileStats.spotsVisited) },
-    { label: 'spots added', value: String(profileStats.spotsAdded) },
+    { label: 'Session hours', value: `${profileStats.sessionHours}h`, icon: Clock },
+    { label: 'Spots visited', value: String(profileStats.spotsVisited), icon: MapPin },
+    { label: 'Spots added', value: String(profileStats.spotsAdded), icon: Plus },
+    { label: 'Sessions joined', value: String(profileStats.sessionsJoined), icon: Users },
   ];
 
-  const shownObstacles = isEditing
-    ? editableUser.preferredObstacles
-    : fullUser?.preferredObstacles ?? [];
-  const facts = [
-    `@${user?.handle ?? ''}`,
-    fullUser?.stance,
-    fullUser?.level,
-    memberNumber !== null && memberNumber <= 50 ? `Early member #${memberNumber}` : null,
-  ].filter(Boolean);
+  const initials = user ? getInitials(user.name) : '?';
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <header className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="type-poster break-words text-[clamp(2.25rem,7vw,4.5rem)] leading-[0.95]">
-            {fullUser?.name || user?.name}
-          </h1>
-          <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-base text-muted">
-            {facts.map((fact) => (
-              <li key={fact as string}>{fact}</li>
-            ))}
-          </ul>
-        </div>
-        {!isEditing && (
-          <Button variant="outline" onClick={handleEdit} className="self-start sm:self-auto">
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-            Edit profile
-          </Button>
-        )}
-      </header>
-
-      {/* Your own line, drawn from the obstacles you like. */}
-      {shownObstacles.length > 0 && (
-        <SpotLine obstacles={shownObstacles} labels draw className="-mx-4 mt-8 lg:mx-0" />
-      )}
-
-      {isEditing ? (
-        <form
-          className="mt-10 rounded-[28px] border bg-surface p-5 sm:p-8"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void handleSaveProfile();
-          }}
-        >
-          <h2 className="font-display text-xl font-bold">Edit profile</h2>
-          <div className="mt-6 grid gap-6 sm:grid-cols-2">
-            <div className="sm:col-span-2">
-              <label htmlFor="profile-name" className="mb-2 block text-sm font-semibold">
-                Name
-              </label>
-              <Input
-                id="profile-name"
-                autoComplete="name"
-                value={editableUser.name}
-                onChange={(e) => setEditableUser({ ...editableUser, name: e.target.value })}
-              />
+    <div className="space-y-6 animate-stagger-fade-in">
+      {/* Header Card */}
+      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-1 animate-fade-in-up">
+        <CardContent className="pt-6">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="flex items-center gap-4 stagger-1 animate-fade-in-right">
+              <Avatar className="h-20 w-20 transition-transform duration-fast hover:scale-105 press-scale">
+                <AvatarFallback className="text-2xl font-bold bg-accent text-accent-foreground">
+                  {initials}
+                </AvatarFallback>
+              </Avatar>
+              <div>
+                {isEditing ? (
+                  <>
+                    <input
+                      type="text"
+                      value={editableUser.name || ''}
+                      onChange={(e) =>
+                        setEditableUser({ ...editableUser, name: e.target.value })
+                      }
+                      className="text-2xl font-bold font-display bg-transparent border-none outline-none focus:ring-2 focus:ring-accent rounded px-1 transition-all duration-fast"
+                    />
+                    <p className="text-sm text-muted">@{user?.handle}</p>
+                  </>
+                ) : (
+                  <>
+                    <h2 className="text-2xl font-bold font-display stagger-2 animate-fade-in-up">{user?.name}</h2>
+                    <p className="text-sm text-muted stagger-3 animate-fade-in-up">@{user?.handle}</p>
+                    {memberNumber !== null && memberNumber <= 50 && (
+                      <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-accent/10 px-3 py-1 text-xs font-semibold text-accent animate-scale-in">
+                        <Star className="h-3 w-3" />
+                        Early member #{memberNumber}
+                      </span>
+                    )}
+                  </>
+                )}
+              </div>
             </div>
-            <div>
-              <p className="mb-2 text-sm font-semibold" aria-hidden="true">
-                Stance
-              </p>
-              <Segmented
-                label="Stance"
-                value={editableUser.stance}
-                onChange={handleStanceChange}
-                options={STANCES}
-              />
-            </div>
-            <div>
-              <p className="mb-2 text-sm font-semibold" aria-hidden="true">
-                Level
-              </p>
-              <Segmented
-                label="Level"
-                value={editableUser.level}
-                onChange={handleLevelChange}
-                options={LEVELS}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <p id="profile-obstacles" className="mb-2 text-sm font-semibold">
-                What do you like to skate?
-              </p>
-              <ObstaclePicker
-                labelledBy="profile-obstacles"
-                value={editableUser.preferredObstacles}
-                onToggle={handleObstacleToggle}
-                className="sm:grid-cols-5 lg:grid-cols-9"
-              />
+            <div className="flex items-center gap-2 stagger-4 animate-fade-in-left">
+              <Badge variant="secondary" className="gap-1 press-scale transition-all duration-fast hover:border-accent/30">
+                <MapPin className="h-3 w-3" />
+                Lagos
+              </Badge>
+              {isEditing ? (
+                <div className="flex gap-2">
+                  <Button variant="outline" size="sm" onClick={handleCancelEdit} className="press-scale">
+                    Cancel
+                  </Button>
+                  <Button size="sm" onClick={handleSaveProfile} className="press-scale hover-lift">
+                    Save
+                  </Button>
+                </div>
+              ) : (
+                <Button variant="outline" size="sm" onClick={handleEdit} className="press-scale hover-lift">
+                  <Edit className="mr-2 h-4 w-4 transition-transform duration-fast hover:rotate-90" />
+                  Edit profile
+                </Button>
+              )}
             </div>
           </div>
-          <div className="mt-8 flex gap-2">
-            <Button type="submit">Save profile</Button>
-            <Button type="button" variant="ghost" onClick={handleCancelEdit}>
-              Cancel
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <dl className="mt-10 grid grid-cols-2 gap-y-6 border-y py-6 sm:grid-cols-4 sm:divide-x">
-          {stats.map((stat) => (
-            <div key={stat.label} className="flex flex-col-reverse sm:px-6 sm:first:pl-0">
-              <dt className="mt-1 text-sm text-muted">{stat.label}</dt>
-              <dd className="type-poster text-[40px] leading-none tabular-nums">{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
-      )}
+        </CardContent>
+      </Card>
 
-      <section aria-labelledby="recommended-heading" className="mt-12">
-        <h2 id="recommended-heading" className="font-display text-xl font-bold">
-          Spots you might like
-        </h2>
-        {recommendedSpots.length > 0 ? (
-          <ul className="mt-4 grid gap-x-5 gap-y-8 sm:grid-cols-3">
-            {recommendedSpots.map((spot) => {
-              const matches = spot.obstacles.filter((o) =>
-                fullUser?.preferredObstacles?.includes(o)
-              );
-              return (
-                <li key={spot.id}>
-                  <Link href={`/spot/${spot.id}`} className="group block rounded-[24px]">
-                    <SpotThumb spot={spot} className="aspect-[4/3] w-full rounded-[24px]" />
-                    <span className="mt-3 block truncate text-lg font-semibold leading-snug group-hover:underline group-hover:underline-offset-4">
-                      {spot.name}
-                    </span>
-                    <span className="block text-[15px] text-muted">{spot.area}</span>
-                    <span className="mt-1.5 flex items-center gap-2 text-[15px]">
-                      <ObstacleGlyph obstacle={matches[0]} />
-                      {matches.join(', ')}
-                    </span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <p className="mt-2 max-w-prose text-[15px] text-muted">
-            Pick the obstacles you like in Edit profile, and spots that have them show up here.
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby="recent-heading" className="mt-12">
-        <h2 id="recent-heading" className="font-display text-xl font-bold">
-          Recent sessions
-        </h2>
-        {recentSessions.length > 0 ? (
-          <ul className="mt-2 divide-y">
-            {recentSessions.map((session, i) => (
-              <li key={i} className="flex items-center justify-between gap-4 py-3.5">
-                <span className="min-w-0">
-                  <span className="block truncate font-semibold">{session.spotName}</span>
-                  <span className="block truncate text-sm text-muted">{session.area}</span>
-                </span>
-                <span className="shrink-0 text-right">
-                  <span className="block font-semibold tabular-nums">
-                    {formatDuration(session.durationMin)}
-                  </span>
-                  <span className="block text-sm text-muted">{session.date}</span>
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 max-w-prose text-[15px] text-muted">
-            Sessions you join show up here.{' '}
-            <Link href="/explore" className="font-semibold text-foreground underline underline-offset-4">
-              Find one
-            </Link>
-          </p>
-        )}
-      </section>
-
-      <section aria-labelledby="soon-heading" className="mt-12">
-        <h2 id="soon-heading" className="font-display text-xl font-bold">
-          Coming soon
-        </h2>
-        <ul className="mt-2 divide-y">
-          <SoonRow
-            title="Weekly challenges"
-            body="Land the trick of the week and win prizes from brands"
-            pressed={notifyWeekly}
-            onChange={(value) => handleNotifyToggle('notifyWeekly', value)}
-          />
-          <SoonRow
-            title="Avatar and board customization"
-            body="Earn cosmetics through session hours"
-            pressed={notifyCosmetics}
-            onChange={(value) => handleNotifyToggle('notifyCosmetics', value)}
-          />
-        </ul>
-      </section>
-    </div>
-  );
-}
-
-function SoonRow({
-  title,
-  body,
-  pressed,
-  onChange,
-}: {
-  title: string;
-  body: string;
-  pressed: boolean;
-  onChange: (value: boolean) => void;
-}) {
-  return (
-    <li className="flex items-center justify-between gap-4 py-4">
-      <div className="min-w-0">
-        <p className="font-semibold">{title}</p>
-        <p className="text-[15px] text-muted">{body}</p>
+      {/* Stat Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 animate-stagger-fade-in">
+        {stats.map((stat, i) => (
+          <Card key={i} className="rounded-[12px] card-hover hover-lift-sm press-scale stagger-1 animate-fade-in-up" style={{ animationDelay: `${i * 80}ms` }}>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-accent/10 text-accent transition-all duration-fast group-hover:scale-110 group-hover:bg-accent/20">
+                  <stat.icon className="h-5 w-5" />
+                </div>
+                <div>
+                  <p className="text-2xl font-bold font-display stagger-1 animate-fade-in-up">{stat.value}</p>
+                  <p className="text-sm text-muted stagger-2 animate-fade-in-up">{stat.label}</p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
       </div>
-      <Button
-        variant={pressed ? 'default' : 'outline'}
-        aria-pressed={pressed}
-        aria-label={`Notify me about ${title.toLowerCase()}`}
-        onClick={() => onChange(!pressed)}
-        className="shrink-0"
-      >
-        Notify me
-      </Button>
-    </li>
+
+      {/* Skater Details Card */}
+      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-2 animate-fade-in-up">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
+            <Star className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
+            Skater details
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          {isEditing ? (
+            <div className="space-y-6 animate-stagger-fade-in">
+              {/* Stance */}
+              <div className="stagger-1 animate-fade-in-up">
+                <label className="text-sm font-medium mb-2 block">Stance</label>
+                <ToggleGroup
+                  type="single"
+                  value={editableUser.stance || 'Regular'}
+                  onValueChange={handleStanceChange}
+                  className="flex gap-2"
+                >
+                  {STANCES.map((s) => (
+                    <ToggleGroupItem
+                      key={s.value}
+                      value={s.value}
+                      className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast"
+                    >
+                      {s.label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+
+              {/* Level */}
+              <div className="stagger-2 animate-fade-in-up">
+                <label className="text-sm font-medium mb-2 block">Level</label>
+                <ToggleGroup
+                  type="single"
+                  value={editableUser.level || 'Beginner'}
+                  onValueChange={handleLevelChange}
+                  className="flex gap-2"
+                >
+                  {LEVELS.map((l) => (
+                    <ToggleGroupItem
+                      key={l.value}
+                      value={l.value}
+                      className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast"
+                    >
+                      {l.label}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+              </div>
+
+              {/* Preferred Obstacles */}
+              <div className="stagger-3 animate-fade-in-up">
+                <label className="text-sm font-medium mb-2 block">Preferred obstacles</label>
+                <div className="flex flex-wrap gap-2 animate-stagger-fade-in">
+                  {OBSTACLES.map((obstacle, index) => {
+                    const isSelected = editableUser.preferredObstacles?.includes(obstacle);
+                    return (
+                      <Toggle
+                        key={obstacle}
+                        pressed={isSelected}
+                        onPressedChange={() => handleObstacleToggle(obstacle)}
+                        className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast stagger-1 animate-fade-in-up"
+                        style={{ animationDelay: `${index * 40}ms` }}
+                      >
+                        {obstacle}
+                      </Toggle>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <dl className="grid gap-4 md:grid-cols-3 animate-stagger-fade-in">
+              <div className="stagger-1 animate-fade-in-up">
+                <dt className="text-sm text-muted">Stance</dt>
+                <dd className="mt-1 font-medium">{fullUser?.stance}</dd>
+              </div>
+              <div className="stagger-2 animate-fade-in-up">
+                <dt className="text-sm text-muted">Level</dt>
+                <dd className="mt-1 font-medium">{fullUser?.level}</dd>
+              </div>
+              <div className="stagger-3 animate-fade-in-up">
+                <dt className="text-sm text-muted">Preferred obstacles</dt>
+                <dd className="mt-1 flex flex-wrap gap-1.5 animate-stagger-fade-in">
+                  {fullUser?.preferredObstacles?.map((o, index) => (
+                    <Badge key={o} variant="outline" className="gap-1 press-scale transition-all duration-fast stagger-1 animate-fade-in-up" style={{ animationDelay: `${index * 50}ms` }}>
+                      {o}
+                    </Badge>
+                  ))}
+                </dd>
+              </div>
+            </dl>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Spots You Might Like */}
+      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-3 animate-fade-in-up">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
+            <Target className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
+            Spots you might like
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 animate-stagger-fade-in">
+            {recommendedSpots.length > 0 ? (
+              recommendedSpots.map((spot, index) => (
+                <Link
+                  key={spot.id}
+                  href={`/spot/${spot.id}`}
+                  className="block rounded-[12px] border bg-surface p-3 transition-all duration-fast card-hover hover-lift-sm press-scale stagger-1 animate-fade-in-up"
+                  style={{ animationDelay: `${index * 80}ms` }}
+                >
+                  <div className="flex gap-3">
+                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-[8px] bg-secondary transition-transform duration-fast group-hover:scale-105" />
+                    <div className="min-w-0 flex-1">
+                      <h3 className="truncate font-semibold font-display transition-colors duration-fast group-hover:text-accent">{spot.name}</h3>
+                      <p className="mt-0.5 flex items-center gap-1 text-sm text-muted">
+                        <MapPin className="h-3 w-3" />
+                        {spot.area}
+                      </p>
+                      <div className="mt-2 flex flex-wrap gap-1 animate-stagger-fade-in">
+                        {spot.obstacles.slice(0, 3).map((o, i) => (
+                          <Badge key={o} variant="outline" className="text-[11px] stagger-1 animate-fade-in-up" style={{ animationDelay: `${i * 40}ms` }}>
+                            {o}
+                          </Badge>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-sm text-muted">
+                        Matches your love of {fullUser?.preferredObstacles?.slice(0, 2).join(' and ') || 'your favorite obstacles'}
+                      </p>
+                    </div>
+                  </div>
+                </Link>
+              ))
+            ) : (
+              <div className="col-span-full text-center py-8 text-muted stagger-1 animate-fade-in-up">
+                No matching spots found. Add more preferred obstacles to get recommendations.
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Recent Sessions */}
+      <Card className="rounded-[12px] card-hover hover-lift-sm stagger-4 animate-fade-in-up">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
+            <Clock className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
+            Recent sessions
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0">
+          <div className="space-y-3 animate-stagger-fade-in">
+            {recentSessions.map((session, i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between rounded-full border px-4 py-2.5 text-sm hover:border-accent hover:bg-accent/5 transition-all duration-fast stagger-1 animate-fade-in-up press-scale"
+                style={{ animationDelay: `${i * 60}ms` }}
+              >
+                <div className="flex items-center gap-3">
+                  <span className="w-5 font-bold text-accent">{i + 1}</span>
+                  <div>
+                    <p className="font-medium">{session.spotName}</p>
+                    <p className="text-xs text-muted">{session.area}</p>
+                  </div>
+                </div>
+                <div className="text-right">
+                  <p className="font-medium">{formatDuration(session.durationMin)}</p>
+                  <p className="text-xs text-muted">{session.date}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Coming Soon */}
+      <Card className="rounded-[12px] border-border/50 card-hover hover-lift-sm stagger-5 animate-fade-in-up">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 stagger-1 animate-fade-in-up">
+            <Check className="h-5 w-5 text-accent transition-transform duration-fast hover:scale-110" />
+            Coming soon
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="pt-0 space-y-4 animate-stagger-fade-in">
+          {/* Weekly challenges */}
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-secondary stagger-1 animate-fade-in-up transition-all duration-fast hover:border-accent/30">
+            <div>
+              <p className="font-medium">Weekly challenges</p>
+              <p className="text-sm text-muted">
+                Land the trick of the week and win prizes from brands
+              </p>
+            </div>
+            <Toggle
+              pressed={notifyWeekly}
+              onPressedChange={(value) => handleNotifyToggle('notifyWeekly', value)}
+              className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast"
+            >
+              Notify me
+            </Toggle>
+          </div>
+
+          {/* Avatar and board customization */}
+          <div className="flex items-center justify-between p-4 rounded-lg border bg-secondary stagger-2 animate-fade-in-up transition-all duration-fast hover:border-accent/30">
+            <div>
+              <p className="font-medium">Avatar and board customization</p>
+              <p className="text-sm text-muted">
+                Earn cosmetics through session hours
+              </p>
+            </div>
+            <Toggle
+              pressed={notifyCosmetics}
+              onPressedChange={(value) => handleNotifyToggle('notifyCosmetics', value)}
+              className="data-[state=on]:bg-accent data-[state=on]:text-accent-foreground press-scale transition-all duration-fast"
+            >
+              Notify me
+            </Toggle>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
   );
 }

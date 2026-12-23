@@ -3,7 +3,7 @@ import MarketingNav from '@/components/MarketingNav';
 import { CONTACT_EMAIL, EFFECTIVE_DATE } from '@/content/legal-meta';
 
 export function H2({ children }: { children: React.ReactNode }) {
-  return <h2 className="mt-8 font-display text-xl font-bold">{children}</h2>;
+  return <h2 className="mt-8 font-display text-lg font-semibold">{children}</h2>;
 }
 
 export function UL({ children }: { children: React.ReactNode }) {
@@ -12,7 +12,7 @@ export function UL({ children }: { children: React.ReactNode }) {
 
 export function Mail() {
   return (
-    <a href={'mailto:' + CONTACT_EMAIL} className="font-medium underline underline-offset-4">
+    <a href={'mailto:' + CONTACT_EMAIL} className="text-accent hover:underline">
       {CONTACT_EMAIL}
     </a>
   );
@@ -32,20 +32,20 @@ export default function LegalPage({
     <div className="flex min-h-[100dvh] flex-col">
       <MarketingNav />
       <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-12">
-        <h1 className="type-poster text-[clamp(2.25rem,7vw,3.5rem)] leading-none">{title}</h1>
+        <h1 className="font-display text-3xl font-bold">{title}</h1>
         <p className="mt-2 text-sm text-muted">Effective {EFFECTIVE_DATE}</p>
-        <p className="mt-6 text-base leading-[170%]">{intro}</p>
-        <div className="flex flex-col gap-3 text-base leading-[170%]">{children}</div>
+        <p className="mt-6 text-sm leading-[170%]">{intro}</p>
+        <div className="flex flex-col gap-3 text-sm leading-[170%]">{children}</div>
         <p className="mt-12 border-t pt-6 text-sm text-muted">
-          <Link href="/terms" className="font-medium underline underline-offset-4">
+          <Link href="/terms" className="text-accent hover:underline">
             Terms of Use
           </Link>
           {' · '}
-          <Link href="/privacy" className="font-medium underline underline-offset-4">
+          <Link href="/privacy" className="text-accent hover:underline">
             Privacy Policy
           </Link>
           {' · '}
-          <Link href="/" className="font-medium underline underline-offset-4">
+          <Link href="/" className="text-accent hover:underline">
             Home
           </Link>
         </p>

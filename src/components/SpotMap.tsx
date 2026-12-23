@@ -2,7 +2,6 @@ import 'leaflet/dist/leaflet.css';
 import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
 
 import L from 'leaflet';
-import { Maximize } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import MapLocationControl from '@/components/MapLocationControl';
@@ -140,28 +139,28 @@ export default function SpotMap({
   }, [focusRequest, spots, containerReady]);
 
   function buildIcon(spot: Spot): L.DivIcon {
+    const isSelected = spot.id === selectedId;
+    const isHovered = spot.id === hoveredId;
     const isLive = spot.liveCount > 0;
+
+    const size = isSelected ? 36 : isHovered ? 34 : 26;
+    const bg = isSelected ? '#FF5A1F' : isLive ? '#FFFFFF' : '#9A9AA2';
+    const color = isSelected || !isLive ? '#FFFFFF' : '#FF5A1F';
+    const border = isHovered ? '3px solid #FF5A1F' : '2px solid #FFFFFF';
     const classes = [
-      'sesh-pin',
-      isLive ? 'sesh-pin--live' : 'sesh-pin--quiet',
-      spot.id === selectedId ? 'is-selected' : '',
-      spot.id === hoveredId ? 'is-hovered' : '',
+      'sesh-dot',
+      isLive ? 'sesh-dot--live' : '',
+      isSelected ? 'sesh-dot--selected' : '',
     ]
       .filter(Boolean)
       .join(' ');
-    const size = isLive ? 34 : 14;
 
     return L.divIcon({
       className: 'sesh-marker',
-      html: `<div class="${classes}"><span>${isLive ? spot.liveCount : ''}</span></div>`,
+      html: `<span class="${classes}" style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-weight:700;line-height:1;width:${size}px;height:${size}px;background:${bg};color:${color};border:${border};box-shadow:0 1px 3px rgba(0,0,0,0.25);">${spot.liveCount}</span>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
-  }
-
-  // Spots with people sit above quiet ones when pins overlap.
-  function zOffset(spot: Spot): number {
-    return (spot.id === selectedId ? 2000 : 0) + (spot.liveCount > 0 ? 1000 + spot.liveCount : 0);
   }
 
   useEffect(() => {
@@ -174,7 +173,6 @@ export default function SpotMap({
         const existing = markersRef.current[spot.id];
         if (existing) {
           existing.setIcon(buildIcon(spot));
-          existing.setZIndexOffset(zOffset(spot));
         }
       });
     });
@@ -199,11 +197,7 @@ export default function SpotMap({
       spots.forEach((spot) => {
         let marker = markersRef.current[spot.id];
         if (!marker) {
-          marker = L.marker([spot.lat, spot.lng], {
-            icon: buildIcon(spot),
-            zIndexOffset: zOffset(spot),
-            title: spot.liveCount > 0 ? `${spot.name}, ${spot.liveCount} skating now` : spot.name,
-          }).addTo(map);
+          marker = L.marker([spot.lat, spot.lng], { icon: buildIcon(spot) }).addTo(map);
           marker.on('click', () => onSelectRef.current?.(spot.id));
           marker.on('mouseover', () => onHoverRef.current?.(spot.id));
           marker.on('mouseout', () => onHoverRef.current?.(null));
@@ -221,7 +215,6 @@ export default function SpotMap({
           }
         } else {
           marker.setIcon(buildIcon(spot));
-          marker.setZIndexOffset(zOffset(spot));
         }
       });
     });
@@ -251,7 +244,7 @@ export default function SpotMap({
   return (
     <div
       style={{ height, width: '100%' }}
-      className={`relative z-0 isolate overflow-hidden ${fullBleed ? '' : 'rounded-[20px] border'}`}
+      className={`relative z-0 isolate overflow-hidden ${fullBleed ? '' : 'rounded-[12px] border'}`}
     >
       <div ref={containerRef} className="h-full w-full" />
       {showLocateMe && <MapLocationControl map={mapRef.current} onLocateMe={onLocateMe} />}
@@ -259,11 +252,14 @@ export default function SpotMap({
         <button
           type="button"
           onClick={resetToAllSpots}
-          className="map-compass absolute right-4 top-4 z-[1000] inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border bg-surface text-foreground shadow-md transition-colors hover:bg-secondary"
+          className="map-compass absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
           aria-label="Reset view to show all spots"
           title="Show all spots"
         >
-          <Maximize className="h-[18px] w-[18px]" aria-hidden="true" />
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+          </svg>
         </button>
       )}
     </div>

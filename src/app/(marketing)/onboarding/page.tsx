@@ -1,10 +1,9 @@
 'use client';
 
-import * as ToggleGroupPrimitive from '@radix-ui/react-toggle-group';
+import { MapPin, Check, ChevronRight } from 'lucide-react';
+import Link from 'next/link';
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import AuthShell from '@/components/AuthShell';
-import ObstaclePicker from '@/components/line/ObstaclePicker';
 import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
@@ -58,6 +57,18 @@ const LEVEL_OPTIONS: LevelOption[] = [
     label: 'Advanced',
     description: 'Landing tricks on stairs and rails',
   },
+];
+
+const OBSTACLE_OPTIONS: Obstacle[] = [
+  'Stairs',
+  'Ramp',
+  'Rail',
+  'Ledge',
+  'Gap',
+  'Flatground',
+  'Bank',
+  'Manual pad',
+  'Bowl',
 ];
 
 export default function OnboardingPage() {
@@ -158,103 +169,168 @@ export default function OnboardingPage() {
   }
 
   return (
-    <AuthShell
-      wide
-      title="How do you skate?"
-      intro="It helps other skaters at a spot know who is there. You can change it any time in Profile."
-    >
-      <div className="flex flex-col gap-10">
-        <Choice
-          legend="Stance"
-          options={STANCE_OPTIONS}
-          value={selectedStance}
-          onChange={handleStanceSelect}
-          columns="grid-cols-2"
-          hint="Not sure? Imagine sliding on a smooth floor in socks. The foot you'd put forward is your lead foot: left is Regular, right is Goofy."
-        />
-        <Choice
-          legend="Level"
-          options={LEVEL_OPTIONS}
-          value={selectedLevel}
-          onChange={handleLevelSelect}
-          columns="sm:grid-cols-3"
-        />
+    <div className="flex min-h-[100dvh] flex-col">
+      <MarketingNav />
+      <main className="flex flex-1 items-center justify-center px-6 py-16 animate-fade-in-up">
+        <div className="w-full max-w-md animate-stagger-fade-in">
+          <div className="rounded-[12px] border bg-surface p-8 card-hover hover-lift-sm stagger-1 animate-fade-in-up">
+            {/* Logo */}
+            <div className="flex h-12 w-12 items-center justify-center rounded-full border border-accent mx-auto mb-6 stagger-2 animate-fade-in-up">
+              <MapPin className="h-6 w-6 text-accent" />
+            </div>
 
-        <div>
-          <h2 id="onboarding-obstacles" className="font-display text-lg font-bold">
-            What do you like to skate?
-          </h2>
-          <p className="mb-3 mt-0.5 text-[15px] text-muted">
-            Optional. We use this to suggest spots that suit you.
-          </p>
-          <ObstaclePicker
-            labelledBy="onboarding-obstacles"
-            value={selectedObstacles}
-            onToggle={toggleObstacle}
-          />
+            {/* Heading */}
+            <div className="text-center stagger-3 animate-fade-in-up">
+              <h1 className="text-2xl font-bold font-display">Set up your profile</h1>
+              <p className="mt-2 text-sm text-muted max-w-xs mx-auto">
+                This helps other skaters at a spot know who is there. You can change it any time in Profile.
+              </p>
+            </div>
+
+            {/* Progress indicator */}
+            <div className="mt-6 flex items-center justify-center gap-2 stagger-4 animate-fade-in-up">
+              <span className={cn(
+                'h-2 w-2 rounded-full transition-colors duration-fast',
+                selectedStance ? 'bg-accent' : 'bg-border'
+              )} />
+              <span className="h-px w-12 bg-border" />
+              <span className={cn(
+                'h-2 w-2 rounded-full transition-colors duration-fast',
+                selectedLevel ? 'bg-accent' : 'bg-border'
+              )} />
+              <span className="h-px w-12 bg-border" />
+              <span className={cn(
+                'h-2 w-2 rounded-full transition-colors duration-fast',
+                selectedObstacles.length > 0 ? 'bg-accent' : 'bg-border'
+              )} />
+            </div>
+
+            {/* Stance Selection */}
+            <fieldset className="mt-8 stagger-5 animate-fade-in-up">
+              <legend className="text-sm font-medium mb-4">What&apos;s your stance?</legend>
+              <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Stance">
+                {STANCE_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedStance === option.value}
+                    onClick={() => handleStanceSelect(option.value)}
+                    className={cn(
+                      'relative rounded-[12px] border p-4 text-left transition-all duration-fast press-scale hover-lift-sm min-h-[100px]',
+                      selectedStance === option.value
+                        ? 'border-accent bg-accent/5 shadow-[0_0_0_1px_var(--accent)]'
+                        : 'border-border bg-background hover:border-accent/30 hover:bg-surface-elevated'
+                    )}
+                    style={{ minHeight: '100px' }}
+                  >
+                    <span className="font-semibold font-display block mb-1">{option.label}</span>
+                    <span className="text-sm text-muted block whitespace-normal break-words">{option.description}</span>
+                    {selectedStance === option.value && (
+                      <span className="absolute top-3 right-3 animate-scale-in">
+                        <Check className="h-5 w-5 text-accent" />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {/* Stance Help */}
+            <p className="mt-3 text-center text-xs text-muted stagger-6 animate-fade-in-up">
+              Not sure? Imagine sliding on a smooth floor in socks. The foot you&apos;d put forward is your lead foot:
+              left is Regular, right is Goofy.
+            </p>
+
+            {/* Level Selection */}
+            <fieldset className="mt-8 stagger-7 animate-fade-in-up">
+              <legend className="text-sm font-medium mb-4">What&apos;s your level?</legend>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3" role="radiogroup" aria-label="Skill level">
+                {LEVEL_OPTIONS.map((option) => (
+                  <button
+                    key={option.value}
+                    type="button"
+                    role="radio"
+                    aria-checked={selectedLevel === option.value}
+                    onClick={() => handleLevelSelect(option.value)}
+                    className={cn(
+                      'relative rounded-[12px] border p-3 text-center transition-all duration-fast press-scale hover-lift-sm min-h-[90px] flex flex-col justify-center',
+                      selectedLevel === option.value
+                        ? 'border-accent bg-accent/5 shadow-[0_0_0_1px_var(--accent)]'
+                        : 'border-border bg-background hover:border-accent/30 hover:bg-surface-elevated'
+                    )}
+                    style={{ minHeight: '90px' }}
+                  >
+                    <span className="font-semibold font-display block mb-1">{option.label}</span>
+                    <span className="text-xs text-muted leading-relaxed whitespace-normal break-words">{option.description}</span>
+                    {selectedLevel === option.value && (
+                      <span className="absolute top-2 right-2 animate-scale-in">
+                        <Check className="h-4 w-4 text-accent" />
+                      </span>
+                    )}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+
+            {/* Preferred obstacles */}
+            <fieldset className="mt-8 stagger-8 animate-fade-in-up">
+              <legend className="text-sm font-medium mb-1">What do you like to skate?</legend>
+              <p className="mb-4 text-xs text-muted">
+                Optional. We use this to suggest spots that suit you.
+              </p>
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Preferred obstacles">
+                {OBSTACLE_OPTIONS.map((obstacle) => {
+                  const isSelected = selectedObstacles.includes(obstacle);
+                  return (
+                    <button
+                      key={obstacle}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => toggleObstacle(obstacle)}
+                      className={cn(
+                        'inline-flex min-h-[40px] items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all duration-fast press-scale',
+                        isSelected
+                          ? 'border-accent bg-accent text-accent-foreground shadow-sm'
+                          : 'border-border bg-background hover:border-accent/30 hover:bg-surface-elevated'
+                      )}
+                    >
+                      {isSelected && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      {obstacle}
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+
+            {/* Buttons */}
+            <div className="mt-8 space-y-3 stagger-8 animate-fade-in-up">
+              <Button
+                type="button"
+                onClick={handleContinue}
+                disabled={!canContinue || saving}
+                className="w-full rounded-full press-scale hover-lift"
+              >
+                {saving ? 'Saving…' : 'Continue'}
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleSkip}
+                className="w-full rounded-full press-scale"
+              >
+                Skip for now
+              </Button>
+            </div>
+
+            {/* Privacy Note */}
+            <p className="mt-4 text-center text-xs text-muted stagger-9 animate-fade-in-up">
+              Other skaters only see this if you turn on Show me by name in Settings.
+            </p>
+          </div>
         </div>
-
-        <div>
-          <Button
-            type="button"
-            size="lg"
-            onClick={handleContinue}
-            disabled={!canContinue || saving}
-            className="w-full"
-          >
-            {saving ? 'Saving…' : canContinue ? 'Continue' : 'Pick a stance and level to continue'}
-          </Button>
-          <Button type="button" variant="ghost" onClick={handleSkip} className="mt-2 w-full">
-            Skip for now
-          </Button>
-          <p className="mt-4 text-center text-sm text-muted">
-            Other skaters only see this if you turn on Show me by name in Settings.
-          </p>
-        </div>
-      </div>
-    </AuthShell>
-  );
-}
-
-function Choice<T extends string>({
-  legend,
-  options,
-  value,
-  onChange,
-  columns,
-  hint,
-}: {
-  legend: string;
-  options: { value: T; label: string; description: string }[];
-  value: T | null;
-  onChange: (value: T) => void;
-  columns: string;
-  hint?: string;
-}) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="mb-3 font-display text-lg font-bold">{legend}</legend>
-      <ToggleGroupPrimitive.Root
-        type="single"
-        aria-label={legend}
-        value={value ?? ''}
-        onValueChange={(next) => next && onChange(next as T)}
-        className={cn('grid gap-2', columns)}
-      >
-        {options.map((option) => (
-          <ToggleGroupPrimitive.Item
-            key={option.value}
-            value={option.value}
-            className="group rounded-[18px] bg-secondary p-4 text-left transition-colors hover:bg-foreground/15 data-[state=on]:bg-foreground data-[state=on]:text-background"
-          >
-            <span className="block text-base font-bold">{option.label}</span>
-            <span className="mt-0.5 block text-[15px] leading-snug text-muted group-data-[state=on]:text-background/80">
-              {option.description}
-            </span>
-          </ToggleGroupPrimitive.Item>
-        ))}
-      </ToggleGroupPrimitive.Root>
-      {hint && <p className="mt-3 text-[15px] text-muted">{hint}</p>}
-    </fieldset>
+      </main>
+    </div>
   );
 }

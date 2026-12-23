@@ -51,18 +51,9 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      // Tailwind 3.3 has no 15, 35... steps, and drops classes that use them.
-      opacity: { 15: '0.15', 85: '0.85' },
       fontFamily: {
-        display: ['var(--font-archivo)', 'sans-serif'],
-        sans: ['var(--font-archivo)', 'sans-serif'],
-      },
-      // Orange words need a darker orange than orange fills do to stay
-      // readable on a light page, so text-accent has its own colour.
-      textColor: {
-        accent: cssVarColor('accent-text') as unknown as string,
-        live: cssVarColor('live-text') as unknown as string,
-        warning: cssVarColor('warning-text') as unknown as string,
+        display: ['var(--font-space-grotesk)', 'sans-serif'],
+        sans: ['var(--font-inter)', 'sans-serif'],
       },
       // Every colour comes from a CSS variable (so light/dark switching works).
       // The function form is required so opacity modifiers such as bg-accent/20
@@ -81,7 +72,6 @@ const config: Config = {
       },
     },
   },
-  // Dialogs, menus and selects already use its animate-in classes.
-  plugins: [require('tailwindcss-animate')],
+  plugins: [],
 };
 export default config;

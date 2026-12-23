@@ -1,11 +1,13 @@
 'use client';
 
+import { Bell, BellRing } from 'lucide-react';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
-import { SettingRow, SettingsSection, SwitchRow } from '@/components/settings/parts';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import PushHelpDialog from '@/components/push/PushHelpDialog';
 import { getEmailReminders, setEmailReminders } from '@/lib/plans';
 import {
@@ -31,7 +33,7 @@ const ENABLE_ERRORS: Partial<Record<EnableResult, string>> = {
   failed: "Couldn't turn on notifications. Try again.",
 };
 
-/** Settings section: how Sesh reaches you. */
+/** Settings card: how Sesh reaches you. */
 export default function NotificationSettings() {
   const { user } = useAuth();
   const [emailOn, setEmailOn] = useState<boolean | null>(null);
@@ -142,80 +144,102 @@ export default function NotificationSettings() {
   }
 
   return (
-    <SettingsSection title="Notifications" description="How Sesh tells you a session is on.">
-      <SwitchRow
-        title="Session reminders by email"
-        description={
-          <>
-            For sessions you planned or said you&apos;re in for: one about 2 hours before, one when
-            it starts
-            {user?.email ? (
-              <>
-                {' '}
-                (to <span className="break-all">{user.email}</span>)
-              </>
+    <Card className="rounded-[12px] p-0 card-hover hover-lift-sm stagger-3 animate-fade-in-up">
+      <CardHeader className="p-4 sm:p-6">
+        <CardTitle className="flex items-center gap-2">
+          <Bell className="h-5 w-5 text-accent" />
+          Notifications
+        </CardTitle>
+        <CardDescription>Choose how Sesh lets you know a session is on.</CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
+        <div className="-mx-3 flex items-center justify-between gap-4 rounded-lg px-3 py-2 transition-all duration-fast hover:bg-accent/5">
+          <div className="min-w-0 flex-1">
+            <p className="font-medium">Session reminders by email</p>
+            <p className="text-sm text-muted">
+              For sessions you planned or said you&apos;re in for: one email about 2 hours
+              before, one when it starts{user?.email ? <> (to <span className="break-all">{user.email}</span>)</> : ''}.
+            </p>
+          </div>
+          <Switch
+            checked={emailOn ?? true}
+            onCheckedChange={toggleEmail}
+            disabled={emailOn === null || saving}
+            aria-label="Session reminders by email"
+            className="shrink-0 press-scale"
+          />
+        </div>
+
+        <div className="space-y-3">
+          <div className="flex items-center justify-between gap-4">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Tell me when someone starts a session at a spot I follow</p>
+              <p className="text-sm text-muted">
+                A push notification, at most once every 3 hours per spot. It never says who.
+              </p>
+            </div>
+            <Switch
+              checked={pushOn ?? true}
+              onCheckedChange={togglePush}
+              disabled={pushOn === null}
+              aria-label="Tell me when someone starts a session at a spot I follow"
+              className="shrink-0 press-scale"
+            />
+          </div>
+
+          {pushOn && device !== 'checking' && (
+            <div
+              className={`flex flex-wrap items-center gap-3 rounded-[12px] border p-3 text-sm ${
+                device === 'on' ? 'border-live/40 text-foreground' : 'text-muted'
+              }`}
+            >
+              <BellRing className={`h-4 w-4 shrink-0 ${device === 'on' ? 'text-live' : 'text-muted'}`} />
+              <span className="min-w-0 flex-1">{deviceText[device]}</span>
+              {device === 'off' && (
+                <Button size="sm" className="press-scale" onClick={turnOnDevice}>
+                  Turn on here
+                </Button>
+              )}
+              {device === 'ios-needs-home-screen' && (
+                <Button size="sm" variant="outline" className="press-scale" onClick={() => setHelpOpen(true)}>
+                  Show me how
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div>
+            <p className="text-sm font-medium">Spots you follow</p>
+            {follows === null ? (
+              <div className="mt-2 h-10 animate-pulse rounded-[8px] bg-secondary" />
+            ) : follows.length === 0 ? (
+              <p className="mt-1 text-sm text-muted">
+                None yet. Tap <strong>Follow</strong> on a spot page to get alerts for it.
+              </p>
             ) : (
-              ''
-            )}
-            .
-          </>
-        }
-        checked={emailOn ?? true}
-        onChange={toggleEmail}
-        disabled={emailOn === null || saving}
-      />
-      <SwitchRow
-        title="Tell me when someone starts a session at a spot I follow"
-        description="A push notification, at most once every 3 hours per spot. It never says who."
-        checked={pushOn ?? true}
-        onChange={togglePush}
-        disabled={pushOn === null}
-      >
-        {pushOn && device !== 'checking' && (
-          <div className="mt-3 flex flex-wrap items-center gap-3 rounded-[16px] bg-secondary px-4 py-3 text-[15px]">
-            <span className="min-w-0 flex-1 basis-48">{deviceText[device]}</span>
-            {device === 'off' && <Button onClick={turnOnDevice}>Turn on here</Button>}
-            {device === 'ios-needs-home-screen' && (
-              <Button onClick={() => setHelpOpen(true)}>Show me how</Button>
+              <ul className="mt-1 divide-y">
+                {follows.map((f) => (
+                  <li key={f.spotId} className="flex min-h-[44px] items-center gap-3">
+                    <Link href={`/spot/${f.spotId}`} className="min-w-0 flex-1 truncate text-sm hover:text-accent">
+                      <span className="font-medium">{f.name}</span>
+                      {f.area && <span className="text-muted"> · {f.area}</span>}
+                    </Link>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-muted hover:text-destructive"
+                      onClick={() => handleUnfollow(f)}
+                    >
+                      Unfollow
+                    </Button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
-        )}
-      </SwitchRow>
-      <SettingRow
-        title="Spots you follow"
-        description={
-          follows?.length === 0 ? 'None yet. Tap Follow on a spot page to get alerts for it.' : undefined
-        }
-      >
-        {follows === null ? (
-          <div className="shimmer mt-2 h-10 rounded-[10px]" />
-        ) : (
-          follows.length > 0 && (
-            <ul className="mt-1 flex flex-col">
-              {follows.map((f) => (
-                <li key={f.spotId} className="flex items-center gap-3 py-0.5">
-                  <Link
-                    href={`/spot/${f.spotId}`}
-                    className="flex min-h-[44px] min-w-0 flex-1 items-center gap-2 text-[15px] hover:underline"
-                  >
-                    <span className="truncate font-medium">{f.name}</span>
-                    {f.area && <span className="shrink-0 text-muted">{f.area}</span>}
-                  </Link>
-                  <Button
-                    variant="ghost"
-                    aria-label={`Unfollow ${f.name}`}
-                    className="-mr-3 text-muted"
-                    onClick={() => handleUnfollow(f)}
-                  >
-                    Unfollow
-                  </Button>
-                </li>
-              ))}
-            </ul>
-          )
-        )}
-      </SettingRow>
+        </div>
+      </CardContent>
       <PushHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
-    </SettingsSection>
+    </Card>
   );
 }

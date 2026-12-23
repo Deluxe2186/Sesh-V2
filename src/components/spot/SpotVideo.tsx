@@ -37,7 +37,7 @@ export default function SpotVideo({
           href={src}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm font-medium underline underline-offset-2"
+          className="text-sm font-medium text-accent underline underline-offset-2"
         >
           Open video
         </a>

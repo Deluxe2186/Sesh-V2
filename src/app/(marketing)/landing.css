@@ -1,6 +1,6 @@
 /* ==========================================================================
    Sesh landing page
-   Shares the app's paper, ink and one orange, which only means live or go.
+   After-dark Lagos concrete: near-black, off-white ink, one orange accent.
    Every rule is scoped under .sl so nothing leaks into the app screens.
    ========================================================================== */
 
@@ -12,7 +12,7 @@ html:has(.sl) body {
 
 html[data-theme='dark']:has(.sl),
 html[data-theme='dark']:has(.sl) body {
-  background: #0e0e10;
+  background: #0b0b0a;
 }
 
 /* Light is the default; [data-theme='dark'] on <html> (set by the app's theme
@@ -28,9 +28,14 @@ html[data-theme='dark']:has(.sl) body {
   --sl-line: rgba(17, 17, 17, 0.12);
   --sl-line-2: rgba(17, 17, 17, 0.24);
   --sl-word-dim: #cbc6bb;
+  --sl-dots: rgba(17, 17, 17, 0.13);
+  --sl-grain: 0.05;
+  --sl-paper: #ffffff;
+  --sl-paper-ink: #111111;
+  --sl-shadow: 0 18px 40px rgba(17, 17, 17, 0.14);
   --sl-accent: #ff5a1f;
-  --sl-display: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
-  --sl-body: var(--font-archivo), ui-sans-serif, system-ui, sans-serif;
+  --sl-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --sl-body: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --sl-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --sl-gutter: clamp(20px, 4vw, 64px);
 
@@ -44,8 +49,8 @@ html[data-theme='dark']:has(.sl) body {
 }
 
 [data-theme='dark'] .sl {
-  --sl-bg: #0e0e10;
-  --sl-bg-2: #19191c;
+  --sl-bg: #0b0b0a;
+  --sl-bg-2: #141412;
   --sl-ink: #f4f2ec;
   --sl-on-ink: #0b0b0a;
   --sl-ink-80: rgba(244, 242, 236, 0.8);
@@ -54,6 +59,11 @@ html[data-theme='dark']:has(.sl) body {
   --sl-line: rgba(244, 242, 236, 0.12);
   --sl-line-2: rgba(244, 242, 236, 0.22);
   --sl-word-dim: #3d3c39;
+  --sl-dots: rgba(244, 242, 236, 0.1);
+  --sl-grain: 0.07;
+  --sl-paper: #f4f2ec;
+  --sl-paper-ink: #111111;
+  --sl-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
 }
 
 .sl ::selection {
@@ -78,8 +88,37 @@ html[data-theme='dark']:has(.sl) body {
 }
 
 .sl :focus-visible {
-  outline: 2px solid var(--sl-ink);
+  outline: 2px solid var(--sl-accent);
   outline-offset: 3px;
+  border-radius: 6px;
+}
+
+/* Film grain over everything: unifies the flat colours and kills banding. */
+.sl-grain {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: var(--sl-grain);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Halftone dot blobs, printed-zine style. One cached SVG used as a mask, so
+   the dots take any colour and follow the theme. */
+.sl-halftone {
+  position: absolute;
+  z-index: 0;
+  width: var(--size, 520px);
+  aspect-ratio: 1;
+  pointer-events: none;
+  background: var(--sl-dots);
+  -webkit-mask: url('/landing/halftone.svg') center / contain no-repeat;
+  mask: url('/landing/halftone.svg') center / contain no-repeat;
+}
+
+.sl-halftone--accent {
+  background: var(--sl-accent);
+  opacity: 0.9;
 }
 
 .sl-wrap {
@@ -92,25 +131,29 @@ html[data-theme='dark']:has(.sl) body {
   padding-right: var(--sl-gutter);
 }
 
-/* Poster type: wide and heavy, for titles only. */
-.sl-h1,
-.sl-h2,
-.sl-panel h3,
-.sl-final-title,
-.sl-logo,
-.sl-sheet a.sl-sheet-link {
-  font-family: var(--sl-display);
-  font-stretch: 125%;
-  font-weight: 800;
-  letter-spacing: -0.045em;
-  line-height: 0.95;
-  text-wrap: balance;
+/* Micro labels ------------------------------------------------------------ */
+.sl-label {
+  font-family: var(--sl-body);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--sl-ink-60);
 }
 
-.sl-label {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--sl-ink-60);
+.sl-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--sl-accent);
+  animation: sl-ping 2.2s ease-out infinite;
+}
+
+@keyframes sl-ping {
+  0% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0.55); }
+  70% { box-shadow: 0 0 0 9px rgba(255, 90, 31, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(255, 90, 31, 0); }
 }
 
 /* Buttons ----------------------------------------------------------------- */
@@ -155,16 +198,6 @@ html[data-theme='dark']:has(.sl) body {
   color: var(--sl-on-ink);
 }
 
-.sl-btn--ink {
-  padding: 0 24px;
-  background: var(--sl-ink);
-  color: var(--sl-on-ink);
-}
-
-.sl-btn--ink:hover {
-  background: color-mix(in srgb, var(--sl-ink) 86%, var(--sl-bg));
-}
-
 .sl-btn--primary .sl-btn-arrow {
   background: var(--sl-accent);
   color: #0b0b0a;
@@ -201,7 +234,7 @@ html[data-theme='dark']:has(.sl) body {
 }
 
 .sl-btn--sm {
-  min-height: 44px;
+  min-height: 40px;
   padding: 0 18px;
   font-size: 14px;
 }
@@ -234,7 +267,10 @@ html[data-theme='dark']:has(.sl) body {
 .sl-logo {
   justify-self: start;
   font-family: var(--sl-display);
-  font-size: 24px;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1;
 }
 
 .sl-logo span {
@@ -252,10 +288,10 @@ html[data-theme='dark']:has(.sl) body {
 }
 
 .sl-links a {
-  padding: 11px 16px;
+  padding: 9px 16px;
   border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 13.5px;
+  font-weight: 500;
   color: var(--sl-ink-80);
   transition: background-color 200ms ease, color 200ms ease;
 }
@@ -303,59 +339,63 @@ html[data-theme='dark']:has(.sl) body {
 /* Hero -------------------------------------------------------------------- */
 .sl-hero {
   position: relative;
-  padding-top: clamp(28px, 6vh, 72px);
-}
-
-.sl-h1 {
-  font-size: min(11.4vw, 164px);
-  line-height: 0.9;
-  white-space: nowrap;
-}
-
-.sl-h1-line {
-  display: inline-block;
-  overflow: hidden;
-  /* Room for the tight line height, taken back so the layout doesn't move. */
-  padding: 0.08em 0.04em 0.08em 0;
-  margin: -0.08em 0;
-  vertical-align: bottom;
-}
-
-.sl-h1-line > span {
-  display: block;
-}
-
-.sl-h1 em {
-  font-style: normal;
-}
-
-/* The drawing and what sits under it are one piece of ground. */
-.sl-hero-line {
-  margin-top: clamp(8px, 1.5vw, 24px);
-}
-
-.sl-hero-ground {
-  position: relative;
-  z-index: 1;
-  margin-top: -1px;
-  padding: clamp(28px, 4vw, 64px) 0 clamp(48px, 7vw, 104px);
-  background: color-mix(in srgb, var(--sl-ink) 7%, var(--sl-bg));
+  padding-top: clamp(28px, 5vh, 64px);
+  padding-bottom: clamp(40px, 6vh, 72px);
 }
 
 .sl-hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: clamp(32px, 5vw, 88px);
-  align-items: start;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  gap: clamp(32px, 4vw, 72px);
+  align-items: center;
+}
+
+.sl-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--sl-line);
+  background: color-mix(in srgb, var(--sl-bg-2) 60%, transparent);
+}
+
+.sl-h1 {
+  margin-top: 28px;
+  font-size: clamp(56px, 8.6vw, 148px);
+  font-weight: 700;
+  line-height: 0.86;
+  letter-spacing: -0.065em;
+  text-transform: uppercase;
+}
+
+.sl-h1-line {
+  display: block;
+  overflow: hidden;
+  padding-bottom: 0.04em;
+}
+
+.sl-h1-line > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.sl-h1 em {
+  font-style: normal;
+  color: var(--sl-accent);
 }
 
 .sl-lede {
-  max-width: 34rem;
-  font-size: clamp(18px, 1.7vw, 25px);
+  margin-top: 28px;
+  max-width: 30rem;
+  font-size: clamp(16px, 1.25vw, 18.5px);
+  line-height: 1.55;
+  color: var(--sl-ink-60);
+}
+
+.sl-lede strong {
+  color: var(--sl-ink);
   font-weight: 500;
-  line-height: 1.4;
-  letter-spacing: -0.01em;
-  text-wrap: pretty;
 }
 
 .sl-actions {
@@ -377,8 +417,8 @@ html[data-theme='dark']:has(.sl) body {
 }
 
 [data-theme='dark'] .sl {
-  --sl-map-bg: #19191c;
-  --sl-map-water: #0e0e10;
+  --sl-map-bg: #141412;
+  --sl-map-water: #0b0b0a;
   --sl-map-hatch: rgba(244, 242, 236, 0.05);
   --sl-map-dot: rgba(244, 242, 236, 0.09);
   --sl-map-road: rgba(244, 242, 236, 0.16);
@@ -389,12 +429,13 @@ html[data-theme='dark']:has(.sl) body {
 .sl-map {
   position: relative;
   display: block;
-  aspect-ratio: 6 / 4.6;
+  aspect-ratio: 6 / 5.4;
   border-radius: 28px;
   border: 1px solid var(--sl-line);
   background: var(--sl-map-bg);
   overflow: hidden;
   isolation: isolate;
+  box-shadow: 0 30px 60px -30px rgba(17, 17, 17, 0.25);
 }
 
 .sl-map-svg {
@@ -421,11 +462,16 @@ html[data-theme='dark']:has(.sl) body {
   stroke-width: 1;
 }
 
-span.sl-map-top {
+.sl-map-top {
   position: absolute;
   top: 18px;
   left: 18px;
+  right: 18px;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .sl-chip {
@@ -438,17 +484,19 @@ span.sl-map-top {
   border: 1px solid var(--sl-line);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--sl-ink-80);
   white-space: nowrap;
 }
 
 .sl-map-label {
   font-family: var(--sl-body);
-  font-size: 14px;
+  font-size: 10.5px;
   font-weight: 600;
-  fill: var(--sl-ink-60);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  fill: var(--sl-ink-40);
 }
 
 .sl-map-label.is-active {
@@ -456,6 +504,7 @@ span.sl-map-top {
 }
 
 .sl-map-label--water {
+  font-style: italic;
   font-weight: 500;
   fill: var(--sl-ink-40);
   opacity: 0.8;
@@ -516,11 +565,15 @@ span.sl-map-top {
   -webkit-backdrop-filter: blur(14px);
 }
 
-.sl-card-line {
+.sl-card-pin {
+  display: grid;
+  place-items: center;
   flex-shrink: 0;
-  width: 132px;
-  overflow: hidden;
-  border-radius: 12px;
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  background: var(--sl-accent);
+  color: #0b0b0a;
 }
 
 .sl-card-body {
@@ -540,7 +593,7 @@ span.sl-map-top {
 
 .sl-card-meta {
   margin-top: 3px;
-  font-size: 14px;
+  font-size: 12.5px;
   color: var(--sl-ink-60);
   white-space: nowrap;
   overflow: hidden;
@@ -584,6 +637,39 @@ span.sl-map-top {
   pointer-events: none;
 }
 
+/* Truth strip under the hero ----------------------------------------------- */
+.sl-strip {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--sl-line);
+  border-bottom: 1px solid var(--sl-line);
+}
+
+.sl-strip-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  min-height: 72px;
+}
+
+.sl-strip-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--sl-ink-80);
+  white-space: nowrap;
+}
+
+.sl-strip-item svg {
+  width: 18px;
+  height: 18px;
+  color: var(--sl-accent);
+  flex-shrink: 0;
+}
+
 /* Manifesto (scroll fill) ------------------------------------------------- */
 .sl-manifesto {
   position: relative;
@@ -593,12 +679,19 @@ span.sl-map-top {
 }
 
 .sl-manifesto-text {
-  max-width: 1160px;
+  max-width: 1080px;
+  margin: 28px auto 0;
+  text-align: center;
   font-family: var(--sl-display);
-  font-size: clamp(28px, 4.1vw, 62px);
-  font-weight: 700;
-  line-height: 1.14;
+  font-size: clamp(30px, 4.1vw, 62px);
+  font-weight: 500;
+  line-height: 1.16;
   letter-spacing: -0.035em;
+}
+
+.sl-manifesto .sl-label {
+  display: block;
+  text-align: center;
 }
 
 .sl-word {
@@ -620,92 +713,84 @@ span.sl-map-top {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 32px;
   align-items: end;
-  padding-bottom: clamp(28px, 4vw, 56px);
+  padding-bottom: 40px;
+  border-bottom: 1px solid var(--sl-line);
 }
 
 .sl-h2 {
-  font-size: clamp(36px, 5.2vw, 80px);
+  font-size: clamp(40px, 5.6vw, 92px);
+  font-weight: 700;
+  line-height: 0.9;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
 }
 
 .sl-section-head p {
   max-width: 26rem;
   justify-self: end;
-  font-size: 18px;
-  line-height: 1.5;
+  font-size: 16px;
+  line-height: 1.6;
   color: var(--sl-ink-60);
-}
-
-.sl-demo {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
-
-.sl-demo-card {
-  margin: 0;
-  overflow: hidden;
-  border-radius: 28px;
-  background: var(--sl-bg-2);
-  color: var(--sl-ink);
-}
-
-.sl-demo-card--live {
-  background: var(--sl-accent);
-  color: #160a04;
-}
-
-.sl-demo-card .sesh-line {
-  padding-top: 48px;
-}
-
-/* On orange, the board has to be ink to show. */
-.sl-demo-card--live .sesh-line-board path {
-  stroke: #160a04;
-}
-
-.sl-demo-card--live .sesh-line-board circle {
-  fill: #160a04;
-}
-
-.sl-demo-card figcaption {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 24px 28px 30px;
-  font-size: 17px;
-  line-height: 1.45;
-}
-
-.sl-demo-card strong {
-  font-stretch: 115%;
-  font-size: clamp(22px, 2.1vw, 30px);
-  font-weight: 700;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
 }
 
 .sl-steps {
   list-style: none;
-  margin: clamp(40px, 5vw, 72px) 0 0;
+  margin: 0;
   padding: 0;
+}
+
+.sl-step {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 32px clamp(20px, 2.5vw, 40px);
+  grid-template-columns: 120px minmax(0, 1fr) minmax(0, 1.1fr) 56px;
+  gap: 24px;
+  align-items: center;
+  padding: 34px 0;
+  border-bottom: 1px solid var(--sl-line);
+}
+
+.sl-step-num {
+  font-family: var(--sl-display);
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--sl-ink-40);
+  font-variant-numeric: tabular-nums;
+  transition: color 200ms ease;
 }
 
 .sl-step h3 {
-  font-size: 21px;
-  font-stretch: 115%;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  font-size: clamp(26px, 2.6vw, 40px);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 1;
 }
 
 .sl-step p {
-  margin-top: 8px;
-  font-size: 16px;
-  line-height: 1.55;
+  font-size: 15.5px;
+  line-height: 1.6;
   color: var(--sl-ink-60);
+  max-width: 32rem;
+}
+
+.sl-step-icon {
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 1px solid var(--sl-line-2);
+  color: var(--sl-ink-80);
+  transition: background-color 250ms ease, color 250ms ease, border-color 250ms ease;
+}
+
+.sl-step:hover .sl-step-num {
+  color: var(--sl-accent);
+}
+
+.sl-step:hover .sl-step-icon {
+  background: var(--sl-accent);
+  border-color: var(--sl-accent);
+  color: #0b0b0a;
 }
 
 /* Audiences --------------------------------------------------------------- */
@@ -720,10 +805,15 @@ span.sl-map-top {
   position: relative;
   display: flex;
   flex-direction: column;
-  min-height: 420px;
+  min-height: 460px;
   padding: clamp(28px, 3vw, 44px);
   border-radius: 28px;
   overflow: hidden;
+  transition: transform 350ms var(--sl-ease);
+}
+
+.sl-panel:hover {
+  transform: translateY(-4px);
 }
 
 /* Inverted panel: dark card in light mode, light card in dark mode. */
@@ -742,16 +832,19 @@ span.sl-map-top {
 .sl-panel h3 {
   position: relative;
   margin-top: 22px;
-  font-size: clamp(30px, 3.4vw, 52px);
-  line-height: 1;
+  font-size: clamp(36px, 3.8vw, 60px);
+  font-weight: 700;
+  line-height: 0.92;
+  letter-spacing: -0.055em;
+  text-transform: uppercase;
 }
 
 .sl-panel p {
   position: relative;
   margin-top: 18px;
   max-width: 28rem;
-  font-size: 17px;
-  line-height: 1.5;
+  font-size: 15.5px;
+  line-height: 1.6;
   color: color-mix(in srgb, var(--p-ink) 68%, transparent);
 }
 
@@ -774,14 +867,15 @@ span.sl-map-top {
   align-items: center;
   gap: 12px;
   padding: 12px 0;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 500;
   border-top: 1px solid color-mix(in srgb, var(--p-ink) 14%, transparent);
 }
 
 .sl-ticks svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
+  color: var(--sl-accent);
   flex-shrink: 0;
 }
 
@@ -800,6 +894,13 @@ span.sl-map-top {
   background: color-mix(in srgb, var(--sl-on-ink) 88%, var(--sl-ink));
 }
 
+.sl-panel .sl-halftone {
+  --size: 380px;
+  right: -110px;
+  bottom: -130px;
+  background: color-mix(in srgb, var(--p-ink) 12%, transparent);
+}
+
 /* Final call -------------------------------------------------------------- */
 .sl-final-wrap {
   position: relative;
@@ -813,8 +914,11 @@ span.sl-map-top {
 }
 
 .sl-final-title {
-  font-size: clamp(42px, 10vw, 168px);
-  line-height: 0.92;
+  font-size: clamp(64px, 13vw, 232px);
+  font-weight: 700;
+  line-height: 0.82;
+  letter-spacing: -0.075em;
+  text-transform: uppercase;
 }
 
 .sl-final-title span {
@@ -829,7 +933,7 @@ span.sl-map-top {
 .sl-final p {
   margin: 30px auto 0;
   max-width: 30rem;
-  font-size: 18px;
+  font-size: 16.5px;
   line-height: 1.6;
   color: var(--sl-ink-60);
 }
@@ -852,7 +956,7 @@ span.sl-map-top {
   gap: 20px;
   min-height: 88px;
   padding-bottom: env(safe-area-inset-bottom);
-  font-size: 15px;
+  font-size: 13.5px;
   color: var(--sl-ink-60);
 }
 
@@ -921,10 +1025,24 @@ span.sl-map-top {
   transform: none;
 }
 
+.sl-js .sl-panel.is-in:hover {
+  transform: translateY(-4px);
+}
+
 /* Responsive -------------------------------------------------------------- */
 @media (max-width: 1100px) {
-  .sl-steps {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .sl-step {
+    grid-template-columns: 64px minmax(0, 1fr) 48px;
+  }
+
+  .sl-step p {
+    grid-column: 2 / 3;
+    grid-row: 2;
+  }
+
+  .sl-step-icon {
+    grid-column: 3;
+    grid-row: 1;
   }
 }
 
@@ -974,8 +1092,11 @@ span.sl-map-top {
 
   .sl-sheet a.sl-sheet-link {
     font-family: var(--sl-display);
-    font-size: 36px;
-    line-height: 1.1;
+    font-size: 44px;
+    font-weight: 700;
+    letter-spacing: -0.05em;
+    text-transform: uppercase;
+    line-height: 1.05;
     padding: 6px 0;
   }
 
@@ -1002,21 +1123,7 @@ span.sl-map-top {
   }
 
   .sl-h1 {
-    font-size: 19.2vw;
-    line-height: 0.88;
-  }
-
-  .sl-h1-line {
-    display: block;
-  }
-
-  /* Show part of the line at a readable size, not all of it tiny. */
-  .sl-hero-line {
-    overflow: hidden;
-  }
-
-  .sl-hero-line .sesh-line {
-    width: 240%;
+    font-size: clamp(54px, 15.5vw, 120px);
   }
 
   .sl-map {
@@ -1024,13 +1131,13 @@ span.sl-map-top {
     border-radius: 22px;
   }
 
-  /* The drawing is scaled down here, so its names are set larger. */
-  .sl-map-label {
-    font-size: 24px;
-  }
-
-  .sl-demo {
-    grid-template-columns: 1fr;
+  .sl-strip-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 14px;
+    padding-top: 24px;
+    padding-bottom: 24px;
   }
 
   .sl-section-head {
@@ -1064,17 +1171,19 @@ span.sl-map-top {
     justify-content: space-between;
   }
 
-  .sl-actions .sl-btn--ink,
   .sl-actions .sl-btn--ghost {
     justify-content: center;
   }
 
-  .sl-steps {
-    grid-template-columns: 1fr;
+  .sl-step {
+    grid-template-columns: 40px minmax(0, 1fr) 44px;
+    gap: 14px;
+    padding: 26px 0;
   }
 
-  .sl-card-line {
-    width: 96px;
+  .sl-step-icon {
+    width: 44px;
+    height: 44px;
   }
 
   .sl-card {
@@ -1085,9 +1194,10 @@ span.sl-map-top {
     gap: 12px;
   }
 
-  span.sl-map-top {
+  .sl-map-top {
     top: 12px;
     left: 12px;
+    right: 12px;
   }
 }
 

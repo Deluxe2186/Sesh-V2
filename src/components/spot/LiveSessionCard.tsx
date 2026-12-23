@@ -1,6 +1,6 @@
 'use client';
 
-import { EyeOff, User, MoreVertical } from 'lucide-react';
+import { Ghost, LogOut, User, Users, MoreVertical } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
@@ -21,7 +21,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { cn } from '@/lib/utils';
 import { relativeDuration } from '@/lib/time';
 import type { Level, Spot, Stance } from '@/types';
 
@@ -146,148 +145,184 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
 
   const namedMembers = avatars.filter((a) => a.named);
 
-  const live = count > 0;
-  const unnamed = count - namedMembers.length;
-  // The card turns orange while someone is skating, so it needs its own quiet text.
-  const quietText = live ? 'text-accent-foreground/85' : 'text-muted';
-  const rowHover = live ? 'hover:bg-black/10' : 'hover:bg-secondary';
-
   return (
-    <section
-      aria-label="Live session"
-      className={cn(
-        'rounded-[28px] p-6 transition-colors duration-500',
-        live ? 'on-live bg-accent text-accent-foreground' : 'border bg-surface'
-      )}
-    >
-      <p className="flex items-baseline gap-3" aria-live="polite">
-        {live ? (
-          <>
-            <span className="type-poster text-[84px] leading-[0.8] tabular-nums">{count}</span>
-            <span className="font-display text-xl font-bold leading-tight">
-              skating
-              <br />
-              right now
-            </span>
-          </>
-        ) : (
-          <span className="type-poster text-[28px] leading-tight">Nobody here yet</span>
-        )}
-      </p>
-      <p className={cn('mt-3 text-[15px]', quietText)}>
-        {session && live
-          ? `Session started ${relativeDuration(session.startedAt)}`
-          : 'At the spot? Start a session and people nearby will see it.'}
-      </p>
+    <div className="rounded-[16px] border bg-surface p-6 card-hover hover-lift-sm animate-fade-in-up stagger-1">
+      {/* Count */}
+      <div className="flex items-end gap-3 animate-scale-in stagger-1">
+        <span className="text-5xl font-bold leading-none font-display transition-colors duration-normal group-hover:text-accent">
+          {count}
+        </span>
+        <span className="pb-1 text-sm font-medium text-muted">skating now</span>
+      </div>
 
-      {live && (
-        <ul className="mt-4 flex flex-col" aria-label="Who's here">
-          {namedMembers.map((m) => (
-            <li key={m.id} className="flex items-center gap-1">
-              {m.id === SELF_ID ? (
-                <Link
-                  href="/profile"
-                  className={cn('-mx-2 flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-full px-2 transition-colors', rowHover)}
-                  aria-label="Your profile"
-                >
-                  <MemberSummary m={m} you />
-                </Link>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => openProfile(m)}
-                  className={cn('-mx-2 flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-full px-2 text-left transition-colors', rowHover)}
-                  aria-label={`View ${m.name}'s profile`}
-                >
-                  <MemberSummary m={m} />
-                </button>
-              )}
-              {m.id !== SELF_ID && m.name && (
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
+      {count > 0 ? (
+        <p className="mt-2 text-sm text-muted stagger-2 animate-fade-in-up">
+          Session started {session ? relativeDuration(session.startedAt) : ''}
+        </p>
+      ) : (
+        <p className="mt-2 text-sm text-muted stagger-2 animate-fade-in-up">No session yet. Start one.</p>
+      )}
+
+      {/* Avatars */}
+      {count > 0 && (
+        <div className="mt-4 flex flex-wrap gap-2 animate-stagger-fade-in">
+          {avatars.map((a, index) => (
+            <button
+              type="button"
+              key={a.id}
+              onClick={() => (a.id === SELF_ID ? router.push('/profile') : openProfile(a))}
+              disabled={!a.named}
+              aria-label={a.named ? (a.id === SELF_ID ? 'Your profile' : `View ${a.name}'s profile`) : 'Anonymous skater'}
+              className={`flex h-10 w-10 disabled:cursor-default items-center justify-center rounded-full text-xs font-bold transition-all duration-fast hover:scale-110 hover:shadow-lg press-scale stagger-1 animate-fade-in-up ${
+                a.named
+                  ? 'bg-accent text-accent-foreground'
+                  : 'border bg-background text-muted'
+              }`}
+              title={a.named ? a.name : 'Anonymous skater'}
+              style={{ animationDelay: `${index * 50}ms` }}
+            >
+              {a.named ? a.initials : <User className="h-4 w-4 transition-transform duration-fast hover:rotate-12" />}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Who's here */}
+      {count > 0 && (
+        <div className="mt-4 animate-stagger-fade-in">
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-muted stagger-1 animate-fade-in-up">
+            Who&apos;s here
+          </h3>
+          {namedMembers.length > 0 ? (
+            <ul className="mt-2 flex flex-col gap-2">
+              {namedMembers.map((m, index) => (
+                <li key={m.id} className="flex items-center gap-2 text-sm stagger-1 animate-fade-in-up hover-lift-sm press-scale transition-all duration-fast" style={{ animationDelay: `${index * 60}ms` }}>
+                  {m.id === SELF_ID ? (
+                    <Link
+                      href="/profile"
+                      className="-mx-1 flex min-w-0 items-center gap-2 rounded-full px-1 py-0.5 transition-colors hover:bg-secondary"
+                      aria-label="Your profile"
+                    >
+                      <MemberSummary m={m} you />
+                    </Link>
+                  ) : (
                     <button
                       type="button"
-                      aria-label={`Options for ${m.name}`}
-                      className={cn('-mr-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors', rowHover)}
+                      onClick={() => openProfile(m)}
+                      className="-mx-1 flex min-w-0 items-center gap-2 rounded-full px-1 py-0.5 text-left transition-colors hover:bg-secondary"
+                      aria-label={`View ${m.name}'s profile`}
                     >
-                      <MoreVertical className="h-4 w-4" />
+                      <MemberSummary m={m} />
                     </button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44">
-                    <DropdownMenuItem
-                      onClick={() => setReportTarget({ id: m.id, name: m.name as string })}
-                    >
-                      Report
-                    </DropdownMenuItem>
-                    <DropdownMenuItem
-                      className="text-destructive"
-                      onClick={() => handleBlock(m.id, m.name as string)}
-                    >
-                      Block
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              )}
-            </li>
-          ))}
-          {unnamed > 0 && (
-            <li className="flex min-h-[48px] items-center gap-3 text-[15px]">
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-current">
-                <User className="h-4 w-4" aria-hidden="true" />
-              </span>
-              {namedMembers.length > 0 ? `${unnamed} more` : unnamed}
-              {unnamed === 1 ? ' skater not showing a name' : ' skaters not showing names'}
-            </li>
+                  )}
+                  {m.id !== SELF_ID && m.name && (
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={`Options for ${m.name}`}
+                          className="ml-auto flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-secondary hover:text-foreground"
+                        >
+                          <MoreVertical className="h-4 w-4" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-44">
+                        <DropdownMenuItem
+                          onClick={() => setReportTarget({ id: m.id, name: m.name as string })}
+                        >
+                          Report
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                          className="text-destructive"
+                          onClick={() => handleBlock(m.id, m.name as string)}
+                        >
+                          Block
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  )}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-2 text-sm text-muted stagger-1 animate-fade-in-up">
+              Skaters here are not showing their names.
+            </p>
           )}
-        </ul>
+        </div>
       )}
 
-      <div className="mt-5 flex flex-col gap-2">
+      {/* Actions */}
+      <div className="mt-5 animate-stagger-fade-in">
         {ghost ? (
-          <>
-            <p className="flex items-center gap-2 text-[15px] font-medium">
-              <EyeOff className="h-4 w-4 shrink-0" aria-hidden="true" />
-              Ghost mode is on, so you are not counted.
-            </p>
-            <Button className="w-full" onClick={() => toggle('ghostMode')}>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 rounded-[12px] border border-border bg-background p-3 text-sm text-muted animate-fade-in-up stagger-1">
+              <Ghost className="h-4 w-4 shrink-0 transition-transform duration-fast hover:scale-110" />
+              <span>
+                Ghost mode is on. You are hidden and not counted.
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              className="w-full rounded-full press-scale stagger-2 animate-fade-in-up"
+              onClick={() => toggle('ghostMode')}
+            >
               Turn off ghost mode
             </Button>
-          </>
+          </div>
         ) : isJoined ? (
-          <>
+          <div className="flex flex-col gap-3">
+            <div className="flex items-center gap-2 rounded-[12px] bg-accent/10 p-3 text-sm font-medium text-accent animate-fade-in-up stagger-1">
+              <Users className="h-4 w-4 shrink-0 transition-transform duration-fast hover:scale-110" />
+              You&apos;re in this session
+            </div>
             <ShareButton
               payload={() => spotShare(spot, countRef.current, true)}
               label="Tell your crew you're here"
               variant="default"
-              className="w-full"
+              className="w-full stagger-2 animate-fade-in-up"
             />
-            <Button variant="ghost" className={cn('w-full', rowHover)} onClick={handleLeave}>
+            <Button
+              variant="outline"
+              className="w-full rounded-full press-scale stagger-2 animate-fade-in-up"
+              onClick={handleLeave}
+            >
+              <LogOut className="mr-2 h-4 w-4 transition-transform duration-fast hover:-translate-x-1" />
               Leave session
             </Button>
-          </>
-        ) : (
+          </div>
+        ) : count > 0 ? (
           <Button
-            variant={live ? 'default' : 'live'}
-            size="lg"
-            className="w-full"
+            className="w-full rounded-full press-scale hover-lift stagger-1 animate-fade-in-up"
             onClick={handleJoin}
             disabled={checking}
           >
-            {checking ? 'Checking you are here…' : live ? 'Join session' : 'Start a session'}
+            {checking ? 'Checking you are here...' : 'Join session'}
           </Button>
-        )}
-        {!isJoined && (
-          <ShareButton
-            payload={() => spotShare(spot, countRef.current)}
-            label={live ? 'Share this session' : 'Share this spot'}
-            variant="ghost"
-            className={cn('w-full', rowHover)}
-          />
+        ) : (
+          <Button
+            className="w-full rounded-full press-scale hover-lift stagger-1 animate-fade-in-up"
+            onClick={handleJoin}
+            disabled={checking}
+          >
+            {checking ? 'Checking you are here...' : 'Start the first session'}
+          </Button>
         )}
       </div>
 
-      <p className={cn('mt-4 text-[13px] leading-relaxed', quietText)}>
-        Anyone near this spot is counted while Sesh is open. Ghost mode keeps you out of it.
+      {!isJoined && (
+        <ShareButton
+          payload={() => spotShare(spot, countRef.current)}
+          label={count > 0 ? 'Share this session' : 'Share this spot'}
+          variant="ghost"
+          className="mt-2 w-full text-muted hover:text-foreground"
+        />
+      )}
+
+      {/* Footnote */}
+      <p className="mt-4 text-xs leading-[150%] text-muted stagger-2 animate-fade-in-up">
+        Anyone near this spot is counted automatically while Sesh is open. Turn
+        on ghost mode to stay hidden.
       </p>
 
       <SkaterProfileSheet
@@ -314,27 +349,22 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
         reportedUserId={reportTarget?.id}
         spotId={spotId}
       />
-    </section>
+    </div>
   );
 }
 
 function MemberSummary({ m, you = false }: { m: AvatarRow; you?: boolean }) {
   return (
     <>
-      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-foreground text-xs font-bold text-white">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground transition-transform duration-fast hover:scale-110">
         {m.initials}
       </span>
-      <span className="min-w-0 leading-tight">
-        <span className="block truncate text-[15px] font-semibold">
-          {m.name}
-          {you && ' (you)'}
-        </span>
-        {(m.stance || m.level) && (
-          <span className="block truncate text-[13px]">
-            {[m.stance, m.level].filter(Boolean).join(', ')}
-          </span>
-        )}
+      <span className="truncate font-medium">
+        {m.name}
+        {you && <span className="font-normal text-muted"> (you)</span>}
       </span>
+      {m.stance && <span className="shrink-0 text-muted">{m.stance}</span>}
+      {m.level && <span className="shrink-0 text-muted">· {m.level}</span>}
     </>
   );
 }

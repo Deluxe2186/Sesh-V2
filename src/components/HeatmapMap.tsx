@@ -3,7 +3,6 @@
 import 'leaflet/dist/leaflet.css';
 
 import L from 'leaflet';
-import { Maximize } from 'lucide-react';
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
@@ -13,7 +12,6 @@ import { useSettings } from '@/lib/settings';
 import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import {
   PULSE_DURATION,
-  expectedVisits,
   getActivityLevel,
   getCoreDiameter,
   getMarkerDiameter,
@@ -61,13 +59,24 @@ export default function HeatmapMap({
   const { settings } = useSettings();
   const lowDataMode = settings.lowDataMode;
 
-  // Each spot against the busiest one for the chosen time, like the list beside
-  // the map. (Comparing with weekly totals made every marker read "Quiet".)
+  // Calculate max visits for normalization
+  const maxWeeklyVisits = useMemo(() =>
+    Math.max(...spots.map(s => s.weeklyVisits), 1), [spots]);
+
+  // Compute effective visits for each spot based on current filters
   const spotVisits = useMemo(() => {
-    const visits = spots.map((spot) => expectedVisits(spot, timeOfDay, isWeekend));
-    const max = Math.max(...visits, 1);
-    return spots.map((spot, i) => ({ spot, ratio: visits[i] / max }));
-  }, [spots, timeOfDay, isWeekend]);
+    const weight = isWeekend ? 0.7 : 0.3;
+    return spots.map(spot => {
+      const timeVisits = spot.busyByTime[timeOfDay];
+      const dayVisits = isWeekend
+        ? (spot.busyByDay[5] + spot.busyByDay[6]) / 2
+        : spot.busyByDay.slice(0, 5).reduce((a, b) => a + b, 0) / 5;
+      const effectiveVisits = timeVisits * weight + dayVisits * (1 - weight);
+      const finalVisits = Math.max(effectiveVisits, spot.weeklyVisits * 0.1);
+      const ratio = Math.min(finalVisits / maxWeeklyVisits, 1);
+      return { spot, finalVisits, ratio };
+    });
+  }, [spots, timeOfDay, isWeekend, maxWeeklyVisits]);
 
   useEffect(() => {
     onSpotClickRef.current = onSpotClick;
@@ -293,7 +302,8 @@ export default function HeatmapMap({
         pointer-events: none;
       }
 
-      /* Expanding rings: flat tints that stack up towards the middle */
+      /* Expanding rings: strong border, soft tint, white halo and glow so they
+         stay visible on light and dark map tiles */
       .pulse-ring {
         position: absolute;
         top: 50%;
@@ -301,8 +311,10 @@ export default function HeatmapMap({
         width: 100%;
         height: 100%;
         box-sizing: border-box;
+        border: 3px solid var(--color);
         border-radius: 50%;
-        background: var(--color);
+        background: color-mix(in srgb, var(--color) 14%, transparent);
+        box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85), 0 0 14px var(--color);
         transform: translate(-50%, -50%) scale(0.18);
         opacity: 0;
         animation: heatmap-ring-expand var(--pulse-duration) ease-out infinite;
@@ -318,8 +330,8 @@ export default function HeatmapMap({
         box-sizing: border-box;
         border-radius: 50%;
         background: var(--color);
-        border: 2.5px solid var(--surface);
-        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+        border: 2.5px solid #ffffff;
+        box-shadow: 0 0 12px 3px var(--color), 0 1px 4px rgba(0, 0, 0, 0.4);
         transform: translate(-50%, -50%);
         animation: heatmap-core-breathe 3s ease-in-out infinite;
       }
@@ -344,8 +356,9 @@ export default function HeatmapMap({
         width: 36px;
         height: 36px;
         box-sizing: border-box;
-        border: 3px solid var(--foreground);
+        border: 2px solid #ffffff;
         border-radius: 50%;
+        box-shadow: 0 0 0 2px var(--color), 0 0 16px var(--color);
         transform: translate(-50%, -50%);
         animation: heatmap-selected 1.5s ease-in-out infinite;
       }
@@ -356,10 +369,10 @@ export default function HeatmapMap({
           opacity: 0;
         }
         12% {
-          opacity: 0.45;
+          opacity: 1;
         }
         70% {
-          opacity: 0.22;
+          opacity: 0.85;
         }
         100% {
           transform: translate(-50%, -50%) scale(1);
@@ -381,7 +394,7 @@ export default function HeatmapMap({
       .heatmap-low-data .pulse-ring {
         animation: none;
         transform: translate(-50%, -50%) scale(var(--static-scale));
-        opacity: 0.2;
+        opacity: 0.85;
       }
       .heatmap-low-data .pulse-core,
       .heatmap-low-data .pulse-selected-ring {
@@ -391,7 +404,7 @@ export default function HeatmapMap({
         .pulse-ring {
           animation: none;
           transform: translate(-50%, -50%) scale(var(--static-scale));
-          opacity: 0.2;
+          opacity: 0.85;
         }
         .pulse-core,
         .pulse-selected-ring {
@@ -411,7 +424,7 @@ export default function HeatmapMap({
       style={{ height, width: '100%' }}
       className={cn(
         'relative z-0 isolate overflow-hidden',
-        !fullBleed && 'rounded-[20px] border',
+        !fullBleed && 'rounded-[12px] border',
         lowDataMode && 'heatmap-low-data'
       )}
     >
@@ -421,11 +434,14 @@ export default function HeatmapMap({
         <button
           type="button"
           onClick={resetToAllSpots}
-          className="map-compass absolute right-4 top-4 z-[1000] inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border bg-surface text-foreground shadow-md transition-colors hover:bg-secondary"
+          className="map-compass absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
           aria-label="Reset view to show all spots"
           title="Show all spots"
         >
-          <Maximize className="h-[18px] w-[18px]" aria-hidden="true" />
+          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+          </svg>
         </button>
       )}
     </div>

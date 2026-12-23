@@ -1,9 +1,10 @@
 'use client';
 
+import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import AuthShell, { FormNotice } from '@/components/AuthShell';
+import MarketingNav from '@/components/MarketingNav';
 import { Button } from '@/components/ui/button';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { createClient } from '@/lib/supabase/client';
@@ -72,51 +73,82 @@ export default function ResetPasswordPage() {
     }
   }
 
-  if (hasSession === null) {
-    return <AuthShell title="Checking your link…" />;
-  }
-
-  if (!hasSession) {
-    return (
-      <AuthShell
-        title="That link has expired"
-        intro="Reset links last an hour and work once. Ask for a fresh one and open it in the same browser."
-      >
-        <Button size="lg" asChild>
-          <Link href="/forgot-password">Send a new link</Link>
-        </Button>
-      </AuthShell>
-    );
-  }
-
-  if (done) {
-    return (
-      <AuthShell title="Password changed" intro="You are signed in. Taking you to the map…" />
-    );
-  }
-
   return (
-    <AuthShell title="Set a new password" intro="Pick something you do not use anywhere else.">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
-        {error && <FormNotice>{error}</FormNotice>}
-        <PasswordField
-          id="password"
-          label="New password"
-          value={password}
-          onChange={setPassword}
-          autoComplete="new-password"
-        />
-        <PasswordField
-          id="confirm"
-          label="Confirm new password"
-          value={confirm}
-          onChange={setConfirm}
-          autoComplete="new-password"
-        />
-        <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-          {submitting ? 'Saving…' : 'Save new password'}
-        </Button>
-      </form>
-    </AuthShell>
+    <div className="flex min-h-[100dvh] flex-col">
+      <MarketingNav />
+      <main className="flex flex-1 items-center justify-center px-6 py-16 animate-fade-in-up">
+        <div className="w-full max-w-sm animate-stagger-fade-in">
+          <div className="rounded-[12px] border bg-surface p-8 card-hover hover-lift-sm">
+            {hasSession === null ? (
+              <p className="text-sm text-muted">Checking your link…</p>
+            ) : hasSession === false ? (
+              <>
+                <h1 className="text-2xl font-bold font-display">That link has expired</h1>
+                <p className="mt-2 text-sm text-muted">
+                  Reset links last an hour and work once. Ask for a fresh one and
+                  open it in the same browser.
+                </p>
+                <Link href="/forgot-password" className="mt-6 block">
+                  <Button className="w-full rounded-full press-scale">
+                    Send a new link
+                  </Button>
+                </Link>
+              </>
+            ) : done ? (
+              <>
+                <h1 className="text-2xl font-bold font-display">Password changed</h1>
+                <p className="mt-2 text-sm text-muted">
+                  You are signed in. Taking you to the map…
+                </p>
+              </>
+            ) : (
+              <>
+                <h1 className="text-2xl font-bold font-display">Set a new password</h1>
+                <p className="mt-1 text-sm text-muted">
+                  Pick something you do not use anywhere else.
+                </p>
+
+                <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4" noValidate>
+                  {error && (
+                    <div className="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-3 text-sm text-foreground animate-fade-in-down">
+                      {error}
+                    </div>
+                  )}
+
+                  <PasswordField
+                    id="password"
+                    label="New password"
+                    value={password}
+                    onChange={setPassword}
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                  />
+                  <PasswordField
+                    id="confirm"
+                    label="Confirm new password"
+                    value={confirm}
+                    onChange={setConfirm}
+                    placeholder="••••••••"
+                    autoComplete="new-password"
+                  />
+
+                  <Button
+                    type="submit"
+                    className="mt-2 w-full rounded-full press-scale hover-lift"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'Saving…' : 'Save new password'}
+                  </Button>
+                </form>
+              </>
+            )}
+          </div>
+          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted">
+            <MapPin className="h-3 w-3" />
+            Lagos, Nigeria
+          </p>
+        </div>
+      </main>
+    </div>
   );
 }

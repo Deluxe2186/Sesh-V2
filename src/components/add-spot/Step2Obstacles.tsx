@@ -1,16 +1,34 @@
 'use client';
 
 import { useEffect } from 'react';
-import { X } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+
+import {
+  StepForward, // Stairs
+  ArrowUpRight, // Ramp
+  RailSymbol, // Rail
+  Square, // Ledge, Flatground, Manual pad
+  Minus, // Gap
+  Triangle, // Bank
+  Plus,
+  Check,
+} from 'lucide-react';
+import { Controller, useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import SpotLine from '@/components/line/SpotLine';
-import ObstaclePicker, { ALL_OBSTACLES } from '@/components/line/ObstaclePicker';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
-import { Form, FormField, FormItem, FormDescription, FormMessage } from '@/components/ui/form';
+import { Form, FormField, FormItem, FormLabel, FormDescription, FormMessage } from '@/components/ui/form';
+
+const OBSTACLES = [
+  { id: 'Stairs', label: 'Stairs', icon: StepForward },
+  { id: 'Ramp', label: 'Ramp', icon: ArrowUpRight },
+  { id: 'Rail', label: 'Rail', icon: RailSymbol },
+  { id: 'Ledge', label: 'Ledge', icon: Square },
+  { id: 'Gap', label: 'Gap', icon: Minus },
+  { id: 'Flatground', label: 'Flatground', icon: Square },
+  { id: 'Bank', label: 'Bank', icon: Triangle },
+  { id: 'Manual pad', label: 'Manual pad', icon: Square },
+] as const;
 
 const step2Schema = z.object({
   obstacles: z.array(z.string()).min(1, 'Select at least one obstacle'),
@@ -50,124 +68,126 @@ export default function Step2Obstacles({
     return () => subscription.unsubscribe();
   }, [form, onChange]);
 
-  const obstacles = form.watch('obstacles');
-  const custom = (form.watch('customObstacle') ?? '').trim();
-
-  function setObstacles(next: string[]) {
-    form.setValue('obstacles', next, { shouldValidate: true, shouldDirty: true });
-  }
-
-  function addCustom() {
-    if (!custom) return;
-    if (!obstacles.includes(custom)) setObstacles([...obstacles, custom]);
-    form.setValue('customObstacle', '', { shouldValidate: true });
-  }
-
-  const ownObstacles = obstacles.filter((o) => !(ALL_OBSTACLES as string[]).includes(o));
-
   return (
     <Form {...form}>
-      <form className="space-y-8" onSubmit={(e) => e.preventDefault()}>
-        {/* The spot draws itself as obstacles are picked, in the order picked. */}
-        <SpotLine
-          obstacles={obstacles}
-          className={cn('-mx-4 transition-opacity sm:mx-0', obstacles.length === 0 && 'opacity-40')}
-        />
-
+      <form className="space-y-6">
+        {/* Obstacles Chips */}
         <FormField
           control={form.control}
           name="obstacles"
-          render={() => (
+          render={({ field }) => (
             <FormItem className="space-y-4">
-              <div>
-                <h2 id="obstacles-heading" className="font-display text-xl font-bold">
-                  What can you skate there?
-                </h2>
-                <FormDescription className="mt-1 text-[15px]">
-                  Pick everything it has. The drawing above is how the spot will look on Sesh.
-                </FormDescription>
+              <FormLabel>Obstacles</FormLabel>
+              <FormDescription>
+                Select all that apply. Tap to toggle.
+              </FormDescription>
+
+              <div className="flex flex-wrap gap-2" role="group" aria-label="Obstacle types">
+                {OBSTACLES.map((obstacle) => {
+                  const isSelected = field.value.includes(obstacle.id);
+                  return (
+                    <button
+                      key={obstacle.id}
+                      type="button"
+                      onClick={() => {
+                        if (isSelected) {
+                          field.onChange(field.value.filter((o: string) => o !== obstacle.id));
+                        } else {
+                          field.onChange([...field.value, obstacle.id]);
+                        }
+                      }}
+                      disabled={disabled}
+                      className={cn(
+                        'inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium transition-all',
+                        isSelected
+                          ? 'border-accent bg-accent text-accent-foreground shadow-sm'
+                          : 'border-border bg-surface text-foreground hover:border-accent/50 hover:bg-accent/5'
+                      )}
+                      aria-pressed={isSelected}
+                    >
+                      <obstacle.icon className="h-4 w-4" aria-hidden="true" />
+                      {obstacle.label}
+                      {isSelected && <Check className="h-3.5 w-3.5" />}
+                    </button>
+                  );
+                })}
               </div>
 
-              <fieldset disabled={disabled} className="min-w-0">
-                <ObstaclePicker
-                  labelledBy="obstacles-heading"
-                  value={obstacles}
-                  onToggle={(o) =>
-                    setObstacles(
-                      obstacles.includes(o) ? obstacles.filter((x) => x !== o) : [...obstacles, o]
-                    )
-                  }
+              {/* Custom obstacle */}
+              <div className="flex gap-2">
+                <Controller
+                  control={form.control}
+                  name="customObstacle"
+                  render={({ field: customField }) => (
+                    <Input
+                      placeholder="Anything else? (e.g. Hubba, Quarter pipe, Pole jam)"
+                      value={customField.value}
+                      onChange={customField.onChange}
+                      disabled={disabled}
+                      className="flex-1"
+                    />
+                  )}
                 />
-              </fieldset>
-
-              <div>
-                <label htmlFor="custom-obstacle" className="text-[15px] font-semibold">
-                  Anything else?
-                </label>
-                <div className="mt-2 flex gap-2">
-                  <Input
-                    id="custom-obstacle"
-                    placeholder="e.g. Hubba, quarter pipe, pole jam"
-                    {...form.register('customObstacle')}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        addCustom();
+                {form.watch('customObstacle') && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const custom = form.getValues('customObstacle');
+                      if (custom && !field.value.includes(custom)) {
+                        field.onChange([...field.value, custom]);
+                        form.setValue('customObstacle', '', { shouldValidate: true });
                       }
                     }}
-                    disabled={disabled}
-                    className="flex-1"
-                  />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={addCustom}
-                    disabled={disabled || !custom}
-                    className="min-h-[48px]"
+                    disabled={disabled || !form.watch('customObstacle')}
+                    className="inline-flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-medium transition-colors hover:bg-accent/5"
                   >
+                    <Plus className="h-4 w-4" />
                     Add
-                  </Button>
-                </div>
-                {ownObstacles.length > 0 && (
-                  <ul className="mt-3 flex flex-wrap gap-2">
-                    {ownObstacles.map((o) => (
-                      <li key={o}>
-                        <button
-                          type="button"
-                          onClick={() => setObstacles(obstacles.filter((x) => x !== o))}
-                          aria-label={`Remove ${o}`}
-                          className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-foreground pl-4 pr-3 text-sm font-semibold text-background"
-                        >
-                          {o}
-                          <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
+                  </button>
                 )}
               </div>
+
+              {/* Selected obstacles summary */}
+              {field.value.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  {field.value.map((obstacle: string) => (
+                    <span
+                      key={obstacle}
+                      className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent"
+                    >
+                      {obstacle}
+                    </span>
+                  ))}
+                </div>
+              )}
 
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <div className="flex justify-between pt-2">
-          <Button type="button" variant="ghost" onClick={onBack} disabled={disabled}>
-            Back
-          </Button>
-          <Button
+        {/* Navigation */}
+        <div className="flex justify-between pt-4">
+          <button
             type="button"
-            size="lg"
+            onClick={onBack}
+            disabled={disabled}
+            className="inline-flex items-center justify-center rounded-full border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent/5"
+          >
+            Back
+          </button>
+          <button
+            type="button"
             onClick={() => {
               form.trigger().then((isValid) => {
                 if (isValid) onNext();
               });
             }}
             disabled={disabled}
+            className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90"
           >
-            Next: photos
-          </Button>
+            Next
+          </button>
         </div>
       </form>
     </Form>
