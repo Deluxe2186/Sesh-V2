@@ -23,6 +23,8 @@ export interface SeshSettings {
   ghostMode: boolean;
   showByName: boolean;
   autoJoin: boolean;
+  /** Offer to start a session when you open Sesh at a spot. */
+  nearbyNudge: boolean;
   lowDataMode: boolean;
   theme: ThemeMode;
   themeAutoRules: ThemeAutoRules;
@@ -40,6 +42,7 @@ const DEFAULT_SETTINGS: SeshSettings = {
   ghostMode: false,
   showByName: false,
   autoJoin: false,
+  nearbyNudge: true,
   lowDataMode: false,
   theme: 'auto',
   themeAutoRules: DEFAULT_THEME_AUTO_RULES,

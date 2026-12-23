@@ -437,6 +437,25 @@ export default function SettingsPage() {
             />
           </div>
 
+          {/* Nearby reminder */}
+          <div className="-mx-3 flex items-center justify-between gap-4 stagger-3 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Remind me when I&apos;m at a spot</p>
+              <p className="text-sm text-muted">
+                {settings.autoJoin
+                  ? 'Not needed while auto-join is on.'
+                  : 'Asks if you want to start a session. You are only counted if you tap yes. Works only while Sesh is open and location is allowed.'}
+              </p>
+            </div>
+            <Switch
+              checked={settings.nearbyNudge}
+              onCheckedChange={() => toggle('nearbyNudge')}
+              disabled={settings.ghostMode || settings.autoJoin}
+              aria-label="Remind me when I'm at a spot"
+              className="shrink-0 press-scale"
+            />
+          </div>
+
           {/* What Others Can See Preview */}
           <div className="rounded-lg border bg-surface p-4 stagger-4 animate-fade-in-up transition-all duration-fast hover:border-accent/30">
             <p className="text-sm font-medium mb-3">What others can see</p>
