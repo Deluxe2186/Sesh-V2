@@ -46,7 +46,7 @@ export default function PrivacyPage() {
           <strong>Security reports you add</strong> — to warn other skaters about a spot.
         </li>
         <li>
-          <strong>Your settings</strong> — ghost mode, auto-join, low-data mode, theme and whether
+          <strong>Your settings</strong> — ghost mode, auto-join, spot reminders, low-data mode, theme and whether
           you appear by name.
         </li>
       </UL>
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
       <H2>Location</H2>
       <p>
         Sesh never reads your location unless you turn it on, and your browser asks your permission
-        first. Two separate things can happen:
+        first. Three separate things can happen:
       </p>
       <UL>
         <li>
@@ -76,9 +76,15 @@ export default function PrivacyPage() {
           shortly after you leave. We store that you were at that spot, not a trail of where you
           have been.
         </li>
+        <li>
+          <strong>Spot reminders</strong> ask if you want to start a session when Sesh is open and
+          you are within 75 metres of a known spot. They only work once you have allowed location,
+          and never ask for it themselves. The check happens in your browser and is not sent to us;
+          you are only counted if you tap to start or join. You can turn them off in Settings.
+        </li>
       </UL>
       <p>
-        Ghost mode stops auto-join and hides you from live counts, and you can choose whether
+        Ghost mode stops auto-join and spot reminders and hides you from live counts, and you can choose whether
         sessions show your name. Switching location off in your browser or phone settings stops all
         of this at once.
       </p>

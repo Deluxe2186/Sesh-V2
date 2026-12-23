@@ -27,10 +27,10 @@ export function haversineMeters(
   return R * c;
 }
 
-const JOIN_RADIUS_M = 75;
+export const JOIN_RADIUS_M = 75;
 const LEAVE_RADIUS_M = 150;
 /** Readings vaguer than this never auto-join you anywhere. */
-const MAX_JOIN_ACCURACY_M = 100;
+export const MAX_JOIN_ACCURACY_M = 100;
 /** How long you must be away before auto-join takes you out. */
 const LEAVE_AFTER_MS = 120000;
 
