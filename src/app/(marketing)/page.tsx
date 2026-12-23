@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { ArrowRight, Check, EyeOff, MapPin, Navigation, Plus, Signal, Users } from 'lucide-react';
+import { ArrowRight, Check } from 'lucide-react';
 import LandingNav from '@/components/landing/LandingNav';
+import SpotLine from '@/components/line/SpotLine';
 import LiveMapPreview from '@/components/landing/LiveMapPreview';
 import DotField from '@/components/landing/DotField';
-import Halftone from '@/components/landing/Halftone';
 import ManifestoFill from '@/components/landing/ManifestoFill';
 import RevealOnScroll from '@/components/landing/RevealOnScroll';
 import { delay } from '@/components/landing/delay';
@@ -12,111 +12,85 @@ import './landing.css';
 const MANIFESTO =
   "Nobody wants to push through Lagos traffic to an *empty* *plaza.* Sesh shows you which spots are live, who's already rolling and when the crew pulls up, so you skate *more* and guess *less.*";
 
+const HERO_LINE = ['Bank', 'Ledge', 'Stairs', 'Rail', 'Gap', 'Manual pad', 'Ramp', 'Flatground'];
+
 const STEPS = [
   {
     title: 'Find a spot',
     body: 'Browse verified spots across Lagos, from plazas and stair sets to rails, banks and flatground. Filter by area and obstacle.',
-    icon: MapPin,
   },
   {
     title: "See who's there",
     body: 'Every spot shows how many skaters are there right now, so you know the session is going before you leave.',
-    icon: Users,
   },
   {
     title: 'Join the session',
-    body: 'Roll up, check local notes for the best time to skate, and share your location so the crew can find you.',
-    icon: Navigation,
+    body: 'Roll up, check local notes for the best time to skate, and join so the count goes up for the next person.',
   },
   {
     title: 'Add new spots',
-    body: 'Found a hidden gem? Drop it on the map with its obstacles, surface and notes so the whole scene can skate it.',
-    icon: Plus,
+    body: 'Found a hidden gem? Send it in with its obstacles, surface and notes so the whole scene can skate it.',
   },
-];
-
-const STRIP = [
-  { label: 'Live counts on every spot', icon: Users },
-  { label: 'Ghost mode whenever you want it', icon: EyeOff },
-  { label: 'Built to run on low data', icon: Signal },
 ];
 
 export default function LandingPage() {
   return (
     <div className="sl">
-      <div className="sl-grain" aria-hidden="true" />
       <RevealOnScroll />
       <LandingNav />
 
       <main>
-        {/* Hero */}
+        {/* Hero: the headline stands on the ground the board rolls along. */}
         <section className="sl-hero" aria-labelledby="sl-hero-title">
-          <Halftone size={360} style={{ left: -150, top: -120 }} />
-          <div className="sl-wrap sl-hero-grid">
-            <div>
-              <p className="sl-eyebrow sl-in" style={delay(0.2)}>
-                <span className="sl-dot" aria-hidden="true" />
-                <span className="sl-label" style={{ color: 'var(--sl-ink-80)' }}>
-                  Live in Lagos
+          <div className="sl-wrap">
+            <h1 id="sl-hero-title" className="sl-h1">
+              <span className="sl-h1-line">
+                <span className="sl-in" style={delay(0.1)}>
+                  Find the
                 </span>
-              </p>
-
-              <h1 id="sl-hero-title" className="sl-h1">
-                <span className="sl-h1-line">
-                  <span className="sl-in" style={delay(0.32)}>
-                    Find the
-                  </span>
+              </span>{' '}
+              <span className="sl-h1-line">
+                <span className="sl-in" style={delay(0.22)}>
+                  <em>sesh.</em>
                 </span>
-                <span className="sl-h1-line">
-                  <span className="sl-in" style={delay(0.46)}>
-                    <em>sesh.</em>
-                  </span>
-                </span>
-              </h1>
+              </span>
+            </h1>
+          </div>
 
-              <p className="sl-lede sl-in" style={delay(0.66)}>
-                <strong>Live skater counts on every verified spot in Lagos.</strong>{' '}
-                See who&apos;s rolling in Surulere, Yaba or on the Island before you
-                sit in traffic to get there.
-              </p>
+          <div className="sl-hero-line">
+            <SpotLine obstacles={HERO_LINE} rolling draw />
+          </div>
 
-              <div className="sl-actions sl-in" style={delay(0.82)}>
-                <Link href="/explore" className="sl-btn sl-btn--primary">
-                  Open the map
-                  <span className="sl-btn-arrow" aria-hidden="true">
-                    <ArrowRight className="h-4 w-4" />
-                  </span>
-                </Link>
-                <a href="#how-it-works" className="sl-btn sl-btn--ghost">
-                  How it works
-                </a>
+          <div className="sl-hero-ground">
+            <div className="sl-wrap sl-hero-grid">
+              <div>
+                <p className="sl-lede sl-in" style={delay(0.4)}>
+                  Live skater counts on every verified spot in Lagos. See who&apos;s rolling in
+                  Surulere, Yaba or on the Island before you sit in traffic to get there.
+                </p>
+                <div className="sl-actions sl-in" style={delay(0.5)}>
+                  <Link href="/explore" className="sl-btn sl-btn--accent">
+                    Open the map
+                    <span className="sl-btn-arrow" aria-hidden="true">
+                      <ArrowRight className="h-4 w-4" />
+                    </span>
+                  </Link>
+                  <a href="#how-it-works" className="sl-btn sl-btn--ghost">
+                    How it works
+                  </a>
+                </div>
               </div>
-            </div>
 
-            <div style={delay(0.4)}>
-              <LiveMapPreview />
+              <div style={delay(0.35)}>
+                <LiveMapPreview />
+              </div>
             </div>
           </div>
         </section>
 
-        {/* What you get, in one line each */}
-        <div className="sl-strip">
-          <div className="sl-wrap sl-strip-inner">
-            {STRIP.map(({ label, icon: Icon }, i) => (
-              <span key={label} className="sl-strip-item sl-in" style={delay(1 + i * 0.12)}>
-                <Icon aria-hidden="true" />
-                {label}
-              </span>
-            ))}
-          </div>
-        </div>
-
         {/* Manifesto */}
         <section className="sl-manifesto" aria-label="Why Sesh">
-          <Halftone size={520} style={{ left: -260, top: '18%' }} />
-          <Halftone size={440} style={{ right: -200, bottom: '-6%' }} />
           <div className="sl-wrap">
-            <span className="sl-label">(Why Sesh)</span>
             <ManifestoFill text={MANIFESTO} />
           </div>
         </section>
@@ -125,22 +99,36 @@ export default function LandingPage() {
         <section id="how-it-works" className="sl-wrap" style={{ scrollMarginTop: 96 }} aria-labelledby="sl-how-title">
           <header className="sl-section-head" data-reveal>
             <h2 id="sl-how-title" className="sl-h2">
-              How it
-              <br />
-              works
+              Every spot is a line
             </h2>
-            <p>Four steps from your front door to the session. No group-chat roll calls, no wasted trips.</p>
+            <p>
+              Sesh draws each spot from what&apos;s really there to skate. When the board is rolling,
+              somebody is on it.
+            </p>
           </header>
+
+          <div className="sl-demo">
+            <figure className="sl-demo-card" data-reveal>
+              <SpotLine obstacles={['Ledge', 'Bank', 'Stairs']} />
+              <figcaption>
+                <strong>Nobody there yet</strong>
+                <span>Start one, and people who follow the spot hear about it.</span>
+              </figcaption>
+            </figure>
+            <figure className="sl-demo-card sl-demo-card--live on-live" data-reveal style={delay(0.08)}>
+              <SpotLine obstacles={['Rail', 'Gap', 'Ramp']} rolling />
+              <figcaption>
+                <strong>Session on</strong>
+                <span>The count is live, so you know before you leave the house.</span>
+              </figcaption>
+            </figure>
+          </div>
 
           <ol className="sl-steps">
             {STEPS.map((step, i) => (
               <li key={step.title} className="sl-step" data-reveal style={delay(i * 0.06)}>
-                <span className="sl-step-num">{String(i + 1).padStart(2, '0')}</span>
                 <h3>{step.title}</h3>
                 <p>{step.body}</p>
-                <span className="sl-step-icon" aria-hidden="true">
-                  <step.icon className="h-5 w-5" />
-                </span>
               </li>
             ))}
           </ol>
@@ -149,17 +137,13 @@ export default function LandingPage() {
         {/* Audiences */}
         <section className="sl-wrap sl-audiences" aria-label="Who Sesh is for">
           <article id="for-skaters" className="sl-panel sl-panel--invert" style={{ scrollMarginTop: 96 }} data-reveal>
-            <Halftone />
             <span className="sl-label">For skaters</span>
             <h3>
-              Stop
-              <br />
-              guessing.
+              Stop guessing.
             </h3>
             <p>
               See live counts, read notes from skaters who ride the spot, and share
-              your location only when you want to. Ghost mode hides you anytime, no
-              questions asked.
+              your location only when you want to.
             </p>
             <ul className="sl-ticks">
               {['Live counts on every spot', 'Obstacles, surface and best-time notes', 'Ghost mode keeps your session private'].map(
@@ -184,9 +168,7 @@ export default function LandingPage() {
           <article id="for-brands" className="sl-panel sl-panel--plain" style={{ ...delay(0.1), scrollMarginTop: 96 }} data-reveal>
             <span className="sl-label">For brands</span>
             <h3>
-              Back the
-              <br />
-              scene.
+              Back the scene.
             </h3>
             <p>
               Sponsor weekly challenges and reach Nigerian skaters directly. Put your
@@ -203,7 +185,7 @@ export default function LandingPage() {
               )}
             </ul>
             <div className="sl-panel-foot">
-              <a href="mailto:seshapp.help@gmail.com?subject=Brand%20partnership%20%E2%80%94%20Sesh" className="sl-btn sl-btn--accent">
+              <a href="mailto:seshapp.help@gmail.com?subject=Brand%20partnership%20%E2%80%94%20Sesh" className="sl-btn sl-btn--primary">
                 Talk to us
                 <span className="sl-btn-arrow" aria-hidden="true">
                   <ArrowRight className="h-4 w-4" />

@@ -83,7 +83,7 @@ export default function LandingNav() {
                 <Link href="/login" className="sl-text-link">
                   Log in
                 </Link>
-                <Link href="/signup" className="sl-btn sl-btn--accent sl-btn--sm">
+                <Link href="/signup" className="sl-btn sl-btn--ink sl-btn--sm">
                   Get started
                 </Link>
               </>
@@ -125,7 +125,7 @@ export default function LandingNav() {
               <Link href="/login" className="sl-btn sl-btn--ghost" tabIndex={open ? 0 : -1}>
                 Log in
               </Link>
-              <Link href="/signup" className="sl-btn sl-btn--accent" tabIndex={open ? 0 : -1}>
+              <Link href="/signup" className="sl-btn sl-btn--ink" tabIndex={open ? 0 : -1}>
                 Get started
               </Link>
             </>

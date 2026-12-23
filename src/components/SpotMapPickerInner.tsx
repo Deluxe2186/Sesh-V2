@@ -3,6 +3,7 @@
 import React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { Maximize } from 'lucide-react';
 // Without this the tiles have no positioning rules and the map renders in
 // staggered strips. The other two maps import it; this one never did, so it
 // only looked right after visiting a page that had already pulled it in.
@@ -83,16 +84,7 @@ export default function SpotMapPickerInner({
 
     const markerIcon = L.divIcon({
       className: 'sesh-marker',
-      html: `
-        <div style="
-          width: 28px;
-          height: 28px;
-          background: #FF5A1F;
-          border: 3px solid #FFFFFF;
-          border-radius: 50%;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        " />
-      `,
+      html: '<div style="width:28px;height:28px;background:var(--foreground);border:3px solid var(--surface);border-radius:50%;box-shadow:0 0 0 6px rgb(var(--foreground-rgb) / 0.18),0 2px 8px rgba(0,0,0,0.3)"></div>',
       iconSize: [28, 28],
       iconAnchor: [14, 14],
     });
@@ -192,7 +184,7 @@ export default function SpotMapPickerInner({
   return (
     <div
       style={{ height, width: '100%' }}
-      className={cn('relative z-0 isolate overflow-hidden rounded-[12px] border', disabled && 'opacity-50 pointer-events-none')}
+      className={cn('relative z-0 isolate overflow-hidden rounded-[20px] border', disabled && 'opacity-50 pointer-events-none')}
     >
       <div
         ref={containerRef}
@@ -204,14 +196,11 @@ export default function SpotMapPickerInner({
         <button
           type="button"
           onClick={resetToDefault}
-          className="absolute top-4 right-4 lg:top-6 lg:right-6 z-[1000] inline-flex items-center justify-center rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+          className="absolute right-4 top-4 z-[1000] inline-flex h-[46px] w-[46px] items-center justify-center rounded-full border bg-surface text-foreground shadow-md transition-colors hover:bg-secondary"
           aria-label="Reset view to Lagos"
           title="Reset view to Lagos"
         >
-          <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" />
-            <path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
-          </svg>
+          <Maximize className="h-[18px] w-[18px]" aria-hidden="true" />
         </button>
       )}
     </div>

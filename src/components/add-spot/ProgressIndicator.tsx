@@ -3,81 +3,59 @@
 import { cn } from '@/lib/utils';
 
 const STEPS = [
-  { id: 1, label: 'Basics', href: '#basics' },
-  { id: 2, label: 'Obstacles', href: '#obstacles' },
-  { id: 3, label: 'Proof', href: '#proof' },
-  { id: 4, label: 'Review', href: '#review' },
+  { id: 1, label: 'Basics' },
+  { id: 2, label: 'Obstacles' },
+  { id: 3, label: 'Photos' },
+  { id: 4, label: 'Review' },
 ] as const;
 
 interface ProgressIndicatorProps {
   currentStep: number;
   completedSteps?: number[];
+  /** Go back to a step that is already done. */
+  onStep?: (step: number) => void;
   className?: string;
 }
 
 export default function ProgressIndicator({
   currentStep,
   completedSteps = [],
+  onStep,
   className,
 }: ProgressIndicatorProps) {
   return (
-    <nav
-      className={cn('relative', className)}
-      aria-label="Add spot progress"
-    >
-      {/* Progress bar background */}
-      <div className="relative h-1 bg-secondary rounded-full overflow-hidden">
-        <div
-          className="h-full bg-accent transition-all duration-300"
-          style={{
-            width: `${((currentStep - 1) / (STEPS.length - 1)) * 100}%`,
-          }}
-          aria-hidden="true"
-        />
-      </div>
-
-      {/* Step indicators */}
-      <ol className="flex justify-between mt-4" role="list">
-        {STEPS.map((step, index) => {
-          const isCompleted = completedSteps.includes(step.id) || step.id < currentStep;
+    <nav className={className} aria-label="Add spot progress">
+      <ol className="grid grid-cols-4 gap-1.5">
+        {STEPS.map((step) => {
           const isCurrent = step.id === currentStep;
-          const isFuture = step.id > currentStep;
-
+          const isDone = !isCurrent && (completedSteps.includes(step.id) || step.id < currentStep);
           return (
-            <li key={step.id} className="relative z-10 flex flex-col items-center">
-              {/* Step circle */}
+            <li key={step.id}>
               <button
                 type="button"
-                disabled={isFuture}
-                className={cn(
-                  'relative flex h-10 w-10 items-center justify-center rounded-full border-2 transition-all',
-                  isCompleted
-                    ? 'border-accent bg-accent text-accent-foreground'
-                    : isCurrent
-                    ? 'border-accent bg-background text-accent'
-                    : 'border-border bg-surface text-muted'
-                )}
+                disabled={!isDone}
+                onClick={() => onStep?.(step.id)}
                 aria-current={isCurrent ? 'step' : undefined}
-                aria-label={`Step ${step.id}: ${step.label}`}
+                aria-label={`Step ${step.id} of ${STEPS.length}: ${step.label}${isDone ? ', done' : ''}`}
+                className="group block min-h-[44px] w-full rounded-[8px] pt-2 text-left"
               >
-                {isCompleted ? (
-                  <svg className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
-                  </svg>
-                ) : (
-                  <span className="text-sm font-semibold">{step.id}</span>
-                )}
+                <span
+                  className={cn(
+                    'block h-1.5 rounded-full transition-colors duration-300',
+                    isDone || isCurrent ? 'bg-foreground' : 'bg-foreground/15'
+                  )}
+                />
+                <span
+                  className={cn(
+                    'mt-2 block truncate text-sm',
+                    isCurrent
+                      ? 'font-bold text-foreground'
+                      : 'font-medium text-muted group-enabled:group-hover:text-foreground group-enabled:group-hover:underline'
+                  )}
+                >
+                  {step.label}
+                </span>
               </button>
-
-              {/* Step label */}
-              <span
-                className={cn(
-                  'mt-2 text-xs font-medium text-center max-w-[80px]',
-                  isCompleted || isCurrent ? 'text-foreground' : 'text-muted'
-                )}
-              >
-                {step.label}
-              </span>
             </li>
           );
         })}

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { getRecentSessions, type RecentSessionRow } from '@/lib/api.client';
+import SpotSection from '@/components/spot/SpotSection';
 import { relativeTime } from '@/lib/time';
 
 export default function RecentSessions({ spotId }: { spotId: string }) {
@@ -17,29 +18,19 @@ export default function RecentSessions({ spotId }: { spotId: string }) {
     };
   }, [spotId]);
 
+  if (rows.length === 0) return null;
+
   return (
-    <div className="rounded-[12px] border bg-surface p-5 card-hover hover-lift-sm animate-fade-in-up stagger-4">
-      <h2 className="mb-4 text-sm font-semibold uppercase tracking-wide text-muted stagger-1 animate-fade-in-up">
-        Recent sessions
-      </h2>
-      <ul className="flex flex-col gap-3 animate-stagger-fade-in">
-        {rows.map((row, index) => (
-          <li
-            key={row.id}
-            className="flex items-center justify-between border-b pb-3 text-sm last:border-b-0 last:pb-0 stagger-1 animate-fade-in-up transition-colors duration-fast hover:text-foreground press-scale"
-            style={{ animationDelay: `${index * 60}ms` }}
-          >
+    <SpotSection title="Recent sessions">
+      <ul className="flex flex-col">
+        {rows.map((row) => (
+          <li key={row.id} className="flex items-center justify-between gap-4 py-2 text-[15px]">
             <span className="text-muted">{relativeTime(row.date)}</span>
-            <span className="font-medium">{row.skaterCount} skaters</span>
-            <span className="text-muted">{row.durationMin} min</span>
+            <span className="font-semibold">{row.skaterCount} skaters</span>
+            <span className="tabular-nums text-muted">{row.durationMin} min</span>
           </li>
         ))}
-        {rows.length === 0 && (
-          <li className="text-center text-sm text-muted py-4 stagger-1 animate-fade-in-up">
-            No recent sessions yet
-          </li>
-        )}
       </ul>
-    </div>
+    </SpotSection>
   );
 }

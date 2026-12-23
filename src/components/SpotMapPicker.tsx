@@ -2,7 +2,6 @@
 
 import dynamic from 'next/dynamic';
 import { useId, useState } from 'react';
-import { MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
@@ -10,7 +9,7 @@ import { Label } from '@/components/ui/label';
 const SpotMap = dynamic(() => import('@/components/SpotMapPickerInner'), {
   ssr: false,
   loading: () => (
-    <div className="flex h-full w-full items-center justify-center rounded-[12px] border bg-surface text-sm text-muted">
+    <div className="flex h-full w-full items-center justify-center bg-secondary text-sm text-muted">
       Loading map…
     </div>
   ),
@@ -56,7 +55,7 @@ export default function SpotMapPicker({
         />
         {mapError && (
           <div className="absolute bottom-4 left-4 right-4 z-10">
-            <div className="mx-auto max-w-md rounded-md bg-destructive/90 p-3 text-center text-sm text-destructive-foreground shadow-lg">
+            <div className="mx-auto max-w-md rounded-[16px] bg-destructive p-3 text-center text-sm text-destructive-foreground shadow-lg">
               {mapError}
             </div>
           </div>
@@ -71,15 +70,9 @@ export default function SpotMapPicker({
             disabled={disabled}
           />
           <Label htmlFor={switchId} className="cursor-pointer">
-            Show approximate location only (for sensitive spots)
+            Only show roughly where it is, for sensitive spots
           </Label>
         </div>
-        {lat !== null && lng !== null && (
-          <div className="ml-auto flex items-center gap-1.5 text-xs text-muted font-mono">
-            <MapPin className="h-3 w-3" />
-            <span>{lat.toFixed(6)}, {lng.toFixed(6)}</span>
-          </div>
-        )}
       </div>
     </div>
   );

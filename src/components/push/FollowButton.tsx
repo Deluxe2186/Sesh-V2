@@ -16,7 +16,7 @@ import {
   unfollow,
   type EnableResult,
 } from '@/lib/push';
-import { cn } from '@/lib/utils';
+import { Button } from '@/components/ui/button';
 
 const FOLLOW_MESSAGES: Record<Exclude<EnableResult, 'enabled' | 'ios-needs-home-screen'>, string> = {
   denied:
@@ -108,21 +108,15 @@ export default function FollowButton({ spot }: { spot: { id: string; name: strin
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant={following ? 'default' : 'outline'}
         onClick={following ? handleUnfollow : handleFollow}
         disabled={busy || following === null}
         aria-pressed={Boolean(following)}
-        className={cn(
-          'inline-flex min-h-[32px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-fast press-scale disabled:opacity-60',
-          following
-            ? 'bg-accent text-accent-foreground'
-            : 'border border-accent text-accent hover:bg-accent/10'
-        )}
       >
-        <Icon className="h-3.5 w-3.5" />
+        <Icon className="h-4 w-4" aria-hidden="true" />
         {following ? 'Following' : 'Follow'}
-      </button>
+      </Button>
       <PushHelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
     </>
   );

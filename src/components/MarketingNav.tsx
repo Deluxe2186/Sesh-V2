@@ -3,72 +3,51 @@
 import Link from 'next/link';
 import AccountMenu from '@/components/AccountMenu';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
-import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
 import { useEffect, useState } from 'react';
 
 export default function MarketingNav() {
-  const { user, ready } = useAuth();
+  const { ready } = useAuth();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // During SSR and before auth is ready, show only logo
-  if (!ready || !mounted) {
-    return (
-      <header className="nav-drop-in sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto mt-[calc(0.75rem+env(safe-area-inset-top))] w-[calc(100%-1.5rem)] max-w-6xl rounded-full border bg-surface/90 shadow-lg backdrop-blur-md">
-        <div className="flex h-16 w-full items-center pl-5 pr-2.5 sm:pl-7 sm:pr-3">
-          <Link href="/" className="text-2xl font-bold font-display press-scale transition-colors duration-fast hover:text-accent" aria-label="Sesh home">
-            sesh<span className="text-accent">.</span>
-          </Link>
-        </div>
-      </header>
-    );
-  }
-
-  // After hydration, show appropriate state based on user
-  // Show login/get started when user is null (not logged in)
-  const isLoggedIn = !!user;
+  // Until we know who this is, show the logo and links only.
+  const known = ready && mounted;
 
   return (
-    <header className="nav-drop-in sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto mt-[calc(0.75rem+env(safe-area-inset-top))] w-[calc(100%-1.5rem)] max-w-6xl rounded-full border bg-surface/90 shadow-lg backdrop-blur-md">
-      <div className="flex h-16 w-full items-center pl-5 pr-2.5 sm:pl-7 sm:pr-3">
-        <Link href="/" className="text-2xl font-bold font-display press-scale transition-colors duration-fast hover:text-accent" aria-label="Sesh home">
-          sesh<span className="text-accent">.</span>
-        </Link>
-        <nav className="ml-8 hidden items-center gap-6 md:flex animate-stagger-fade-in" role="navigation" aria-label="Main navigation">
-          <a
-            href="/#how-it-works"
-            className="text-sm font-medium text-muted hover:text-foreground transition-colors duration-fast relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-accent after:origin-bottom-right after:transition-transform after:duration-fast hover:after:w-full hover:after:origin-bottom-left press-scale"
+    <header className="nav-drop-in sticky top-[calc(0.75rem+env(safe-area-inset-top))] z-50 mx-auto mt-[calc(0.75rem+env(safe-area-inset-top))] flex w-[calc(100%-1.5rem)] max-w-6xl items-center gap-6 rounded-full border bg-surface py-1.5 pl-5 pr-1.5 shadow-lg">
+      <Link
+        href="/"
+        className="type-poster flex min-h-[44px] items-center text-[22px] leading-none"
+        aria-label="Sesh home"
+      >
+        sesh<span className="text-[color:var(--accent)]">.</span>
+      </Link>
+      <nav className="hidden items-center gap-1 md:flex" aria-label="Main navigation">
+        {[
+          ['/explore', 'Map'],
+          ['/#how-it-works', 'How it works'],
+          ['/#for-brands', 'For brands'],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex h-11 items-center rounded-full px-4 text-sm font-semibold text-muted transition-colors hover:bg-secondary hover:text-foreground"
           >
-            How it works
-          </a>
-          <a
-            href="/#for-brands"
-            className="text-sm font-medium text-muted hover:text-foreground transition-colors duration-fast relative after:absolute after:bottom-0 after:left-0 after:h-0.5 after:w-0 after:bg-accent after:origin-bottom-right after:transition-transform after:duration-fast hover:after:w-full hover:after:origin-bottom-left press-scale"
-          >
-            For brands
-          </a>
-        </nav>
-        <div className="ml-auto flex items-center gap-1 sm:gap-3 animate-stagger-fade-in" style={{ animationDelay: '200ms' }}>
-          <div className="hidden sm:block">
+            {label}
+          </Link>
+        ))}
+      </nav>
+      <div className="ml-auto flex min-h-[44px] items-center gap-1">
+        {known && (
+          <>
             <ThemeQuickToggle />
-          </div>
-          {isLoggedIn ? (
             <AccountMenu />
-          ) : (
-            <>
-              <Link href="/login">
-                <Button variant="ghost" className="rounded-full press-scale">Log in</Button>
-              </Link>
-              <Link href="/signup">
-                <Button className="rounded-full press-scale">Get started</Button>
-              </Link>
-            </>
-          )}
-        </div>
+          </>
+        )}
       </div>
     </header>
   );

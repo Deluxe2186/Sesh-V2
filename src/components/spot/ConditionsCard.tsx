@@ -1,8 +1,8 @@
 'use client';
 
-import { CloudRain, CloudSun, Thermometer } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import SpotSection from '@/components/spot/SpotSection';
 import { useSettings } from '@/lib/settings';
 import {
   fetchWeather,
@@ -48,57 +48,42 @@ export default function ConditionsCard({ spot }: { spot: Spot }) {
       : null;
 
   return (
-    <div className="rounded-[12px] border bg-surface p-5 card-hover hover-lift-sm animate-fade-in-up stagger-1">
-      <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-muted animate-fade-in-up stagger-1">
-        Conditions now
-      </h2>
-
+    <SpotSection title="Conditions now">
       {state.status === 'idle' && settings.lowDataMode && (
-        <div className="flex flex-col items-start gap-3 animate-stagger-fade-in">
-          <p className="text-sm text-muted stagger-1 animate-fade-in-up">
-            Weather is not loaded in low data mode.
-          </p>
-          <Button
-            variant="outline"
-            className="rounded-full press-scale stagger-2 animate-fade-in-up"
-            onClick={load}
-          >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[15px] text-muted">Weather is not loaded in low data mode.</p>
+          <Button variant="outline" onClick={load}>
             Load weather
           </Button>
         </div>
       )}
 
       {state.status === 'loading' && (
-        <div className="flex flex-col gap-2 animate-stagger-fade-in">
-          <div className="h-5 w-32 shimmer rounded stagger-1" />
-          <div className="h-4 w-48 shimmer rounded stagger-2" />
-          <div className="h-4 w-40 shimmer rounded stagger-3" />
+        <div className="flex flex-col gap-3" role="status" aria-label="Loading the weather">
+          <div className="shimmer h-7 w-56 rounded-[8px]" />
+          <div className="shimmer h-5 w-40 rounded-[8px]" />
         </div>
       )}
 
       {state.status === 'error' && (
-        <p className="text-sm text-muted animate-fade-in-up">Weather unavailable right now</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-[15px] text-muted">The weather could not be loaded.</p>
+          <Button variant="outline" onClick={load}>
+            Try again
+          </Button>
+        </div>
       )}
 
       {state.status === 'ok' && surface && (
-        <div className="flex flex-col gap-2 animate-stagger-fade-in">
-          <div className="flex items-center gap-2 text-sm stagger-1 animate-fade-in-up transition-colors duration-fast group-hover:gap-3">
-            <Thermometer className="h-4 w-4 text-muted transition-transform duration-fast group-hover:scale-110" />
-            <span className="font-medium">{state.data.temperature}°C</span>
-            <span className="text-muted">{state.data.description}</span>
-          </div>
-          <div className="flex items-center gap-2 text-sm stagger-2 animate-fade-in-up transition-colors duration-fast group-hover:gap-3">
-            <CloudRain className="h-4 w-4 text-muted transition-transform duration-fast group-hover:scale-110" />
-            <span className="text-muted">
-              {state.data.rainChanceNext3h}% rain in next 3h
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-sm font-medium stagger-3 animate-fade-in-up transition-colors duration-fast group-hover:gap-3">
-            <CloudSun className="h-4 w-4 text-accent transition-transform duration-fast group-hover:scale-110" />
-            <span>{surface}</span>
-          </div>
-        </div>
+        <>
+          {/* The answer first: can you skate it? The readings back it up. */}
+          <p className="font-display text-2xl font-bold leading-snug">{surface}</p>
+          <p className="mt-1 text-[15px] text-muted">
+            {state.data.temperature}°C, {state.data.description.toLowerCase()}.{' '}
+            {state.data.rainChanceNext3h}% chance of rain in the next 3 hours.
+          </p>
+        </>
       )}
-    </div>
+    </SpotSection>
   );
 }

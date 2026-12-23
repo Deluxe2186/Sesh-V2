@@ -1,13 +1,13 @@
 'use client';
 
 import { safeRedirect } from '@/lib/safe-redirect';
-import { MapPin } from 'lucide-react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import GoogleButton from '@/components/GoogleButton';
-import MarketingNav from '@/components/MarketingNav';
+import AuthShell, { FormNotice, OrDivider } from '@/components/AuthShell';
 import { Button } from '@/components/ui/button';
+import { TextField } from '@/components/ui/TextField';
 import { PasswordField } from '@/components/ui/PasswordField';
 import { useAuth } from '@/components/AuthProvider';
 
@@ -70,24 +70,15 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-[100dvh] flex-col">
-      <MarketingNav />
-      <main className="flex flex-1 items-center justify-center px-6 py-16 animate-fade-in-up">
-        <div className="w-full max-w-sm animate-stagger-fade-in">
-          <div className="rounded-[12px] border bg-surface p-8 card-hover hover-lift-sm stagger-1 animate-fade-in-up">
-            <h1 className="text-2xl font-bold font-display stagger-2 animate-fade-in-up">Welcome back</h1>
-            <p className="mt-1 text-sm text-muted stagger-3 animate-fade-in-up">
-              Log in to see live sessions across Lagos.
-            </p>
-
-            <form onSubmit={handleSubmit} className="mt-6 flex flex-col gap-4 animate-stagger-fade-in" noValidate>
+    <AuthShell title="Welcome back" intro="Log in to join sessions, follow spots and plan with your crew.">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-5" noValidate>
               {errors.form && (
-                <div className="rounded-[12px] border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-4 py-3 text-sm text-foreground animate-fade-in-down stagger-1">
+                <FormNotice>
                   {errors.form}
-                </div>
+                </FormNotice>
               )}
 
-              <Field
+              <TextField
                 id="email"
                 label="Email"
                 type="email"
@@ -109,81 +100,30 @@ export default function LoginPage() {
 
               <Link
                 href="/forgot-password"
-                className="-mt-1 self-end text-sm text-muted hover:text-foreground hover:underline transition-colors duration-fast"
+                className="-my-2 flex min-h-[44px] items-center self-start text-[15px] font-medium text-muted underline-offset-4 hover:text-foreground hover:underline"
               >
                 Forgot your password?
               </Link>
 
               <Button
                 type="submit"
-                className="mt-2 w-full rounded-full press-scale hover-lift stagger-4 animate-fade-in-up"
+                size="lg"
+                className="w-full"
                 disabled={submitting}
               >
                 {submitting ? 'Logging in…' : 'Log in'}
               </Button>
             </form>
 
-            <div className="my-5 flex items-center gap-3 text-xs text-muted">
-              <span className="h-px flex-1 bg-border" />
-              or
-              <span className="h-px flex-1 bg-border" />
-            </div>
+      <OrDivider />
+      <GoogleButton next="/explore" />
 
-            <GoogleButton next="/explore" />
-
-            <p className="mt-6 text-center text-sm text-muted stagger-5 animate-fade-in-up">
-              New to Sesh?{' '}
-              <Link href="/signup" className="font-medium text-accent hover:underline transition-colors duration-fast">
-                Create an account
-              </Link>
-            </p>
-          </div>
-          <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted stagger-6 animate-fade-in-up">
-            <MapPin className="h-3 w-3" />
-            Lagos, Nigeria
-          </p>
-        </div>
-      </main>
-    </div>
-  );
-}
-
-function Field({
-  id,
-  label,
-  type,
-  value,
-  onChange,
-  placeholder,
-  error,
-  autoComplete,
-}: {
-  id: string;
-  label: string;
-  type: string;
-  value: string;
-  onChange: (v: string) => void;
-  placeholder?: string;
-  error?: string;
-  autoComplete?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1.5 stagger-1 animate-fade-in-up transition-all duration-fast">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <input
-        id={id}
-        type={type}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder={placeholder}
-        autoComplete={autoComplete}
-        className={`h-10 rounded-[12px] border bg-background px-3 text-sm outline-none focus:border-accent focus:ring-1 focus:ring-accent transition-all duration-fast ${
-          error ? 'border-[var(--warning)] focus:border-[var(--warning)] focus:ring-[var(--warning)]' : ''
-        }`}
-      />
-      {error && <span className="text-xs text-[var(--warning)] animate-fade-in-down">{error}</span>}
-    </div>
+      <p className="mt-8 text-[15px] text-muted">
+        New to Sesh?{' '}
+        <Link href="/signup" className="font-semibold text-foreground underline underline-offset-4">
+          Create an account
+        </Link>
+      </p>
+    </AuthShell>
   );
 }

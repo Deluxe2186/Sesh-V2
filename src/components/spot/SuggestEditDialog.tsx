@@ -15,27 +15,16 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { submitEditRequest, type ProposedChanges } from '@/lib/edit-requests';
 import type { Spot } from '@/types';
-import { cn } from '@/lib/utils';
+import ObstaclePicker from '@/components/line/ObstaclePicker';
 import SpotMapPicker from '@/components/SpotMapPicker';
 import EditMediaPicker, { type EditMediaItem } from '@/components/spot/EditMediaPicker';
 
-const OBSTACLES = [
-  'Stairs',
-  'Ramp',
-  'Rail',
-  'Ledge',
-  'Gap',
-  'Flatground',
-  'Bank',
-  'Manual pad',
-  'Bowl',
-];
 const SURFACES = ['Smooth', 'Average', 'Rough'];
 const SHELTERS = ['Open', 'Partly covered', 'Covered'];
 const SECURITY = ['Low', 'Medium', 'High'];
 
 const inputClass =
-  'mt-1 w-full rounded-lg border bg-background px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-accent';
+  'mt-1.5 min-h-[48px] w-full rounded-[14px] border border-input bg-surface px-3.5 py-2 text-base outline-none focus-visible:border-foreground focus-visible:ring-1 focus-visible:ring-foreground sm:text-sm';
 
 function sameList(a: string[], b: string[]) {
   return a.length === b.length && [...a].sort().join() === [...b].sort().join();
@@ -162,28 +151,13 @@ export default function SuggestEditDialog({
           </div>
 
           <div>
-            <span className="text-sm font-medium">Obstacles</span>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {OBSTACLES.map((obstacle) => {
-                const on = obstacles.includes(obstacle);
-                return (
-                  <button
-                    key={obstacle}
-                    type="button"
-                    aria-pressed={on}
-                    onClick={() => toggleObstacle(obstacle)}
-                    className={cn(
-                      'min-h-[40px] rounded-full border px-3.5 text-sm font-medium press-scale',
-                      on
-                        ? 'border-accent bg-accent text-accent-foreground'
-                        : 'border-border bg-background'
-                    )}
-                  >
-                    {obstacle}
-                  </button>
-                );
-              })}
-            </div>
+            <span id="suggest-obstacles" className="text-sm font-medium">Obstacles</span>
+            <ObstaclePicker
+              className="mt-2"
+              labelledBy="suggest-obstacles"
+              value={obstacles}
+              onToggle={toggleObstacle}
+            />
           </div>
 
           <div className="grid gap-4 sm:grid-cols-3">
@@ -239,7 +213,7 @@ export default function SuggestEditDialog({
 
           <div>
             <span className="text-sm font-medium">Location</span>
-            <p className="mb-2 text-xs text-muted">
+            <p className="mb-2 text-sm text-muted">
               Tap the map if the pin is in the wrong place.
             </p>
             <SpotMapPicker
@@ -256,7 +230,7 @@ export default function SuggestEditDialog({
               disabled={sending}
             />
             {movedMetres > 5 && (
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-1 text-sm text-muted">
                 Moved about {Math.round(movedMetres)}m.{' '}
                 <button
                   type="button"
@@ -276,7 +250,7 @@ export default function SuggestEditDialog({
             <span className="text-sm font-medium">
               Photos &amp; video <span className="font-normal text-muted">Optional</span>
             </span>
-            <p className="mb-2 text-xs text-muted">
+            <p className="mb-2 text-sm text-muted">
               Show what changed: a new obstacle, a capped rail, a fresh surface.
             </p>
             <EditMediaPicker items={media} onChange={setMedia} disabled={sending} />
@@ -309,14 +283,12 @@ export default function SuggestEditDialog({
           </span>
           <Button
             variant="ghost"
-            className="min-h-[44px] rounded-full press-scale"
             onClick={() => onOpenChange(false)}
             disabled={sending}
           >
             Cancel
           </Button>
           <Button
-            className="min-h-[44px] rounded-full press-scale"
             onClick={handleSubmit}
             disabled={!canSend || sending}
           >

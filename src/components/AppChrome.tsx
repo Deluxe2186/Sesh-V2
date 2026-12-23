@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { Search, WifiOff, X } from 'lucide-react';
 import { getSpotSearchIndex, type SpotSearchEntry } from '@/lib/api.client';
 import { useSearch } from '@/lib/search';
-import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback } from 'react';
 import UrlQuery from '@/components/UrlQuery';
 import AccountMenu from '@/components/AccountMenu';
 import MobileTabBar from '@/components/MobileTabBar';
@@ -14,7 +14,7 @@ import WelcomeTour from '@/components/WelcomeTour';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { useAuth } from '@/components/AuthProvider';
 import { useSettings } from '@/lib/settings';
-import { Badge } from '@/components/ui/badge';
+import { MAIN_LINKS, isActiveLink } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 
 export default function AppChrome({ children }: { children: React.ReactNode }) {
@@ -25,7 +25,6 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const { setQuery: setSharedQuery } = useSearch();
-  const searchRef = useRef<HTMLInputElement | null>(null);
 
   // On Explore and Heatmap the map fills the screen and everything else floats over it.
   const fullMap = pathname === '/explore' || pathname === '/heatmap';
@@ -158,114 +157,136 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     }
   }
 
+  function renderSearchInput(options: { expanding?: boolean } = {}) {
+    return (
+      <form onSubmit={handleSearch} role="search" className="relative w-full">
+        <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+        <input
+          type="search"
+          autoFocus={options.expanding}
+          aria-label="Search spots in Lagos"
+          placeholder="Search spots"
+          value={searchQuery}
+          onChange={handleSearchChange}
+          onKeyDown={handleKeyDown}
+          onFocus={() => setShowSuggestions(true)}
+          onBlur={() => setShowSuggestions(false)}
+          className="h-11 w-full rounded-full bg-secondary pl-11 pr-4 text-base text-foreground outline-none transition-shadow placeholder:text-muted focus-visible:ring-2 focus-visible:ring-foreground lg:text-sm"
+        />
+        {renderSuggestions()}
+      </form>
+    );
+  }
+
+  const wordmark = (
+    <Link
+      href="/"
+      prefetch={false}
+      aria-label="Sesh home"
+      className="type-poster flex min-h-[44px] items-center text-[22px] leading-none"
+    >
+      sesh<span className="text-[color:var(--accent)]">.</span>
+    </Link>
+  );
+
   return (
     <div className="flex min-h-[100dvh]">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:rounded-full focus:bg-foreground focus:px-5 focus:py-3 focus:text-sm focus:font-semibold focus:text-background"
+      >
+        Skip to content
+      </a>
       <UrlQuery onChange={onUrlQuery} />
       <div
         className={cn(
-          'flex min-w-0 flex-1 flex-col transition-all duration-300',
+          'flex min-w-0 flex-1 flex-col',
           fullMap ? 'relative h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
         )}
       >
         <header
           className={cn(
-            'z-[60] flex shrink-0 items-center gap-2 lg:gap-4',
-            fullMap ? 'absolute inset-x-0' : 'sticky',
-            'nav-drop-in mx-3 rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:pointer-events-none lg:mx-6 lg:justify-end lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none lg:backdrop-blur-none',
+            'nav-drop-in z-[60] mx-3 flex shrink-0 items-center gap-2 rounded-full border bg-surface py-1.5 pl-5 pr-1.5 shadow-lg lg:mx-6 lg:gap-6',
+            'top-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4',
             fullMap
-              ? 'top-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4'
-              : 'top-[calc(0.75rem+env(safe-area-inset-top))] mt-[calc(0.75rem+env(safe-area-inset-top))] lg:top-4 lg:mt-4'
+              ? 'absolute inset-x-0'
+              : 'sticky mt-[calc(0.75rem+env(safe-area-inset-top))] lg:mt-4'
           )}
         >
-          {/* Mobile: logo, expanding search */}
-          {!searchOpen && (
-            <Link
-              href="/"
-              prefetch={false}
-              className="text-xl font-bold font-display lg:hidden"
-            >
-              sesh<span className="text-accent">.</span>
-            </Link>
-          )}
+          {/* On phones the open search field takes the wordmark's place. */}
+          <div className={searchOpen ? 'hidden lg:block' : undefined}>{wordmark}</div>
+
+          <nav aria-label="Main" className="hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {MAIN_LINKS.map((link) => {
+                const active = isActiveLink(link.href, pathname);
+                return (
+                  <li key={link.href}>
+                    <Link
+                      href={link.href}
+                      aria-current={active ? 'page' : undefined}
+                      data-tour={link.tour}
+                      className={cn(
+                        'flex h-11 items-center whitespace-nowrap rounded-full px-4 text-sm font-semibold transition-colors',
+                        active
+                          ? 'bg-foreground text-background'
+                          : 'text-muted hover:bg-secondary hover:text-foreground'
+                      )}
+                    >
+                      {link.longLabel ?? link.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+
           {searchOpen && (
-            <form onSubmit={handleSearch} className="relative flex-1 lg:hidden">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <input
-                ref={searchRef}
-                type="search"
-                autoFocus
-                aria-label="Search spots in Lagos"
-                placeholder="Search spots in Lagos"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                onKeyDown={handleKeyDown}
-                onFocus={() => setShowSuggestions(true)}
-                onBlur={() => setShowSuggestions(false)}
-                className="h-11 w-full rounded-full border bg-surface pl-10 pr-4 text-base outline-none focus:border-accent"
-              />
-              {renderSuggestions()}
-            </form>
+            <div className="-ml-3 min-w-0 flex-1 lg:hidden">
+              {renderSearchInput({ expanding: true })}
+            </div>
           )}
           <button
             type="button"
             aria-label={searchOpen ? 'Close search' : 'Search spots'}
+            aria-expanded={searchOpen}
             onClick={() => setSearchOpen((v) => !v)}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border bg-surface lg:hidden"
-          >
-            {searchOpen ? (
-              <X className="h-4 w-4" />
-            ) : (
-              <Search className="h-4 w-4" />
+            className={cn(
+              'flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-secondary lg:hidden',
+              !searchOpen && 'ml-auto'
             )}
+          >
+            {searchOpen ? <X className="h-5 w-5" /> : <Search className="h-5 w-5" />}
           </button>
 
-          {/* Desktop: a small centred pill holding the logo and search */}
-          <div className="pointer-events-auto absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-3 rounded-full border bg-surface/90 py-1.5 pl-5 pr-1.5 shadow-lg backdrop-blur-md lg:flex">
-            <Link href="/" prefetch={false} className="font-display text-xl font-bold leading-none" aria-label="Sesh home">
-              sesh<span className="text-accent">.</span>
-            </Link>
-            <form onSubmit={handleSearch} className="relative w-64 xl:w-80">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-              <input
-                type="search"
-                aria-label="Search spots in Lagos"
-                placeholder="Search spots in Lagos"
-                value={searchQuery}
-                onChange={handleSearchChange}
-                onKeyDown={handleKeyDown}
-                onFocus={() => setShowSuggestions(true)}
-                onBlur={() => setShowSuggestions(false)}
-                className="h-9 w-full rounded-full border bg-surface pl-10 pr-4 text-sm outline-none focus:border-accent"
-              />
-              {renderSuggestions()}
-            </form>
-          </div>
-          <div
-            className={cn(
-              'items-center gap-2 lg:ml-auto lg:flex lg:gap-3',
-              searchOpen ? 'hidden' : 'ml-auto flex',
-              'lg:pointer-events-auto lg:rounded-full lg:border lg:bg-surface/90 lg:px-2 lg:py-1.5 lg:shadow-lg lg:backdrop-blur-md'
-            )}
-          >
+          <div className="ml-auto hidden w-64 lg:block xl:w-80">{renderSearchInput()}</div>
+
+          <div className={cn('items-center gap-1 lg:flex', searchOpen ? 'hidden' : 'flex')}>
             {settings.lowDataMode && (
-              <Badge variant="secondary" className="gap-1 text-xs">
-                <WifiOff className="h-3 w-3" />
-                Low data
-              </Badge>
+              <span
+                className="flex h-11 items-center gap-1.5 px-2 text-xs font-semibold text-muted"
+                title="Low data mode is on"
+              >
+                <WifiOff className="h-4 w-4" aria-hidden="true" />
+                <span className="sr-only sm:not-sr-only">Low data</span>
+              </span>
             )}
             <GhostModeToggle />
             <div className="hidden lg:block">
               <ThemeQuickToggle />
             </div>
-            <AccountMenu className="lg:h-9 lg:w-9" />
+            <AccountMenu />
           </div>
         </header>
         <main
-          className={
+          id="main"
+          tabIndex={-1}
+          className={cn(
+            'outline-none',
             fullMap
               ? 'absolute inset-0 flex flex-col overflow-hidden'
-              : 'flex-1 px-4 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 lg:px-6 lg:pb-28 lg:pt-8'
-          }
+              : 'flex-1 px-4 pb-[calc(7rem+env(safe-area-inset-bottom))] pt-6 lg:px-6 lg:pb-20 lg:pt-10'
+          )}
         >
           {children}
         </main>

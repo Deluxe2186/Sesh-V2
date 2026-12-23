@@ -1,6 +1,5 @@
 'use client';
 
-import { Ghost } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { toast } from 'sonner';
@@ -11,10 +10,18 @@ import { quickShare, spotShare } from '@/lib/share';
 import { SELF_ID, useSessions } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
+import { cn } from '@/lib/utils';
 import type { Level, Spot, Stance } from '@/types';
 
 // Floating pill above the nav (phones only): live count + Join / Leave.
-export default function MobileSessionBar({ spot }: { spot: Spot }) {
+export default function MobileSessionBar({
+  spot,
+  hidden = false,
+}: {
+  spot: Spot;
+  /** True while the full session card is on screen: one Join button is enough. */
+  hidden?: boolean;
+}) {
   const spotId = spot.id;
   const router = useRouter();
   const { user, ready: authReady } = useAuth();
@@ -80,51 +87,39 @@ export default function MobileSessionBar({ spot }: { spot: Spot }) {
   }
 
   return (
-    <div className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 mx-auto max-w-md rounded-full border bg-surface/90 py-2 pl-5 pr-2 shadow-lg backdrop-blur-md lg:hidden animate-slide-in-up">
-      <div className="mx-auto flex max-w-xl items-center gap-3 animate-stagger-fade-in">
-        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm stagger-1 animate-fade-in-up">
-          <span
-            className={`h-2 w-2 shrink-0 rounded-full transition-all duration-normal ${
-              count > 0 ? 'bg-live animate-pulse' : 'bg-muted'
-            }`}
-          />
-          <span className="font-semibold transition-all duration-fast">{count}</span>
-          <span className="truncate text-muted">skating now</span>
-        </div>
-        <ShareButton
-          iconOnly
-          variant="ghost"
-          label={isJoined ? "Tell your crew you're here" : `Share ${spot.name}`}
-          payload={() => spotShare(spot, countRef.current, isJoined)}
-          className="text-muted hover:text-foreground"
-        />
-        {ghost ? (
-          <Button
-            variant="outline"
-            className="min-h-[44px] rounded-full press-scale hover-lift stagger-2 animate-fade-in-up"
-            onClick={() => toggle('ghostMode')}
-          >
-            <Ghost className="mr-2 h-4 w-4 transition-transform duration-fast hover:scale-110" />
-            Ghost mode off
-          </Button>
-        ) : isJoined ? (
-          <Button
-            variant="outline"
-            className="min-h-[44px] rounded-full press-scale hover-lift stagger-2 animate-fade-in-up"
-            onClick={handleLeave}
-          >
-            Leave
-          </Button>
+    <div
+      aria-hidden={hidden}
+      className={cn(
+        'fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-2 rounded-full py-2 pl-5 pr-2 shadow-lg transition-[background-color,opacity,transform,visibility] duration-300 lg:hidden',
+        hidden && 'invisible translate-y-3 opacity-0',
+        count > 0 ? 'on-live bg-accent text-accent-foreground' : 'border bg-surface'
+      )}
+    >
+      <p className="min-w-0 flex-1 truncate font-semibold">
+        {count > 0 ? (
+          <>
+            <span className="type-poster text-xl tabular-nums">{count}</span> skating now
+          </>
         ) : (
-          <Button
-            className="min-h-[44px] rounded-full press-scale hover-lift stagger-2 animate-fade-in-up"
-            onClick={handleJoin}
-            disabled={checking}
-          >
-            {checking ? 'Checking...' : count > 0 ? 'Join' : 'Start session'}
-          </Button>
+          'Nobody here yet'
         )}
-      </div>
+      </p>
+      <ShareButton
+        iconOnly
+        variant="ghost"
+        label={isJoined ? "Tell your crew you're here" : `Share ${spot.name}`}
+        payload={() => spotShare(spot, countRef.current, isJoined)}
+        className="hover:bg-black/10"
+      />
+      {ghost ? (
+        <Button onClick={() => toggle('ghostMode')}>Turn off ghost</Button>
+      ) : isJoined ? (
+        <Button onClick={handleLeave}>Leave</Button>
+      ) : (
+        <Button variant={count > 0 ? 'default' : 'live'} onClick={handleJoin} disabled={checking}>
+          {checking ? 'Checking…' : count > 0 ? 'Join' : 'Start session'}
+        </Button>
+      )}
     </div>
   );
 }

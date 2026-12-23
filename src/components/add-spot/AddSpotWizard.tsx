@@ -138,6 +138,8 @@ export default function AddSpotWizard() {
   const goToStep = useCallback((step: number) => {
     if (step >= 1 && step <= STEP_COUNT) {
       setCurrentStep(step);
+      // Steps are tall, so start each one from its top.
+      window.scrollTo({ top: 0 });
     }
   }, []);
 
@@ -270,16 +272,16 @@ export default function AddSpotWizard() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="space-y-8">
       {/* Progress Indicator */}
       <ProgressIndicator
         currentStep={currentStep}
         completedSteps={completedSteps}
-        className="mb-4"
+        onStep={isSubmitting || isSavingDraft ? undefined : goToStep}
       />
 
       {/* Step Content */}
-      <div className="animate-fade-in">{renderStep()}</div>
+      <div>{renderStep()}</div>
     </div>
   );
 }

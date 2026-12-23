@@ -1,122 +1,120 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip as ReTooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+import SpotSection from '@/components/spot/SpotSection';
+import { cn } from '@/lib/utils';
 import type { Spot } from '@/types';
 
-const TIME_KEYS = ['morning', 'afternoon', 'evening', 'night'] as const;
-const DAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+interface Bar {
+  /** Full name, for the tooltip and screen readers. */
+  name: string;
+  label: string;
+  /** How it reads in "Busiest …". */
+  phrase: string;
+  value: number;
+}
 
-type Mode = 'time' | 'day';
+function timeBars({ busyByTime: t }: Spot): Bar[] {
+  return [
+    { name: 'Morning', label: 'Morning', phrase: 'in the morning', value: t.morning },
+    { name: 'Afternoon', label: 'Afternoon', phrase: 'in the afternoon', value: t.afternoon },
+    { name: 'Evening', label: 'Evening', phrase: 'in the evening', value: t.evening },
+    { name: 'Night', label: 'Night', phrase: 'at night', value: t.night },
+  ];
+}
+
+const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+
+function dayBars({ busyByDay }: Spot): Bar[] {
+  return DAYS.map((name, i) => ({
+    name,
+    label: name.slice(0, 3),
+    phrase: `on ${name}s`,
+    value: busyByDay[i] ?? 0,
+  }));
+}
+
+function busiest(bars: Bar[]): Bar | null {
+  const top = bars.reduce((a, b) => (b.value > a.value ? b : a));
+  return top.value > 0 ? top : null;
+}
+
+function BarRow({ title, bars, peak }: { title: string; bars: Bar[]; peak: Bar | null }) {
+  const max = Math.max(...bars.map((b) => b.value), 1);
+  return (
+    <figure className="min-w-0 flex-1">
+      <figcaption className="text-sm font-medium text-muted">{title}</figcaption>
+      <ul className="mt-2 flex h-40 items-stretch gap-0.5 border-b">
+        {bars.map((bar) => {
+          const isPeak = bar.name === peak?.name;
+          return (
+            <li
+              key={bar.name}
+              tabIndex={0}
+              aria-label={`${bar.name}: ${bar.value} visits`}
+              className="group relative flex flex-1 flex-col items-center justify-end rounded-t-[4px]"
+            >
+              {/* The peak is always labelled; the rest show theirs on hover or focus. */}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  'mb-1 text-xs font-semibold tabular-nums transition-opacity',
+                  !isPeak && 'opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100'
+                )}
+              >
+                {bar.value}
+              </span>
+              <span
+                className={cn(
+                  'w-full max-w-[28px] rounded-t-[4px] transition-colors',
+                  isPeak
+                    ? 'bg-foreground'
+                    : 'bg-foreground/25 group-hover:bg-foreground/50 group-focus-visible:bg-foreground/50'
+                )}
+                style={{ height: `${(bar.value / max) * 78}%` }}
+              />
+            </li>
+          );
+        })}
+      </ul>
+      <div className="mt-1.5 flex gap-0.5" aria-hidden="true">
+        {bars.map((bar) => (
+          <span
+            key={bar.name}
+            className={cn(
+              'flex-1 text-center text-xs',
+              bar.name === peak?.name ? 'font-semibold text-foreground' : 'text-muted'
+            )}
+          >
+            {bar.label}
+          </span>
+        ))}
+      </div>
+    </figure>
+  );
+}
 
 export default function BestTimeCard({ spot }: { spot: Spot }) {
-  const [mode, setMode] = useState<Mode>('time');
-
-  const data = useMemo(() => {
-    if (mode === 'time') {
-      return TIME_KEYS.map((k, i) => ({
-        label: ['Morning', 'Afternoon', 'Evening', 'Night'][i],
-        value: spot.busyByTime[k],
-      }));
-    }
-    return spot.busyByDay.map((v, i) => ({
-      label: DAY_LABELS[i],
-      value: v,
-    }));
-  }, [spot, mode]);
-
-  const maxVal = Math.max(...data.map((d) => d.value));
-  const busiest = data.find((d) => d.value === maxVal);
+  const times = timeBars(spot);
+  const days = dayBars(spot);
+  const topTime = busiest(times);
+  const topDay = busiest(days);
+  const phrases = [topTime?.phrase, topDay?.phrase].filter(Boolean).join(' and ');
 
   return (
-    <div className="rounded-[12px] border bg-surface p-5 card-hover hover-lift-sm animate-fade-in-up stagger-3">
-      <div className="mb-4 flex items-center justify-between animate-stagger-fade-in">
-        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted stagger-1 animate-fade-in-up">
-          Best time to go
-        </h2>
-        <div className="flex rounded-full border p-0.5 stagger-2 animate-fade-in-up">
-          <button
-            type="button"
-            onClick={() => setMode('time')}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-all duration-fast press-scale ${
-              mode === 'time'
-                ? 'bg-accent text-accent-foreground shadow-sm'
-                : 'text-muted hover:text-foreground hover:bg-surface-elevated'
-            }`}
-          >
-            Time of day
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode('day')}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-all duration-fast press-scale ${
-              mode === 'day'
-                ? 'bg-accent text-accent-foreground shadow-sm'
-                : 'text-muted hover:text-foreground hover:bg-surface-elevated'
-            }`}
-          >
-            Day of week
-          </button>
-        </div>
-      </div>
-
-      <div className="h-[200px] w-full animate-scale-in stagger-3" style={{ animationDelay: '100ms' }}>
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart
-            data={data}
-            margin={{ top: 4, right: 4, bottom: 0, left: -20 }}
-          >
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="var(--border)"
-              vertical={false}
-            />
-            <XAxis
-              dataKey="label"
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--muted)', fontSize: 11 }}
-            />
-            <YAxis
-              tickLine={false}
-              axisLine={false}
-              tick={{ fill: 'var(--muted)', fontSize: 11 }}
-            />
-            <ReTooltip
-              cursor={{ fill: 'var(--border)', opacity: 0.4 }}
-              contentStyle={{
-                background: 'var(--surface)',
-                border: '1px solid var(--border)',
-                borderRadius: 12,
-                color: 'var(--foreground)',
-              }}
-            />
-            <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={48}>
-              {data.map((d, index) => (
-                <Cell
-                  key={d.label}
-                  fill={d.value === maxVal ? 'var(--accent)' : 'var(--muted)'}
-                  fillOpacity={d.value === maxVal ? 1 : 0.4}
-                  className="transition-all duration-fast hover:fill-opacity-100"
-                />
-              ))}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </div>
-
-      <p className="mt-3 text-sm text-muted stagger-4 animate-fade-in-up">
-        Busiest in the {busiest?.label.toLowerCase()}.
-      </p>
-    </div>
+    <SpotSection title="When it's busy">
+      {phrases ? (
+        <>
+          <p className="text-[15px]">Busiest {phrases}.</p>
+          <div className="mt-5 flex flex-col gap-8 sm:flex-row sm:gap-10">
+            <BarRow title="Visits by time of day" bars={times} peak={topTime} />
+            <BarRow title="Visits by day" bars={days} peak={topDay} />
+          </div>
+        </>
+      ) : (
+        <p className="text-[15px] text-muted">
+          Not enough sessions here yet to say. It fills in as people skate.
+        </p>
+      )}
+    </SpotSection>
   );
 }

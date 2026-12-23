@@ -165,7 +165,7 @@ export default function WelcomeTour() {
       {rect ? (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed rounded-full ring-2 ring-accent transition-all duration-300 ease-out"
+          className="pointer-events-none fixed rounded-full ring-4 ring-white transition-all duration-300 ease-out"
           style={{
             left: rect.left - PAD,
             top: rect.top - PAD,
@@ -175,7 +175,7 @@ export default function WelcomeTour() {
           }}
         />
       ) : (
-        <div aria-hidden="true" className="fixed inset-0 bg-black/60 animate-fade-in" />
+        <div aria-hidden="true" className="fixed inset-0 bg-black/60" />
       )}
 
       <div
@@ -183,18 +183,18 @@ export default function WelcomeTour() {
         aria-modal="true"
         aria-labelledby="sesh-tour-title"
         aria-describedby="sesh-tour-body"
-        className="fixed inset-x-0 mx-auto w-[min(92vw,380px)] rounded-[20px] border bg-surface p-5 text-foreground shadow-2xl transition-[top,bottom] duration-300 ease-out"
+        className="fixed inset-x-0 mx-auto w-[min(92vw,380px)] rounded-[28px] border bg-surface p-6 text-foreground shadow-2xl transition-[top,bottom] duration-300 ease-out"
         style={cardStyle}
       >
         <div className="flex items-start justify-between gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-secondary">
             <Icon className="h-5 w-5" aria-hidden="true" />
           </span>
           <button
             type="button"
             onClick={finish}
             aria-label="Close tour"
-            className="-mr-1 -mt-1 flex h-9 w-9 items-center justify-center rounded-full text-muted hover:bg-secondary hover:text-foreground"
+            className="-mr-1 -mt-1 flex h-11 w-11 items-center justify-center rounded-full text-muted hover:bg-secondary hover:text-foreground"
           >
             <X className="h-4 w-4" />
           </button>
@@ -203,7 +203,7 @@ export default function WelcomeTour() {
         <h2 id="sesh-tour-title" className="mt-3 font-display text-xl font-bold leading-tight">
           {current.title}
         </h2>
-        <p id="sesh-tour-body" className="mt-2 text-sm leading-relaxed text-muted">
+        <p id="sesh-tour-body" className="mt-2 text-[15px] leading-relaxed text-muted">
           {current.body}
         </p>
 
@@ -214,7 +214,7 @@ export default function WelcomeTour() {
                 key={s.title}
                 className={cn(
                   'h-1.5 rounded-full transition-all duration-300',
-                  i === step ? 'w-5 bg-accent' : 'w-1.5 bg-border'
+                  i === step ? 'w-5 bg-foreground' : 'w-1.5 bg-foreground/30'
                 )}
               />
             ))}
@@ -224,7 +224,7 @@ export default function WelcomeTour() {
               <button
                 type="button"
                 onClick={() => setStep((s) => s - 1)}
-                className="min-h-[40px] rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
+                className="min-h-[44px] rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
               >
                 Back
               </button>
@@ -232,7 +232,7 @@ export default function WelcomeTour() {
               <button
                 type="button"
                 onClick={finish}
-                className="min-h-[40px] rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
+                className="min-h-[44px] rounded-full px-3 text-sm font-medium text-muted hover:text-foreground"
               >
                 Skip
               </button>
@@ -241,7 +241,7 @@ export default function WelcomeTour() {
               ref={nextRef}
               type="button"
               onClick={() => (last ? finish() : setStep((s) => s + 1))}
-              className="min-h-[40px] rounded-full bg-accent px-5 text-sm font-semibold text-accent-foreground hover:opacity-90"
+              className="min-h-[44px] rounded-full bg-foreground px-5 text-sm font-semibold text-background hover:opacity-90"
             >
               {last ? 'Start exploring' : step === 0 ? 'Show me' : 'Next'}
             </button>

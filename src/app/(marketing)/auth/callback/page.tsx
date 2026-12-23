@@ -58,7 +58,7 @@ export default function AuthCallback() {
   return (
     <div className="flex min-h-[100dvh] items-center justify-center px-6">
       <div className="animate-pulse text-center text-muted">
-        <div className="h-8 w-8 mx-auto mb-4 border-4 border-accent border-t-transparent rounded-full animate-spin" />
+        <div className="h-8 w-8 mx-auto mb-4 border-4 border-foreground border-t-transparent rounded-full animate-spin" />
         <p>Verifying your account…</p>
       </div>
     </div>

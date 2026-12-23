@@ -2,13 +2,11 @@
 
 import { useState, useCallback, useEffect } from 'react';
 import Image from 'next/image';
-import { Camera, Video, X, Loader2, Check, AlertCircle, Image as ImageIcon } from 'lucide-react';
+import { Camera, Video, X, Loader2, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Label } from '@/components/ui/label';
-import { Progress } from '@/components/ui/progress';
-import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import {
   processFiles,
@@ -192,7 +190,7 @@ export default function Step3Proof({
 
       const done = results.filter((r) => r.ok).length;
       const failed = results.filter((r) => !r.ok);
-      if (done > 0) toast.success(`${done} file(s) added`);
+      if (done > 0) toast.success(done === 1 ? '1 file added' : `${done} files added`);
       failed.forEach((r) => {
         if (!r.ok) toast.error(`${r.file.name}: ${r.error}`);
       });
@@ -242,6 +240,7 @@ export default function Step3Proof({
 
   const totalDataMB = calculateTotalDataMB(filesWithPreview);
 
+  const originalSize = filesWithPreview.reduce((sum, f) => sum + f.originalSize, 0);
   const imageCount = filesWithPreview.filter((f) => f.type === 'image').length;
   const videoCount = filesWithPreview.filter((f) => f.type === 'video').length;
   const hasErrors = filesWithPreview.some((f) => f.status === 'error');
@@ -253,15 +252,15 @@ export default function Step3Proof({
       onDragOver={handleDrag}
       onDragLeave={handleDrag}
       onDrop={handleDrop}
-      className={cn('space-y-6', dragActive && 'ring-2 ring-accent')}
+      className="space-y-6"
     >
       {/* Drop Zone */}
       <div
         className={cn(
-          'relative rounded-[12px] border-2 border-dashed p-8 text-center transition-colors',
+          'relative rounded-[28px] border-2 border-dashed px-6 py-12 text-center transition-colors',
           dragActive
-            ? 'border-accent bg-accent/5'
-            : 'border-border hover:border-accent/50'
+            ? 'border-foreground bg-secondary'
+            : 'border-foreground/25 hover:border-foreground/60'
         )}
       >
         {/* The invisible input covers the whole zone, so a tap lands on it
@@ -277,23 +276,21 @@ export default function Step3Proof({
           disabled={disabled || isProcessing}
           className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
         />
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex items-center justify-center gap-2">
-            <Camera className="h-8 w-8 text-muted" />
-            <Video className="h-8 w-8 text-muted" />
-          </div>
-          <p className="text-sm text-muted">
-            <span className="sm:hidden">Tap to choose photos &amp; videos</span>
-            <span className="hidden sm:inline">Click or drag photos &amp; videos here</span>
+        <div className="pointer-events-none flex flex-col items-center">
+          <Camera className="h-8 w-8" aria-hidden="true" />
+          <p className="mt-3 font-display text-xl font-bold">
+            <span className="sm:hidden">Choose photos and videos</span>
+            <span className="hidden sm:inline">Drop photos and videos here, or click to choose</span>
           </p>
-          <p className="text-xs text-muted">
-            Photos: at least 2, up to 50MB each (we shrink them for you). Video: optional, up to 30 seconds and 25MB — trim a long clip before adding it.
+          <p className="mt-1 max-w-md text-[15px] text-muted">
+            At least 2 photos, so we can check the spot is real. We shrink them for you. A video is
+            optional: up to 30 seconds and 25MB.
           </p>
         </div>
         {isProcessing && (
           <div className="absolute top-4 right-4 flex items-center gap-2 text-sm text-muted">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Processing...
+            Processing…
           </div>
         )}
       </div>
@@ -302,7 +299,7 @@ export default function Step3Proof({
       <label
         htmlFor="camera-input"
         className={cn(
-          'flex w-full items-center justify-center gap-2 rounded-full border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent/5 sm:hidden',
+          'flex w-full items-center justify-center gap-2 min-h-[48px] rounded-full border border-foreground/25 px-6 text-sm font-semibold sm:hidden',
           (disabled || isProcessing) && 'pointer-events-none opacity-50'
         )}
       >
@@ -319,43 +316,35 @@ export default function Step3Proof({
         />
       </label>
 
-      {/* Data Usage */}
-      <div className="rounded-lg bg-secondary p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="h-2 w-2 rounded-full bg-accent" />
-            <span className="text-sm font-medium">
-              This will use about <strong>{totalDataMB.toFixed(2)} MB</strong> of data
-            </span>
-          </div>
-          <Badge variant="secondary" className="text-xs">
-            {filesWithPreview.length} file(s)
-          </Badge>
-        </div>
-        <Progress value={Math.min(totalDataMB * 10, 100)} className="mt-2 h-1.5" />
-        <p className="mt-1 text-xs text-muted">
-          {imageCount} photo(s), {videoCount} video(s) •{' '}
-          {filesWithPreview.reduce((sum, f) => sum + f.originalSize, 0) > 0
-            ? `Original: ${formatBytes(filesWithPreview.reduce((sum, f) => sum + f.originalSize, 0))}`
-            : 'No files'}
-        </p>
-      </div>
-
       {/* File Previews */}
       {filesWithPreview.length > 0 && (
         <div className="space-y-3">
-          <Label className="text-sm font-medium">Selected files</Label>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <p className="flex flex-wrap items-baseline justify-between gap-x-4 text-[15px]" aria-live="polite">
+            <span className="font-semibold">
+              {imageCount} photo{imageCount === 1 ? '' : 's'}
+              {videoCount > 0 && `, ${videoCount} video${videoCount === 1 ? '' : 's'}`}
+              {imageCount < 2 && (
+                <span className="font-normal text-muted">, add {2 - imageCount} more</span>
+              )}
+            </span>
+            <span className="text-muted">
+              Sending uses about {totalDataMB.toFixed(2)} MB of data
+              {originalSize > 0 && ` (was ${formatBytes(originalSize)})`}
+            </span>
+          </p>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3">
             {filesWithPreview.map((file, index) => (
               <div
                 key={file.id}
-                className={cn(
-                  'relative rounded-[12px] border bg-surface p-3 transition-colors',
-                  file.status === 'error' && 'border-destructive'
-                )}
+                className="relative"
               >
                 {/* Thumbnail */}
-                <div className="aspect-square rounded-[8px] overflow-hidden bg-secondary">
+                <div
+                  className={cn(
+                    'relative aspect-square overflow-hidden rounded-[20px] bg-secondary',
+                    file.status === 'error' && 'ring-2 ring-destructive'
+                  )}
+                >
                   {file.thumbnail ? (
                     <Image
                       src={file.thumbnail}
@@ -378,18 +367,13 @@ export default function Step3Proof({
 
                 {/* Status overlay */}
                 {(file.status === 'pending' || file.status === 'compressing') && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-black/50">
+                  <div className="absolute inset-x-0 top-0 flex aspect-square items-center justify-center rounded-[20px] bg-black/50">
                     <Loader2 className="h-6 w-6 text-white animate-spin" />
                   </div>
                 )}
                 {file.status === 'error' && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-destructive/90">
+                  <div className="absolute inset-x-0 top-0 flex aspect-square items-center justify-center rounded-[20px] bg-destructive/90">
                     <AlertCircle className="h-6 w-6 text-destructive-foreground" />
-                  </div>
-                )}
-                {file.status === 'done' && (
-                  <div className="absolute top-2 left-2 rounded-full bg-surface/90 p-0.5">
-                    <Check className="h-4 w-4 text-green-500" />
                   </div>
                 )}
 
@@ -398,11 +382,10 @@ export default function Step3Proof({
                   <p className="truncate text-sm font-medium">{file.name}</p>
                   <div className="flex items-center gap-2 text-xs text-muted">
                     <span>
-                      {file.type === 'image' ? '📷' : '🎥'}{' '}
-                      {file.status === 'pending'
-                        ? 'Compressing...'
+                                            {file.status === 'pending'
+                        ? 'Shrinking…'
                         : file.status === 'error'
-                        ? 'Error'
+                        ? 'Problem'
                         : `Saved ${formatBytes(file.originalSize - file.compressedSize)}`}
                     </span>
                     {file.type === 'video' && file.duration && (
@@ -419,7 +402,7 @@ export default function Step3Proof({
                   type="button"
                   onClick={() => removeFile(index)}
                   disabled={disabled || isProcessing}
-                  className="absolute top-2 right-2 rounded-full p-1 text-muted hover:text-destructive hover:bg-destructive/10"
+                  className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
                   aria-label={`Remove ${file.name}`}
                 >
                   <X className="h-4 w-4" />
@@ -430,52 +413,36 @@ export default function Step3Proof({
         </div>
       )}
 
-      {/* Helper text */}
-      <p className="text-sm text-muted">
-        Photo proof helps us verify your spot before it goes live.
-      </p>
-
-      {/* Video helper */}
-      <p className="text-sm text-muted">
-        A short clip helps us verify faster, but it is optional.
-      </p>
-
       {/* Errors */}
       {hasErrors && (
-        <div className="rounded-md border border-destructive bg-destructive/10 p-3 text-sm text-destructive">
-          Some files have errors. Please remove or replace them.
+        <div className="rounded-[16px] bg-destructive/10 p-4 text-[15px]">
+          Some files have problems. Remove or replace them to go on.
         </div>
       )}
 
-      {/* Navigation */}
-      <div className="flex flex-wrap justify-between gap-3 pt-4">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={disabled || isProcessing}
-          className="inline-flex items-center justify-center rounded-full border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent/5"
-        >
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
+        <Button type="button" variant="ghost" onClick={onBack} disabled={disabled || isProcessing}>
           Back
-        </button>
-        <div className="flex flex-wrap justify-end gap-3">
-          <button
+        </Button>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          <Button
             type="button"
+            variant="outline"
             onClick={onSaveDraft}
             disabled={disabled || isProcessing || !canSubmit}
-            className="inline-flex items-center justify-center rounded-full border px-6 py-3 text-sm font-semibold transition-colors hover:bg-accent/5"
           >
             Save and send later
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
+            size="lg"
             onClick={() => {
               if (canSubmit) onNext();
             }}
             disabled={disabled || isProcessing || !canSubmit}
-            className="inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 disabled:opacity-50"
           >
-            Continue
-          </button>
+            Next: review
+          </Button>
         </div>
       </div>
     </form>

@@ -35,7 +35,7 @@ export default function PendingSpotFallback({ id }: { id: string }) {
   if (spot === undefined) {
     return (
       <div className="flex h-[60vh] items-center justify-center">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-accent" />
+        <span className="h-2 w-2 rounded-full bg-muted" />
       </div>
     );
   }

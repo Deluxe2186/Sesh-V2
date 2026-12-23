@@ -2,9 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { Lock } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
+import SpotLine from '@/components/line/SpotLine';
 import SeshLoader from '@/components/SeshLoader';
 
 /**
@@ -31,25 +31,23 @@ export default function SignInGate({
   }
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm rounded-[20px] border bg-surface p-8 text-center shadow-sm animate-fade-in-up">
-        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-accent/10 text-accent">
-          <Lock className="h-6 w-6" />
-        </span>
-        <h1 className="mt-5 font-display text-2xl font-bold">{title}</h1>
-        <p className="mt-2 text-sm text-muted">{description}</p>
-        <div className="mt-6 flex flex-col gap-2">
-          <Button asChild className="w-full rounded-full press-scale">
-            <Link href="/signup">Get started</Link>
-          </Button>
-          <Button asChild variant="outline" className="w-full rounded-full press-scale">
-            <Link href={`/login?redirect=${encodeURIComponent(pathname)}`}>Log in</Link>
-          </Button>
-        </div>
-        <p className="mt-4 text-xs text-muted">
-          Free, and it takes a minute. You can keep browsing spots without an account.
-        </p>
+    <div className="mx-auto max-w-3xl">
+      <h1 className="type-poster text-balance text-[clamp(2.25rem,7vw,4.5rem)] leading-[0.95]">
+        {title}
+      </h1>
+      <p className="mt-4 max-w-prose text-base text-muted">{description}</p>
+      <div className="mt-6 flex flex-wrap gap-2">
+        <Button asChild size="lg">
+          <Link href="/signup">Get started</Link>
+        </Button>
+        <Button asChild size="lg" variant="outline">
+          <Link href={`/login?redirect=${encodeURIComponent(pathname)}`}>Log in</Link>
+        </Button>
       </div>
+      <p className="mt-4 text-[15px] text-muted">
+        Free, and it takes a minute. You can keep browsing spots without an account.
+      </p>
+      <SpotLine obstacles={['Bank', 'Rail', 'Stairs', 'Ledge']} draw className="-mx-4 mt-12 sm:mx-0" />
     </div>
   );
 }

@@ -16,7 +16,8 @@ interface Fix {
 	at: number;
 }
 
-const GREEN = '#16A34A';
+// Blue is what every map uses for "you", and it can't be mistaken for a live spot.
+const YOU = '#2F6BFF';
 /** How long the marker takes to glide to a new reading. */
 const GLIDE_MS = 600;
 /** A worse reading than this replaces a better one only once the better one is this old. */
@@ -61,22 +62,24 @@ export default function MapLocationControl({ map, onLocateMe }: MapLocationContr
 
 	const drawFix = useCallback(
 		(fix: Fix) => {
-			if (!map) return;
+			// A fix can arrive just after the map was taken down, and Leaflet then
+			// has no pane left to draw the dot in.
+			if (!map || !map.getPane('markerPane')) return;
 			const target = L.latLng(fix.lat, fix.lng);
 
 			if (!markerRef.current) {
 				const icon = L.divIcon({
 					className: 'sesh-user-marker',
-					html: `<span style="display:block;width:18px;height:18px;border-radius:50%;background:${GREEN};border:3px solid #FFFFFF;box-shadow:0 0 0 5px rgba(22,163,74,0.22),0 2px 8px rgba(0,0,0,0.3);"></span>`,
+					html: `<span style="display:block;width:18px;height:18px;border-radius:50%;background:${YOU};border:3px solid #FFFFFF;box-shadow:0 0 0 5px rgba(47,107,255,0.22),0 2px 8px rgba(0,0,0,0.3);"></span>`,
 					iconSize: [18, 18],
 					iconAnchor: [9, 9],
 				});
 				circleRef.current = L.circle(target, {
 					radius: fix.accuracy,
-					color: GREEN,
+					color: YOU,
 					weight: 1,
 					opacity: 0.5,
-					fillColor: GREEN,
+					fillColor: YOU,
 					fillOpacity: 0.12,
 					interactive: false,
 				}).addTo(map);
@@ -250,7 +253,7 @@ export default function MapLocationControl({ map, onLocateMe }: MapLocationContr
 				type="button"
 				onClick={handleLocateMe}
 				disabled={locating || !map}
-				className="map-locate absolute bottom-4 right-4 z-[1000] inline-flex items-center gap-2 rounded-full bg-surface px-3 py-2 text-sm font-medium text-foreground shadow-lg border border-border transition-all hover:bg-surface-elevated disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2 dark:bg-surface-dark dark:hover:bg-surface-elevated-dark"
+				className="map-locate absolute bottom-4 right-4 z-[1000] inline-flex h-[46px] min-w-[46px] items-center justify-center gap-2 rounded-full border bg-surface text-sm font-medium text-foreground shadow-md transition-colors hover:bg-secondary disabled:opacity-60 lg:px-4"
 				aria-label={hasLocation ? 'Recenter to my location' : 'Show my location'}
 			>
 				{locating ? (
@@ -270,7 +273,7 @@ export default function MapLocationControl({ map, onLocateMe }: MapLocationContr
 			</button>
 			{locateError && (
 				<div className="map-locate absolute bottom-4 left-4 right-16 z-[1000]">
-					<div role="status" className="mx-auto max-w-xs rounded-md bg-destructive/90 p-3 text-center text-sm text-destructive-foreground shadow-lg">
+					<div role="status" className="mx-auto max-w-xs rounded-[14px] bg-destructive p-3 text-center text-sm text-destructive-foreground shadow-lg">
 						{locateError}
 					</div>
 				</div>

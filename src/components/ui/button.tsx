@@ -5,19 +5,22 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from '@/lib/utils';
 
 const buttonVariants = cva(
-  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-all duration-fast focus-visible:outline-2 focus-visible:outline-accent focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] transition-transform duration-fast',
+  'inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-semibold transition-[background-color,color,border-color,filter,transform] duration-fast focus-visible:outline-2 focus-visible:outline-foreground focus-visible:outline-offset-2 disabled:pointer-events-none disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.97] motion-reduce:active:scale-100',
   {
     variants: {
       variant: {
-        default: 'bg-accent text-accent-foreground hover:brightness-105 shadow-sm',
+        // Ink is the everyday button. Orange is kept for the one thing Sesh is
+        // about, a live session: use variant="live" for start, join and share.
+        default: 'bg-foreground text-background hover:bg-foreground/85',
+        live: 'bg-accent text-accent-foreground hover:brightness-105',
         destructive:
-          'bg-destructive text-destructive-foreground hover:brightness-105 shadow-sm',
+          'bg-destructive text-destructive-foreground hover:brightness-105',
         outline:
-          'border-2 border-accent text-accent bg-transparent hover:bg-accent/10 hover:bg-accent/5',
+          'border border-foreground/25 text-foreground bg-transparent hover:border-foreground/60 hover:bg-foreground/5',
         secondary:
-          'bg-surface border border-border text-foreground hover:bg-surface-elevated hover:border-accent/30',
-        ghost: 'bg-transparent hover:bg-surface-elevated',
-        link: 'text-accent underline-offset-4 hover:underline',
+          'bg-surface border border-border text-foreground hover:bg-secondary',
+        ghost: 'bg-transparent hover:bg-foreground/5',
+        link: 'text-foreground underline underline-offset-4 decoration-foreground/30 hover:decoration-foreground',
       },
       size: {
         default: 'min-h-[44px] px-5 py-2.5 text-sm rounded-full',

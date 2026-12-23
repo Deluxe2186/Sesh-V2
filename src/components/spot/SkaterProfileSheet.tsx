@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Clock, MapPin, Plus, Star, Users, Flag, Ban } from 'lucide-react';
+import { Flag, Ban } from 'lucide-react';
 import {
   Sheet,
   SheetContent,
@@ -9,6 +9,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import SpotLine from '@/components/line/SpotLine';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -93,10 +94,10 @@ export default function SkaterProfileSheet({
 
   const stats = profile?.stats
     ? [
-        { label: 'Session hours', value: `${profile.stats.sessionHours}h`, icon: Clock },
-        { label: 'Spots visited', value: String(profile.stats.spotsVisited), icon: MapPin },
-        { label: 'Spots added', value: String(profile.stats.spotsAdded), icon: Plus },
-        { label: 'Sessions joined', value: String(profile.stats.sessionsJoined), icon: Users },
+        { label: 'hours in sessions', value: String(profile.stats.sessionHours) },
+        { label: 'spots visited', value: String(profile.stats.spotsVisited) },
+        { label: 'spots added', value: String(profile.stats.spotsAdded) },
+        { label: 'sessions joined', value: String(profile.stats.sessionsJoined) },
       ]
     : null;
 
@@ -105,7 +106,7 @@ export default function SkaterProfileSheet({
       <SheetContent className="w-full overflow-y-auto sm:max-w-md">
         <SheetHeader className="text-left">
           <div className="flex items-center gap-4 pt-2">
-            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-accent text-xl font-bold text-accent-foreground">
+            <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-secondary text-xl font-bold">
               {getInitials(name)}
             </span>
             <div className="min-w-0">
@@ -121,8 +122,7 @@ export default function SkaterProfileSheet({
               Skating here now
             </Badge>
             {profile?.memberNumber != null && profile.memberNumber <= 50 && (
-              <Badge className="gap-1 bg-accent/10 text-accent hover:bg-accent/10">
-                <Star className="h-3 w-3" />
+              <Badge variant="outline">
                 Early member #{profile.memberNumber}
               </Badge>
             )}
@@ -131,18 +131,15 @@ export default function SkaterProfileSheet({
         </SheetHeader>
 
         {/* Counters */}
-        <div className="mt-6 grid grid-cols-2 gap-3">
+        <div className="mt-6 grid grid-cols-2 gap-x-4 gap-y-5 border-y py-6">
           {loading
             ? Array.from({ length: 4 }).map((_, i) => (
                 <Skeleton key={i} className="h-[72px] rounded-[12px]" />
               ))
             : stats?.map((s) => (
-                <div key={s.label} className="rounded-[12px] border bg-surface p-3">
-                  <div className="flex items-center gap-2 text-muted">
-                    <s.icon className="h-4 w-4 text-accent" />
-                    <span className="text-xs">{s.label}</span>
-                  </div>
-                  <p className="mt-1 font-display text-2xl font-bold">{s.value}</p>
+                <div key={s.label}>
+                  <p className="type-poster text-3xl leading-none">{s.value}</p>
+                  <p className="mt-1 text-sm text-muted">{s.label}</p>
                 </div>
               ))}
         </div>
@@ -157,25 +154,21 @@ export default function SkaterProfileSheet({
         <dl className="mt-6 grid grid-cols-2 gap-4">
           <div>
             <dt className="text-sm text-muted">Stance</dt>
-            <dd className="mt-1 font-medium">{stance ?? '—'}</dd>
+            <dd className="mt-1 font-medium">{stance ?? 'Not set'}</dd>
           </div>
           <div>
             <dt className="text-sm text-muted">Level</dt>
-            <dd className="mt-1 font-medium">{level ?? '—'}</dd>
+            <dd className="mt-1 font-medium">{level ?? 'Not set'}</dd>
           </div>
           <div className="col-span-2">
-            <dt className="text-sm text-muted">Preferred obstacles</dt>
-            <dd className="mt-2 flex flex-wrap gap-1.5">
+            <dt className="text-sm text-muted">Likes to skate</dt>
+            <dd className="mt-2">
               {loading ? (
-                <Skeleton className="h-6 w-32 rounded-full" />
+                <Skeleton className="h-16 w-full" />
               ) : profile?.preferredObstacles?.length ? (
-                profile.preferredObstacles.map((o) => (
-                  <Badge key={o} variant="outline">
-                    {o}
-                  </Badge>
-                ))
+                <SpotLine obstacles={profile.preferredObstacles} labels className="-mx-6" />
               ) : (
-                <span className="text-sm text-muted">None picked yet</span>
+                <span className="text-[15px]">None picked yet</span>
               )}
             </dd>
           </div>

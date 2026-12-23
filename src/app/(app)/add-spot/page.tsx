@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Plus, ListChecks } from 'lucide-react';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import AddSpotWizard from '@/components/add-spot/AddSpotWizard';
 import MySubmissions from '@/components/add-spot/MySubmissions';
@@ -20,31 +19,28 @@ export default function AddSpotPage() {
   }, [draftId]);
 
   return (
-    <div className="space-y-6 animate-stagger-fade-in">
-      {/* Header */}
-      <div className="animate-fade-in-up stagger-1">
-        <h1 className="text-2xl font-bold font-display">Add a spot</h1>
-        <p className="mt-1 text-muted">Share a skate spot in Lagos. Your submission will be reviewed before going live.</p>
-      </div>
+    <div className="mx-auto max-w-2xl">
+      <h1 className="type-poster text-[clamp(2.25rem,7vw,4.5rem)] leading-[0.95]">Add a spot</h1>
+      <p className="mt-3 text-base text-muted">
+        Know somewhere that isn&apos;t on the map? Send it in and we check it before it goes live.
+      </p>
 
       {/* Tabs */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full animate-fade-in-up stagger-2">
-        <TabsList className="grid w-full grid-cols-2 stagger-1 animate-fade-in-up">
-          <TabsTrigger value="add" className="gap-2 press-scale transition-all duration-fast hover:bg-surface-elevated">
-            <Plus className="h-4 w-4 transition-transform duration-fast hover:scale-110" />
-            Add Spot
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="mt-8 w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="add">
+            New spot
           </TabsTrigger>
-          <TabsTrigger value="submissions" className="gap-2 press-scale transition-all duration-fast hover:bg-surface-elevated">
-            <ListChecks className="h-4 w-4 transition-transform duration-fast hover:scale-110" />
-            My Submissions
+          <TabsTrigger value="submissions">
+            My submissions
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="add" className="mt-6 animate-fade-in-up stagger-3">
+        <TabsContent value="add" className="mt-8">
           <AddSpotWizard />
         </TabsContent>
 
-        <TabsContent value="submissions" className="mt-6 animate-fade-in-up stagger-3">
+        <TabsContent value="submissions" className="mt-8">
           <MySubmissions onEditDraft={() => setActiveTab('add')} />
         </TabsContent>
       </Tabs>

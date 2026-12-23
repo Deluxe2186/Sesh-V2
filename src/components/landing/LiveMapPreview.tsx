@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, MapPin } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
+import SpotLine from '@/components/line/SpotLine';
 
 /*
  * A drawn preview of the map, not real data. Positions are the areas' real
@@ -94,7 +95,7 @@ export default function LiveMapPreview() {
         </g>
 
         {/* soft glow where spots are */}
-        {SPOTS.map((s, i) => (
+        {SPOTS.map((s) => (
           <circle
             key={`h-${s.area}`}
             className="sl-heat"
@@ -102,7 +103,6 @@ export default function LiveMapPreview() {
             cy={s.y}
             r={34 + s.heat * 58}
             fill="url(#sl-heat-grad)"
-            style={{ animationDelay: `${i * -0.7}s` }}
           />
         ))}
 
@@ -127,22 +127,16 @@ export default function LiveMapPreview() {
         })}
       </svg>
 
-      <div className="sl-map-top">
-        <span className="sl-chip">
-          <span className="sl-dot" aria-hidden="true" />
-          Lagos spots
-        </span>
-        <span className="sl-chip">Preview</span>
-      </div>
+      <span className="sl-map-top sl-chip">Preview map</span>
 
       <div className="sl-card">
-        <span className="sl-card-pin" aria-hidden="true">
-          <MapPin className="h-5 w-5" />
+        <span key={`l-${active}`} className="sl-card-line sl-card-swap" aria-hidden="true">
+          <SpotLine obstacles={current.obstacles.split(', ').map((o) => o[0].toUpperCase() + o.slice(1))} />
         </span>
         <div key={`b-${active}`} className="sl-card-body sl-card-swap">
           <p className="sl-card-title">{current.spot}</p>
           <p className="sl-card-meta">
-            {current.area} · {current.obstacles}
+            {current.area}. {current.obstacles}
           </p>
         </div>
         <span className="sl-card-go" aria-hidden="true">

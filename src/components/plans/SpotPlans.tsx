@@ -26,32 +26,32 @@ export default function SpotPlans({ spot }: { spot: Spot }) {
   return (
     <section
       aria-labelledby="spot-plans-heading"
-      className="rounded-[16px] border bg-surface p-5 animate-fade-in-up stagger-2"
+      className="rounded-[28px] border bg-surface p-6"
     >
       <div className="flex items-center justify-between gap-3">
         <h2
           id="spot-plans-heading"
-          className="text-sm font-semibold uppercase tracking-wide text-muted"
+          className="font-display text-lg font-bold"
         >
           Planned sessions
         </h2>
         {!loading && plans.length > 0 && (
-          <span className="text-xs text-muted tabular-nums">{plans.length} coming up</span>
+          <span className="text-sm text-muted tabular-nums">{plans.length} coming up</span>
         )}
       </div>
 
       {loading ? (
-        <div className="mt-3 h-20 animate-pulse rounded-[12px] bg-secondary" />
+        <div className="shimmer mt-3 h-20 rounded-[14px]" />
       ) : !signedIn ? (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-1.5 text-[15px] text-muted">
           Sign in to see who&apos;s planning to skate here, or plan a session yourself.
         </p>
       ) : plans.length === 0 ? (
-        <p className="mt-2 text-sm text-muted">
+        <p className="mt-1.5 text-[15px] text-muted">
           Nothing planned yet. Pick a time and get the crew out.
         </p>
       ) : (
-        <div className="mt-3 flex flex-col gap-2">
+        <div className="mt-2 flex flex-col divide-y">
           {plans.map((plan) => (
             <PlanCard key={plan.id} plan={plan} onChanged={refresh} />
           ))}
@@ -61,7 +61,7 @@ export default function SpotPlans({ spot }: { spot: Spot }) {
       <Button
         type="button"
         variant="outline"
-        className="mt-4 w-full rounded-full press-scale"
+        className="mt-4 w-full"
         onClick={openPlanner}
       >
         <CalendarPlus className="h-4 w-4" />

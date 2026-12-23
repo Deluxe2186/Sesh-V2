@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { MapPin, Check } from 'lucide-react';
 import SpotMapPicker from '@/components/SpotMapPicker';
 import {
   Form,
@@ -12,6 +11,7 @@ import {
   FormDescription,
   FormMessage,
 } from '@/components/ui/form';
+import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import {
@@ -45,6 +45,12 @@ const areas = [
 const surfaces = ['Smooth', 'Average', 'Rough'] as const;
 const shelters = ['Open', 'Partly covered', 'Covered'] as const;
 const securityLevels = ['Low', 'Medium', 'High'] as const;
+
+const chipClass = (selected: boolean) =>
+  cn(
+    'inline-flex min-h-[44px] items-center rounded-full px-4 text-sm font-semibold transition-colors',
+    selected ? 'bg-foreground text-background' : 'bg-secondary text-foreground hover:bg-foreground/15'
+  );
 
 const step1Schema = z.object({
   name: z.string().min(2, 'Spot name must be at least 2 characters'),
@@ -118,14 +124,14 @@ export default function Step1Basics({
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-6">
+      <form onSubmit={form.handleSubmit(handleSubmit)} className="space-y-7">
         {/* Spot Name */}
         <FormField
           control={form.control}
           name="name"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-foreground font-bold">Spot name</FormLabel>
+              <FormLabel className="text-[15px] font-semibold text-foreground">Spot name</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g. Stadium, Church Street, Waf Skatepark"
@@ -144,7 +150,7 @@ export default function Step1Basics({
           name="area"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-foreground font-bold">Area</FormLabel>
+              <FormLabel className="text-[15px] font-semibold text-foreground">Area</FormLabel>
               <FormControl>
                 <Select
                   onValueChange={field.onChange}
@@ -174,7 +180,7 @@ export default function Step1Basics({
           name="howToFind"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-foreground font-bold">How to find it</FormLabel>
+              <FormLabel className="text-[15px] font-semibold text-foreground">How to find it</FormLabel>
               <FormControl>
                 <Input
                   placeholder="e.g. Behind the train station, near Gate C"
@@ -196,7 +202,7 @@ export default function Step1Basics({
           name="description"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-foreground font-bold">Description</FormLabel>
+              <FormLabel className="text-[15px] font-semibold text-foreground">Description</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="Describe the spot: vibe, surface details, anything else skaters should know..."
@@ -221,7 +227,7 @@ export default function Step1Basics({
             name="surface"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-foreground font-bold">Surface quality</FormLabel>
+                <FormLabel className="text-[15px] font-semibold text-foreground">Surface quality</FormLabel>
                 <FormControl>
                   <Select
                     onValueChange={field.onChange}
@@ -250,7 +256,7 @@ export default function Step1Basics({
             name="shelter"
             render={({ field }) => (
               <FormItem>
-                <FormLabel className="text-foreground font-bold">Shelter</FormLabel>
+                <FormLabel className="text-[15px] font-semibold text-foreground">Shelter</FormLabel>
                 <FormControl>
                   <Select
                     onValueChange={field.onChange}
@@ -296,17 +302,14 @@ export default function Step1Basics({
               }
             };
 
-            // Build bestTime from selections + free text
-            const daysText = selectedDays.length > 0 ? selectedDays.join(', ') : '';
-            const timesText = selectedTimes.length > 0 ? selectedTimes.join(', ') : '';
             return (
               <FormItem>
-                <FormLabel className="text-foreground font-bold">Best time to skate</FormLabel>
+                <FormLabel className="text-[15px] font-semibold text-foreground">Best time to skate</FormLabel>
                 <FormControl>
                   <div className="space-y-3">
                     {/* Day buttons */}
                     <div className="space-y-2">
-                      <p className="text-sm font-medium text-muted">When:</p>
+                      <p className="text-sm text-muted">Days</p>
                       <div className="flex flex-wrap gap-2" role="group" aria-label="Days">
                         {['Weekdays', 'Weekends', 'Both'].map((day) => {
                           const isSelected = selectedDays.includes(day);
@@ -316,15 +319,9 @@ export default function Step1Basics({
                               type="button"
                               onClick={() => toggleDay(day)}
                               disabled={disabled}
-                              className={cn(
-                                'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-all',
-                                isSelected
-                                  ? 'border-accent bg-accent text-accent-foreground shadow-sm'
-                                  : 'border-border bg-surface text-foreground hover:border-accent/50 hover:bg-accent/5'
-                              )}
+                              className={chipClass(isSelected)}
                               aria-pressed={isSelected}
                             >
-                              {isSelected && <Check className="h-3.5 w-3.5" />}
                               {day}
                             </button>
                           );
@@ -334,7 +331,7 @@ export default function Step1Basics({
 
                     {/* Time of day buttons */}
                     <div className="space-y-2">
-                      <p className="text-sm font-medium text-muted">Time of day:</p>
+                      <p className="text-sm text-muted">Time of day</p>
                       <div className="flex flex-wrap gap-2" role="group" aria-label="Time of day">
                         {['Morning', 'Noon', 'Night'].map((time) => {
                           const isSelected = selectedTimes.includes(time);
@@ -344,15 +341,9 @@ export default function Step1Basics({
                               type="button"
                               onClick={() => toggleTime(time)}
                               disabled={disabled}
-                              className={cn(
-                                'inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-sm font-medium transition-all',
-                                isSelected
-                                  ? 'border-accent bg-accent text-accent-foreground shadow-sm'
-                                  : 'border-border bg-surface text-foreground hover:border-accent/50 hover:bg-accent/5'
-                              )}
+                              className={chipClass(isSelected)}
                               aria-pressed={isSelected}
                             >
-                              {isSelected && <Check className="h-3.5 w-3.5" />}
                               {time}
                             </button>
                           );
@@ -360,47 +351,9 @@ export default function Step1Basics({
                       </div>
                     </div>
 
-                    {/* Summary */}
-                    {(selectedDays.length > 0 || selectedTimes.length > 0) && (
-                      <div className="flex flex-wrap gap-1.5 p-2 bg-accent/5 rounded-lg">
-                        {selectedDays.map((day) => (
-                          <span
-                            key={day}
-                            className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent"
-                          >
-                            {day}
-                            <button
-                              type="button"
-                              onClick={() => toggleDay(day)}
-                              className="hover:text-accent/70"
-                              aria-label={`Remove ${day}`}
-                            >
-                              <Check className="h-3 w-3 rotate-45" />
-                            </button>
-                          </span>
-                        ))}
-                        {selectedTimes.map((time) => (
-                          <span
-                            key={time}
-                            className="inline-flex items-center gap-1 rounded-full bg-accent/10 px-2.5 py-0.5 text-xs font-medium text-accent"
-                          >
-                            {time}
-                            <button
-                              type="button"
-                              onClick={() => toggleTime(time)}
-                              className="hover:text-accent/70"
-                              aria-label={`Remove ${time}`}
-                            >
-                              <Check className="h-3 w-3 rotate-45" />
-                            </button>
-                          </span>
-                        ))}
-                      </div>
-                    )}
-
                     {/* Optional free-form input for additional details */}
                     <Input
-                      placeholder="Or type custom: e.g. Weekday evenings after 5pm"
+                      placeholder="Or type it, e.g. weekday evenings after 5pm"
                       value={field.value}
                       onChange={(e) => field.onChange(e.target.value)}
                       disabled={disabled}
@@ -408,7 +361,7 @@ export default function Step1Basics({
                   </div>
                 </FormControl>
                 <FormDescription>
-                  Tap buttons above or type custom. Format: Days - Times.
+                  Tap to fill this in, or write your own.
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -422,7 +375,7 @@ export default function Step1Basics({
           name="securityLevel"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-foreground font-bold">Security and disturbance</FormLabel>
+              <FormLabel className="text-[15px] font-semibold text-foreground">Security and disturbance</FormLabel>
               <FormControl>
                 <Select
                   onValueChange={field.onChange}
@@ -451,7 +404,7 @@ export default function Step1Basics({
           name="securityNote"
           render={({ field }) => (
             <FormItem>
-              <FormLabel className="text-foreground font-bold">Security note</FormLabel>
+              <FormLabel className="text-[15px] font-semibold text-foreground">Security note</FormLabel>
               <FormControl>
                 <Textarea
                   placeholder="e.g. Guards usually ask us to leave after 6pm. Private security patrols after 10pm."
@@ -470,9 +423,8 @@ export default function Step1Basics({
 
         {/* Map */}
         <div className="space-y-3">
-          <div className="flex items-center gap-2">
-            <MapPin className="h-5 w-5 text-muted" />
-            <FormLabel className="mb-0 text-foreground font-bold">Location</FormLabel>
+          <div>
+            <FormLabel className="text-[15px] font-semibold text-foreground">Location</FormLabel>
           </div>
           <Controller
             control={form.control}
@@ -505,25 +457,15 @@ export default function Step1Basics({
             )}
           />
           {!hasLocation && (
-            <p className="text-sm text-destructive">
-              Please click on the map to set the spot location
-            </p>
+            <p className="text-[15px] font-medium">Tap the map to drop a pin where the spot is.</p>
           )}
         </div>
 
         {/* Next Button */}
         <div className="flex justify-end pt-4">
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={disabled || !hasLocation}
-            className={cn(
-              'inline-flex items-center justify-center rounded-full bg-accent px-6 py-3 text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/90 disabled:opacity-50 disabled:cursor-not-allowed',
-              disabled && 'opacity-50 cursor-not-allowed'
-            )}
-          >
-            Next
-          </button>
+          <Button type="button" size="lg" onClick={handleSubmit} disabled={disabled || !hasLocation}>
+            Next: obstacles
+          </Button>
         </div>
       </form>
     </Form>

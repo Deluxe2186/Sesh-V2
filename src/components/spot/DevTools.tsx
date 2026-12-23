@@ -9,26 +9,26 @@ export default function DevTools({ spotId }: { spotId: string }) {
   if (process.env.NEXT_PUBLIC_DEV_TOOLS !== 'true') return null;
 
   return (
-    <div className="rounded-[12px] border border-dashed bg-surface p-4 card-hover hover-lift-sm animate-fade-in-up stagger-5">
-      <h2 className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted stagger-1 animate-fade-in-up">
-        <Wrench className="h-3.5 w-3.5 transition-transform duration-fast hover:rotate-90" />
+    <div className="rounded-[12px] border border-dashed bg-surface p-4">
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-muted">
+        <Wrench className="h-3.5 w-3.5 transition-transform duration-fast" />
         Dev tools
       </h2>
-      <div className="flex gap-2 animate-stagger-fade-in">
+      <div className="flex gap-2">
         <button
           type="button"
           onClick={() => addMockMember?.(spotId)}
-          className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:border-accent hover:bg-accent/5 hover:text-accent press-scale transition-all duration-fast stagger-1 animate-fade-in-up"
+          className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-secondary press-scale transition-all duration-fast"
         >
-          <UserPlus className="h-3.5 w-3.5 transition-transform duration-fast hover:scale-110" />
+          <UserPlus className="h-3.5 w-3.5 transition-transform duration-fast" />
           Simulate arrival
         </button>
         <button
           type="button"
           onClick={() => removeMockMember?.(spotId)}
-          className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:border-accent hover:bg-accent/5 hover:text-accent press-scale transition-all duration-fast stagger-2 animate-fade-in-up"
+          className="inline-flex items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-xs font-medium hover:bg-secondary press-scale transition-all duration-fast"
         >
-          <UserMinus className="h-3.5 w-3.5 transition-transform duration-fast hover:scale-110" />
+          <UserMinus className="h-3.5 w-3.5 transition-transform duration-fast" />
           Simulate leaving
         </button>
       </div>
