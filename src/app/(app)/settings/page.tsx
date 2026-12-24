@@ -536,7 +536,7 @@ export default function SettingsPage() {
               <div className="min-w-0">
                 <p className="font-medium">Low data mode</p>
                 <p className="text-sm text-muted">
-                  Uses less mobile data. Disables automatic weather fetch, video previews, and map animations.
+                  Weather only loads when you ask for it, and heatmap animations are turned off.
                 </p>
               </div>
             </div>
@@ -554,9 +554,7 @@ export default function SettingsPage() {
               <p className="text-sm font-medium text-accent">Low data mode is active</p>
               <ul className="text-sm text-muted space-y-1 pl-4 list-disc animate-stagger-fade-in">
                 <li className="stagger-1 animate-fade-in-up">Weather shows &quot;Load weather&quot; button instead of auto-fetching</li>
-                <li className="stagger-2 animate-fade-in-up">Video previews disabled (shows poster + file size)</li>
-                <li className="stagger-3 animate-fade-in-up">Map animations and transitions disabled</li>
-                <li className="stagger-4 animate-fade-in-up">Images lazy-loaded at lowest available resolution</li>
+                <li className="stagger-2 animate-fade-in-up">Heatmap animations are turned off</li>
               </ul>
             </div>
           )}

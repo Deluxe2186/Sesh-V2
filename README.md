@@ -193,7 +193,7 @@ supabase/
 ## Architecture Notes
 
 - **Offline-first**: LocalStorage caches spots (5min TTL), sessions, drafts
-- **Low-data mode**: Toggle in settings reduces map tile requests
+- **Low-data mode**: Toggle in settings stops weather loading until asked for, and stops heatmap animations. It does not reduce map tile requests
 - **Mobile responsive**: 5/8 map + 3/8 list split on mobile Explore
 - **No service role key client-side**: All DB access uses RLS + publishable key
 - **Realtime**: Live session counts update instantly via Supabase Realtime

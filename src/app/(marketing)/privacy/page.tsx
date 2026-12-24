@@ -125,13 +125,16 @@ export default function PrivacyPage() {
           <strong>OpenStreetMap</strong> — supplies the map images. Loading a map sends your network
           address to its servers, as visiting any website does.
         </li>
+        <li>
+          <strong>Open-Meteo</strong> — supplies the weather on spot pages. Loading it sends your
+          network address and the spot&apos;s location to its servers.
+        </li>
       </UL>
       <p>
         These run on servers outside Nigeria, so using Sesh means your data is transferred abroad.
         Nigerian law allows this where the receiving service protects data to a comparable standard,
-        which is why we chose established providers. Low-data mode reduces how many map images are
-        requested. We may also share data where the law requires it, such as a valid order from a
-        court or regulator, or to protect someone from serious harm.
+        which is why we chose established providers. We may also share data where the law requires it,
+        such as a valid order from a court or regulator, or to protect someone from serious harm.
       </p>
 
       <H2>How we use AI</H2>
