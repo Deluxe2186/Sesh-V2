@@ -32,7 +32,17 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-anon-key
 
 ### 2. Run Migrations (in order)
 
-Open the Supabase Dashboard → SQL Editor and run each migration:
+For a new, empty project, link it and push every file in `supabase/migrations/`:
+
+```bash
+npx supabase link --project-ref YOUR-PROJECT-REF
+npx supabase db push
+```
+
+Do not paste migrations into the SQL Editor. Supabase does not record those runs, so its
+history stops matching this folder and the Supabase Preview check fails.
+
+The first few migrations, then the seed data (run `seed.sql` yourself, on a new project only):
 
 1. **`supabase/migrations/0001_init.sql`** — Core tables, RLS, views, functions
    - Tables: `profiles`, `spots`, `spot_media`, `security_reports`, `sessions`
