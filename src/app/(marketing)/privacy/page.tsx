@@ -129,9 +129,8 @@ export default function PrivacyPage() {
       <p>
         These run on servers outside Nigeria, so using Sesh means your data is transferred abroad.
         Nigerian law allows this where the receiving service protects data to a comparable standard,
-        which is why we chose established providers. Low-data mode reduces how many map images are
-        requested. We may also share data where the law requires it, such as a valid order from a
-        court or regulator, or to protect someone from serious harm.
+        which is why we chose established providers. We may also share data where the law requires it,
+        such as a valid order from a court or regulator, or to protect someone from serious harm.
       </p>
 
       <H2>How we use AI</H2>
