@@ -125,6 +125,10 @@ export default function PrivacyPage() {
           <strong>OpenStreetMap</strong> — supplies the map images. Loading a map sends your network
           address to its servers, as visiting any website does.
         </li>
+        <li>
+          <strong>Open-Meteo</strong> — supplies the weather on spot pages. Loading it sends your
+          network address and the spot&apos;s location to its servers.
+        </li>
       </UL>
       <p>
         These run on servers outside Nigeria, so using Sesh means your data is transferred abroad.
