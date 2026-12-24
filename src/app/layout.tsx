@@ -8,6 +8,7 @@ import PushSync from '@/components/push/PushSync';
 import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
+import { MAP_TILE_ORIGIN } from '@/lib/mapTiles';
 import './globals.css';
 
 const inter = Inter({
@@ -130,14 +131,7 @@ export default function RootLayout({
             <link rel="dns-prefetch" href={supabaseOrigin} />
           </>
         )}
-        {['a', 'b', 'c'].map((sub) => (
-          <link
-            key={sub}
-            rel="preconnect"
-            href={`https://${sub}.tile.openstreetmap.org`}
-            crossOrigin=""
-          />
-        ))}
+        <link rel="preconnect" href={MAP_TILE_ORIGIN} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased">
