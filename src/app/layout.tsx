@@ -9,6 +9,7 @@ import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
 import { MAP_TILE_ORIGIN } from '@/lib/mapTiles';
+import { StagingBadge } from '@/components/StagingBadge';
 import './globals.css';
 
 const inter = Inter({
@@ -144,6 +145,7 @@ export default function RootLayout({
               <InstallBanner />
               <ServiceWorkerRegister />
               <PushSync />
+              <StagingBadge />
             </SessionProvider>
           </SettingsProvider>
         </AuthProvider>

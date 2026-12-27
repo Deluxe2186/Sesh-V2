@@ -13,3 +13,24 @@ package = "@netlify/plugin-nextjs"
     X-Frame-Options = "DENY"
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
+
+# Staging: every pull request gets a deploy preview, and any other pushed
+# branch a branch deploy. Both are test builds wired to the sesh-staging
+# Supabase project (test data and test accounts, see STAGING.md). These
+# values override the dashboard's for those deploys only; production keeps
+# the live project. The URL and publishable key are public by design: every
+# visitor's browser receives them. SUPABASE_URL is set too, so a preview's
+# functions can never reach live data with the live service key.
+[context.deploy-preview.environment]
+NEXT_PUBLIC_SESH_ENV = "staging"
+NEXT_PUBLIC_DEV_TOOLS = "true"
+NEXT_PUBLIC_SUPABASE_URL = "https://izqvjhzubatwlkjsamuv.supabase.co"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tE8Ej6DZ15ubiupTwP6qmg_WqCvOg7_"
+SUPABASE_URL = "https://izqvjhzubatwlkjsamuv.supabase.co"
+
+[context.branch-deploy.environment]
+NEXT_PUBLIC_SESH_ENV = "staging"
+NEXT_PUBLIC_DEV_TOOLS = "true"
+NEXT_PUBLIC_SUPABASE_URL = "https://izqvjhzubatwlkjsamuv.supabase.co"
+NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_tE8Ej6DZ15ubiupTwP6qmg_WqCvOg7_"
+SUPABASE_URL = "https://izqvjhzubatwlkjsamuv.supabase.co"
