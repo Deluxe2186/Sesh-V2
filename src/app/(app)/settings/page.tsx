@@ -46,6 +46,7 @@ import { replayTour } from '@/lib/tour';
 import ShareButton from '@/components/ShareButton';
 import NotificationSettings from '@/components/NotificationSettings';
 import { inviteShare } from '@/lib/share';
+import CookieSettingsButton from '@/components/consent/CookieSettingsButton';
 
 const THEME_MODES = [
   { value: 'light', label: 'Light', icon: Sun },
@@ -388,6 +389,17 @@ export default function SettingsPage() {
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-5 px-4 pb-4 pt-0 sm:space-y-6 sm:px-6 sm:pb-6">
+          {/* Cookies and storage */}
+          <div className="-mx-3 flex items-center justify-between gap-4 rounded-lg px-3 py-2">
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Cookies and storage</p>
+              <p className="text-sm text-muted">
+                See what Sesh uses and change your choice.
+              </p>
+            </div>
+            <CookieSettingsButton className="min-h-[44px] shrink-0 rounded-full border px-4 text-sm font-semibold hover:bg-surface-elevated" />
+          </div>
+
           {/* Ghost Mode */}
           <div className="-mx-3 flex items-center justify-between gap-4 stagger-1 animate-fade-in-up transition-all duration-fast hover:bg-accent/5 rounded-lg px-3 py-2">
             <div className="min-w-0 flex-1">

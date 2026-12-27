@@ -11,6 +11,7 @@ import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
 import { MAP_TILE_ORIGIN } from '@/lib/mapTiles';
 import { StagingBadge } from '@/components/StagingBadge';
+import CookieConsent from '@/components/consent/CookieConsent';
 import { bootScript } from '@/lib/bootScript';
 import './globals.css';
 
@@ -151,6 +152,7 @@ export default function RootLayout({
               <ServiceWorkerRegister />
               <PushSync />
               <StagingBadge />
+              <CookieConsent />
             </SessionProvider>
           </SettingsProvider>
         </AuthProvider>

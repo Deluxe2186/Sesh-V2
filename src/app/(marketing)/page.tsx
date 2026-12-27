@@ -3,6 +3,7 @@ import { ArrowRight, Check, EyeOff, MapPin, Navigation, Plus, Signal, Users } fr
 import LandingNav from '@/components/landing/LandingNav';
 import LiveMapPreview from '@/components/landing/LiveMapPreview';
 import DotField from '@/components/landing/DotField';
+import CookieSettingsButton from '@/components/consent/CookieSettingsButton';
 import Halftone from '@/components/landing/Halftone';
 import ManifestoFill from '@/components/landing/ManifestoFill';
 import RevealOnScroll from '@/components/landing/RevealOnScroll';
@@ -255,6 +256,7 @@ export default function LandingPage() {
             <a href="#how-it-works">How it works</a>
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
+            <CookieSettingsButton className="sl-footer-button" />
             <a href="mailto:seshapp.help@gmail.com">Contact</a>
           </nav>
         </div>

@@ -970,6 +970,19 @@ html[data-theme='dark']:has(.sl) body {
   color: var(--sl-ink);
 }
 
+.sl-footer nav .sl-footer-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.sl-footer nav .sl-footer-button:hover {
+  color: var(--sl-ink);
+}
+
 .sl-footer-brand {
   display: flex;
   align-items: center;

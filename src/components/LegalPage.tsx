@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import MarketingNav from '@/components/MarketingNav';
 import { CONTACT_EMAIL, EFFECTIVE_DATE } from '@/content/legal-meta';
+import CookieSettingsButton from '@/components/consent/CookieSettingsButton';
 
 export function H2({ children }: { children: React.ReactNode }) {
   return <h2 className="mt-8 font-display text-lg font-semibold">{children}</h2>;
@@ -48,6 +49,8 @@ export default function LegalPage({
           <Link href="/" className="text-accent hover:underline">
             Home
           </Link>
+          {' · '}
+          <CookieSettingsButton className="text-accent hover:underline" />
         </p>
       </main>
     </div>
