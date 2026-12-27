@@ -54,10 +54,40 @@ export default function PrivacyPage() {
         We do not use advertising or tracking services. The heatmap and activity charts are worked
         out from the sessions above, not from any outside tracker, and we do not sell your data.
       </p>
+
+      <H2>Cookies and browser storage</H2>
       <p>
-        Sesh also keeps a few things in your own browser so the app works smoothly: your settings, a
-        short-lived copy of recent spots for low-data use, unfinished spot drafts, and a note of
-        whether an under-18 date was entered. Clearing your browser data removes them.
+        Sesh saves a few things in your browser, some as cookies and some in the browser&apos;s own
+        storage. We do not use any of it for ads or to track you. This is what is there:
+      </p>
+      <UL>
+        <li>
+          Login cookies from Supabase, which keep you signed in. They can last up to 400 days, and
+          logging out removes them.
+        </li>
+        <li>Your settings, like theme, low-data mode and ghost mode.</li>
+        <li>
+          Any spot you started adding but have not finished, along with its photos and videos.
+        </li>
+        <li>
+          Recent spots and pages you have opened, so Sesh can still load when your signal is bad or
+          gone.
+        </li>
+        <li>
+          Small notes, like which messages you have closed, whether you accepted the terms, and
+          whether an under-18 date was entered at sign-up.
+        </li>
+        <li>What you picked in the cookie banner, so we do not keep asking.</li>
+      </UL>
+      <p>
+        All of this stays on whichever button you pick in the banner, because Sesh needs it to work
+        properly. If we add something optional later, it will be off until you say yes, and we will
+        ask you again. To change your mind, use the &quot;Cookie settings&quot; link at the bottom of
+        this page.
+      </p>
+      <p>
+        You can also clear Sesh&apos;s data from your browser settings. You will be logged out, and
+        any unfinished drafts on that device will be gone.
       </p>
 
       <H2>Location</H2>
