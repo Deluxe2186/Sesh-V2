@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  startTransition,
 } from 'react';
 import { toast } from 'sonner';
 
@@ -22,6 +23,8 @@ export interface SeshSettings {
   ghostMode: boolean;
   showByName: boolean;
   autoJoin: boolean;
+  /** Offer to start a session when you open Sesh at a spot. */
+  nearbyNudge: boolean;
   lowDataMode: boolean;
   theme: ThemeMode;
   themeAutoRules: ThemeAutoRules;
@@ -39,6 +42,7 @@ const DEFAULT_SETTINGS: SeshSettings = {
   ghostMode: false,
   showByName: false,
   autoJoin: false,
+  nearbyNudge: true,
   lowDataMode: false,
   theme: 'auto',
   themeAutoRules: DEFAULT_THEME_AUTO_RULES,
@@ -118,9 +122,14 @@ export function SettingsProvider({ children }: { children: React.ReactNode }) {
   // Apply theme on initial load
   useEffect(() => {
     const loadedSettings = readSettings();
-    setSettings(loadedSettings);
     applyTheme(loadedSettings);
-    setReady(true);
+    // Not urgent: an urgent update this early reaches parts of the page React
+    // has not finished hydrating, and React then throws away their server HTML
+    // and shows the loading screen while it rebuilds them.
+    startTransition(() => {
+      setSettings(loadedSettings);
+      setReady(true);
+    });
   }, []);
 
   // Apply theme whenever settings change

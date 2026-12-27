@@ -88,7 +88,12 @@ export default function AddSpotWizard() {
         setFormData(draft as FormData);
         setDraftId(id);
         // Determine which step to start on based on what's filled
-        if (draft.files && draft.files.length > 0) {
+        const filesIntact = draft.files?.every((f) => f.blob instanceof Blob);
+        if (draft.files && draft.files.length > 0 && !filesIntact) {
+          // Some photos lost their bytes: open the proof step to re-add them.
+          setCurrentStep(3);
+          setCompletedSteps([1, 2]);
+        } else if (draft.files && draft.files.length > 0) {
           setCurrentStep(4);
           setCompletedSteps([1, 2, 3]);
         } else if (draft.obstacles && draft.obstacles.length > 0) {

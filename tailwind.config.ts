@@ -1,12 +1,16 @@
 import type { Config } from 'tailwindcss';
 
-// Builds a Tailwind colour from a CSS variable that supports opacity modifiers.
+// Builds a Tailwind colour from a theme colour that supports opacity modifiers.
+//
+// It reads the colour's channels (--accent-rgb: 255 90 31, set next to each
+// colour in globals.css) as rgb(r g b / alpha). This used color-mix(), but
+// Tailwind passes an opacity even to plain classes like bg-accent, so every
+// colour in the app became color-mix(), which phones on Chrome before 111 or
+// Samsung Internet before 21 throw away: no backgrounds, no accent, no greys.
 function cssVarColor(name: string) {
   return ({ opacityValue }: { opacityValue?: string }) => {
-    if (opacityValue === undefined || opacityValue === '1') {
-      return `var(--${name})`;
-    }
-    return `color-mix(in srgb, var(--${name}) calc(${opacityValue} * 100%), transparent)`;
+    if (opacityValue === undefined) return `rgb(var(--${name}-rgb))`;
+    return `rgb(var(--${name}-rgb) / ${opacityValue})`;
   };
 }
 

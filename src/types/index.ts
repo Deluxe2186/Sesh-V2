@@ -41,6 +41,9 @@ export interface SpotMedia {
   id: string;
   kind: 'image' | 'video';
   url: string;
+  focusX?: number;
+  focusY?: number;
+  zoom?: number;
 }
 
 export interface Spot {

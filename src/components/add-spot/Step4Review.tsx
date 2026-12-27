@@ -282,14 +282,21 @@ export default function Step4Review({
               {formData.files.map((file, index) => (
                 <div key={`${file.name}-${index}`} className="rounded-lg border bg-surface p-2">
                   <div className="aspect-square rounded-[8px] overflow-hidden bg-secondary mb-2">
-                    <Image
-                      src={file.thumbnail}
-                      alt={file.name || 'Uploaded proof'}
-                      width={320}
-                      height={320}
-                      unoptimized
-                      className="h-full w-full object-cover"
-                    />
+                    {file.thumbnail ? (
+                      <Image
+                        src={file.thumbnail}
+                        alt={file.name || 'Uploaded proof'}
+                        width={320}
+                        height={320}
+                        unoptimized
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      // Some phones give no poster frame for a video.
+                      <div className="flex h-full items-center justify-center text-2xl">
+                        {file.type === 'video' ? '🎥' : '📷'}
+                      </div>
+                    )}
                   </div>
                   <p className="truncate text-xs font-medium">{file.name}</p>
                   <p className="text-xs text-muted">

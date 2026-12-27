@@ -8,6 +8,7 @@ import MapLocationControl from '@/components/MapLocationControl';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
 import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
+import { MAP_TILE_OPTIONS, MAP_TILE_URL } from '@/lib/mapTiles';
 import { useSettings } from '@/lib/settings';
 import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import {
@@ -117,11 +118,7 @@ export default function HeatmapMap({
       preferCanvas: true,
     });
 
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution:
-        '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    L.tileLayer(MAP_TILE_URL, MAP_TILE_OPTIONS).addTo(map);
 
     mapRef.current = map;
     setMapReady(true);

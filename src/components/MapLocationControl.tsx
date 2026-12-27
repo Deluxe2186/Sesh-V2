@@ -1,50 +1,219 @@
 'use client';
 
 import L from 'leaflet';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 interface MapLocationControlProps {
 	map: L.Map | null;
 	onLocateMe?: (lat: number, lng: number) => void;
 }
 
+interface Fix {
+	lat: number;
+	lng: number;
+	/** Radius in metres the device is 68% sure you are inside. */
+	accuracy: number;
+	at: number;
+}
+
+const GREEN = '#16A34A';
+/** How long the marker takes to glide to a new reading. */
+const GLIDE_MS = 600;
+/** A worse reading than this replaces a better one only once the better one is this old. */
+const KEEP_BETTER_FIX_MS = 15000;
+
+/**
+ * Keeps a reading that is clearly worse than the one we have from making the
+ * dot jump, e.g. a cell-tower fix arriving after a GPS one.
+ */
+function shouldAccept(next: Fix, current: Fix | null): boolean {
+	if (!current) return true;
+	if (next.accuracy <= current.accuracy * 1.5) return true;
+	return next.at - current.at > KEEP_BETTER_FIX_MS;
+}
+
+function messageFor(error: GeolocationPositionError): string {
+	if (error.code === error.PERMISSION_DENIED) {
+		return 'Location access was denied. Please enable it in your browser settings.';
+	}
+	if (error.code === error.POSITION_UNAVAILABLE) return 'Location information is unavailable';
+	if (error.code === error.TIMEOUT) return 'Location request timed out';
+	return 'Unable to retrieve your location';
+}
+
 export default function MapLocationControl({ map, onLocateMe }: MapLocationControlProps) {
-	const userMarkerRef = useRef<L.Marker | null>(null);
-	const lastLocationRef = useRef<{ lat: number; lng: number; updatedAt: number } | null>(null);
+	const markerRef = useRef<L.Marker | null>(null);
+	const circleRef = useRef<L.Circle | null>(null);
+	const fixRef = useRef<Fix | null>(null);
+	const watchIdRef = useRef<number | null>(null);
+	const glideRef = useRef<number | null>(null);
+	/** While true, the map keeps the dot centred. Dragging the map turns it off. */
+	const followRef = useRef(false);
+	/** Set by a tap on the button; the next fix centres the map and reports it. */
+	const pendingLocateRef = useRef(false);
+	const wantWatchRef = useRef(false);
+	const onLocateMeRef = useRef(onLocateMe);
+	onLocateMeRef.current = onLocateMe;
+
 	const [locating, setLocating] = useState(false);
 	const [hasLocation, setHasLocation] = useState(false);
 	const [locateError, setLocateError] = useState<string | null>(null);
 
+	const drawFix = useCallback(
+		(fix: Fix) => {
+			if (!map) return;
+			const target = L.latLng(fix.lat, fix.lng);
+
+			if (!markerRef.current) {
+				const icon = L.divIcon({
+					className: 'sesh-user-marker',
+					html: `<span style="display:block;width:18px;height:18px;border-radius:50%;background:${GREEN};border:3px solid #FFFFFF;box-shadow:0 0 0 5px rgba(22,163,74,0.22),0 2px 8px rgba(0,0,0,0.3);"></span>`,
+					iconSize: [18, 18],
+					iconAnchor: [9, 9],
+				});
+				circleRef.current = L.circle(target, {
+					radius: fix.accuracy,
+					color: GREEN,
+					weight: 1,
+					opacity: 0.5,
+					fillColor: GREEN,
+					fillOpacity: 0.12,
+					interactive: false,
+				}).addTo(map);
+				markerRef.current = L.marker(target, {
+					icon,
+					title: 'Your current location',
+					keyboard: false,
+					zIndexOffset: 1000,
+				}).addTo(map);
+				return;
+			}
+
+			// Glide from where the dot is to the new reading instead of jumping.
+			if (glideRef.current !== null) cancelAnimationFrame(glideRef.current);
+			const from = markerRef.current.getLatLng();
+			const fromRadius = circleRef.current?.getRadius() ?? fix.accuracy;
+			const start = performance.now();
+			const step = (now: number) => {
+				const t = Math.min(1, (now - start) / GLIDE_MS);
+				const k = 1 - Math.pow(1 - t, 3);
+				const pos = L.latLng(from.lat + (target.lat - from.lat) * k, from.lng + (target.lng - from.lng) * k);
+				markerRef.current?.setLatLng(pos);
+				circleRef.current?.setLatLng(pos);
+				circleRef.current?.setRadius(fromRadius + (fix.accuracy - fromRadius) * k);
+				glideRef.current = t < 1 ? requestAnimationFrame(step) : null;
+			};
+			glideRef.current = requestAnimationFrame(step);
+		},
+		[map]
+	);
+
+	const handleFix = useCallback(
+		(position: GeolocationPosition) => {
+			const fix: Fix = {
+				lat: position.coords.latitude,
+				lng: position.coords.longitude,
+				accuracy: position.coords.accuracy,
+				at: position.timestamp || Date.now(),
+			};
+			if (!shouldAccept(fix, fixRef.current)) return;
+			fixRef.current = fix;
+			setHasLocation(true);
+			setLocateError(null);
+			drawFix(fix);
+
+			if (!map) return;
+			if (pendingLocateRef.current) {
+				pendingLocateRef.current = false;
+				setLocating(false);
+				map.whenReady(() => map.setView([fix.lat, fix.lng], Math.max(map.getZoom(), 16), { animate: true }));
+				onLocateMeRef.current?.(fix.lat, fix.lng);
+			} else if (followRef.current) {
+				map.panTo([fix.lat, fix.lng], { animate: true });
+			}
+		},
+		[drawFix, map]
+	);
+
+	const handleError = useCallback((error: GeolocationPositionError) => {
+		// A failed reading while we already show a dot is not worth an alert.
+		if (pendingLocateRef.current || !fixRef.current) {
+			setLocateError(messageFor(error));
+		}
+		pendingLocateRef.current = false;
+		setLocating(false);
+		if (error.code === error.PERMISSION_DENIED) stopWatch();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, []);
+
+	function stopWatch() {
+		if (watchIdRef.current !== null && typeof navigator !== 'undefined') {
+			navigator.geolocation.clearWatch(watchIdRef.current);
+		}
+		watchIdRef.current = null;
+	}
+
+	const startWatch = useCallback(() => {
+		if (watchIdRef.current !== null || !navigator.geolocation) return;
+		wantWatchRef.current = true;
+		watchIdRef.current = navigator.geolocation.watchPosition(handleFix, handleError, {
+			enableHighAccuracy: true,
+			maximumAge: 0,
+			timeout: 20000,
+		});
+	}, [handleFix, handleError]);
+
+	// If location is already allowed, show the dot straight away, without
+	// asking and without moving the map.
 	useEffect(() => {
+		if (!map || typeof navigator === 'undefined' || !navigator.permissions?.query) return;
+		let cancelled = false;
+		navigator.permissions
+			.query({ name: 'geolocation' as PermissionName })
+			.then((status) => {
+				if (!cancelled && status.state === 'granted') startWatch();
+			})
+			.catch(() => {
+				// Some browsers cannot query geolocation; the button still works.
+			});
 		return () => {
-			userMarkerRef.current?.remove();
-			userMarkerRef.current = null;
+			cancelled = true;
+		};
+	}, [map, startWatch]);
+
+	// Stop following as soon as the user moves the map themselves.
+	useEffect(() => {
+		if (!map) return;
+		const stopFollowing = () => {
+			followRef.current = false;
+		};
+		map.on('dragstart', stopFollowing);
+		return () => {
+			map.off('dragstart', stopFollowing);
 		};
 	}, [map]);
 
-	function showLocation(lat: number, lng: number) {
-		if (!map) return;
+	// Pause GPS while the tab is hidden to save battery; resume on return.
+	useEffect(() => {
+		const onVisibility = () => {
+			if (document.hidden) stopWatch();
+			else if (wantWatchRef.current) startWatch();
+		};
+		document.addEventListener('visibilitychange', onVisibility);
+		return () => document.removeEventListener('visibilitychange', onVisibility);
+	}, [startWatch]);
 
-		map.whenReady(() => map.setView([lat, lng], 16, { animate: true }));
-
-		if (userMarkerRef.current) {
-			userMarkerRef.current.setLatLng([lat, lng]);
-			return;
-		}
-
-		const userIcon = L.divIcon({
-			className: 'sesh-user-marker',
-			html: '<span style="display:block;width:18px;height:18px;border-radius:50%;background:#16A34A;border:3px solid #FFFFFF;box-shadow:0 0 0 5px rgba(22,163,74,0.22),0 2px 8px rgba(0,0,0,0.3);"></span>',
-			iconSize: [18, 18],
-			iconAnchor: [9, 9],
-		});
-		userMarkerRef.current = L.marker([lat, lng], {
-			icon: userIcon,
-			title: 'Your current location',
-			keyboard: false,
-			zIndexOffset: 1000,
-		}).addTo(map);
-	}
+	// Clean up when the map goes away.
+	useEffect(() => {
+		return () => {
+			stopWatch();
+			if (glideRef.current !== null) cancelAnimationFrame(glideRef.current);
+			markerRef.current?.remove();
+			circleRef.current?.remove();
+			markerRef.current = null;
+			circleRef.current = null;
+		};
+	}, [map]);
 
 	function handleLocateMe() {
 		if (!map) return;
@@ -52,43 +221,27 @@ export default function MapLocationControl({ map, onLocateMe }: MapLocationContr
 			setLocateError('Geolocation is not supported by your browser');
 			return;
 		}
+		setLocateError(null);
+		followRef.current = true;
 
-		const cached = lastLocationRef.current;
-		const cacheIsFresh = cached && Date.now() - cached.updatedAt < 5 * 60 * 1000;
-		if (cacheIsFresh) {
-			showLocation(cached.lat, cached.lng);
-			setLocateError(null);
+		// Already tracking with a recent reading: just recentre on it.
+		const fix = fixRef.current;
+		if (fix && watchIdRef.current !== null && Date.now() - fix.at < 30000) {
+			map.setView([fix.lat, fix.lng], Math.max(map.getZoom(), 16), { animate: true });
+			onLocateMe?.(fix.lat, fix.lng);
 			return;
 		}
-		if (cached) showLocation(cached.lat, cached.lng);
 
+		pendingLocateRef.current = true;
 		setLocating(true);
-		setLocateError(null);
-		navigator.geolocation.getCurrentPosition(
-			(position) => {
-				const lat = position.coords.latitude;
-				const lng = position.coords.longitude;
-				lastLocationRef.current = { lat, lng, updatedAt: Date.now() };
-				setHasLocation(true);
-				showLocation(lat, lng);
-				onLocateMe?.(lat, lng);
-				setLocating(false);
-				setLocateError(null);
-			},
-			(error) => {
-				let message = 'Unable to retrieve your location';
-				if (error.code === error.PERMISSION_DENIED) {
-					message = 'Location access was denied. Please enable it in your browser settings.';
-				} else if (error.code === error.POSITION_UNAVAILABLE) {
-					message = 'Location information is unavailable';
-				} else if (error.code === error.TIMEOUT) {
-					message = 'Location request timed out';
-				}
-				setLocateError(message);
-				setLocating(false);
-			},
-			{ enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
-		);
+		// A quick, rough reading first so the dot appears fast; the GPS watch
+		// below then sharpens it.
+		navigator.geolocation.getCurrentPosition(handleFix, () => {}, {
+			enableHighAccuracy: false,
+			maximumAge: 60000,
+			timeout: 4000,
+		});
+		startWatch();
 	}
 
 	return (

@@ -3,6 +3,7 @@
 import { createClient } from '@/lib/supabase/client';
 import { isInNigeria } from '@/lib/location';
 import { cacheSpots, getCachedSpots } from '@/lib/offlineCache';
+import { putDraftBlobs, getDraftBlobs, deleteDraftBlobs } from '@/lib/draftFiles';
 import type {
   SecurityReport,
   SecurityReportType,
@@ -55,7 +56,8 @@ async function mapSpotRow(
     busyByDay: number[];
   },
   liveCount: number,
-  securityReports: { id: string; type: string; created_at: string }[]
+  securityReports: { id: string; type: string; created_at: string }[],
+  media: Spot['media'] = []
 ): Promise<Spot> {
   return {
     id: spot.id,
@@ -82,9 +84,9 @@ async function mapSpotRow(
     tips: spot.tips,
     busyByTime: stats.busyByTime,
     busyByDay: stats.busyByDay,
-    // The client mapper feeds the map and lists, which show no photos. The
-    // detail page is server-rendered and fetches media there.
-    media: [],
+    // The list only carries each spot's first image for its thumbnail. The
+    // detail page is server-rendered and fetches the full set there.
+    media,
   };
 }
 
@@ -135,6 +137,51 @@ export async function getSpots(): Promise<Spot[]> {
       .in('spot_id', spotIds);
     const liveCountMap = new Map(liveCounts?.map((lc) => [lc.spot_id, lc.live_count]) || []);
 
+    // Fetch the first image of each spot for list thumbnails
+    // The crop columns only exist once migration 0019 has run, so fall back
+    // to a plain query rather than losing every thumbnail.
+    type ThumbRow = {
+      id: string;
+      spot_id: string;
+      path: string;
+      focus_x?: number | null;
+      focus_y?: number | null;
+      zoom?: number | null;
+    };
+    let mediaRows: ThumbRow[] | null = null;
+    const withCrop = await supabase
+      .from('spot_media')
+      .select('id, spot_id, path, focus_x, focus_y, zoom')
+      .in('spot_id', spotIds)
+      .eq('kind', 'image')
+      .order('position', { ascending: true, nullsFirst: false })
+      .order('created_at');
+    if (withCrop.error) {
+      const plain = await supabase
+        .from('spot_media')
+        .select('id, spot_id, path')
+        .in('spot_id', spotIds)
+        .eq('kind', 'image')
+        .order('created_at');
+      mediaRows = plain.data as ThumbRow[] | null;
+    } else {
+      mediaRows = withCrop.data as ThumbRow[] | null;
+    }
+    const thumbMap = new Map<string, Spot['media']>();
+    mediaRows?.forEach((m) => {
+      if (thumbMap.has(m.spot_id)) return;
+      thumbMap.set(m.spot_id, [
+        {
+          id: m.id as string,
+          kind: 'image',
+          url: supabase.storage.from('spot-media').getPublicUrl(m.path as string).data.publicUrl,
+          focusX: Number(m.focus_x ?? 50),
+          focusY: Number(m.focus_y ?? 50),
+          zoom: Number(m.zoom ?? 1),
+        },
+      ]);
+    });
+
     // Fetch security reports for these spots
     const { data: reports } = await supabase
       .from('security_reports')
@@ -157,7 +204,7 @@ export async function getSpots(): Promise<Spot[]> {
           busyByTime: { morning: 0, afternoon: 0, evening: 0, night: 0 },
           busyByDay: [0, 0, 0, 0, 0, 0, 0],
         };
-        return mapSpotRow(spot, safeStats, liveCountMap.get(spot.id) || 0, reportsMap.get(spot.id) || []);
+        return mapSpotRow(spot, safeStats, liveCountMap.get(spot.id) || 0, reportsMap.get(spot.id) || [], thumbMap.get(spot.id) || []);
       })
     );
 
@@ -447,21 +494,6 @@ export async function reportSecurity(
 
   if (!user) throw new Error('Must be logged in to report');
 
-  // Check rate limit: one report per user per spot per hour
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { data: recentReport } = await supabase
-    .from('security_reports')
-    .select('id')
-    .eq('spot_id', spotId)
-    .eq('user_id', user.id)
-    .gte('created_at', oneHourAgo)
-    .limit(1)
-    .single();
-
-  if (recentReport) {
-    throw new Error('You can only report once per hour for this spot');
-  }
-
   const { data: report, error } = await supabase
     .from('security_reports')
     .insert({
@@ -472,6 +504,12 @@ export async function reportSecurity(
     .select('id, type, created_at')
     .single();
 
+  // One report per skater per spot per hour is enforced by a unique index
+  // (migration 0004). Who sent a report is private (migration 0020), so the
+  // database is asked rather than read beforehand.
+  if (error?.code === '23505') {
+    throw new Error('You can only report once per hour for this spot');
+  }
   if (error) throw error;
 
   return {
@@ -533,7 +571,34 @@ function writeDrafts(drafts: SpotSubmission[]) {
   window.localStorage.setItem(DRAFTS_KEY, JSON.stringify(drafts));
 }
 
+/** Files without their bytes, which JSON cannot carry (a Blob becomes `{}`). */
+function stripBlobs(files: SubmissionFile[]): SubmissionFile[] {
+  return files.map(({ blob: _blob, ...rest }) => rest);
+}
+
+/**
+ * Put back the bytes saved for a draft onto any of its files that lack them.
+ * Files that already carry a real Blob are left alone.
+ */
+async function withDraftBlobs(submission: SpotSubmission): Promise<SpotSubmission> {
+  if (!submission.files?.some((f) => !(f.blob instanceof Blob))) return submission;
+  const blobs = await getDraftBlobs(submission.id);
+  return {
+    ...submission,
+    files: submission.files.map((f, i) =>
+      f.blob instanceof Blob ? f : { ...f, blob: blobs[i] ?? undefined }
+    ),
+  };
+}
+
 export async function saveDraft(submission: SpotSubmission): Promise<SpotSubmission> {
+  // Keep the photo and video bytes where they survive a reload. Without this
+  // a draft sent later uploaded "{}" for every photo.
+  await putDraftBlobs(
+    submission.id,
+    (submission.files ?? []).map((f) => f.blob)
+  );
+
   const drafts = readDrafts();
   const existingIndex = drafts.findIndex((d) => d.id === submission.id);
   const now = new Date().toISOString();
@@ -543,11 +608,12 @@ export async function saveDraft(submission: SpotSubmission): Promise<SpotSubmiss
     updatedAt: now,
     status: 'ready_to_send',
   };
+  const stored: SpotSubmission = { ...draftToSave, files: stripBlobs(draftToSave.files ?? []) };
 
   if (existingIndex >= 0) {
-    drafts[existingIndex] = draftToSave;
+    drafts[existingIndex] = stored;
   } else {
-    drafts.push(draftToSave);
+    drafts.push(stored);
   }
 
   writeDrafts(drafts);
@@ -582,8 +648,10 @@ function validateSubmission(submission: SpotSubmission): string | null {
   if (!submission.howToFind?.trim() || submission.howToFind.length > 1000) {
     return 'How to find is required (max 1000 characters)';
   }
-  if (!submission.securityNote?.trim() || submission.securityNote.length > 1000) {
-    return 'Security note is required (max 1000 characters)';
+  // Optional, as the form says (Step 1 never required it). Requiring it only
+  // here failed the submission at the very last step with no way to tell why.
+  if ((submission.securityNote ?? '').length > 1000) {
+    return 'Security note is too long (max 1000 characters)';
   }
   if (!submission.bestTime?.trim() || submission.bestTime.length > 200) {
     return 'Best time is required (max 200 characters)';
@@ -617,12 +685,16 @@ function validateSubmission(submission: SpotSubmission): string | null {
       }
       // What matters is the size of what we upload, not of the original the
       // user picked: photos are resized to 1600px first.
-      const uploadSize = file.blob?.size ?? file.compressedSize;
+      const uploadSize = file.blob instanceof Blob ? file.blob.size : file.compressedSize;
       if (uploadSize > 31457280) { // 30MB, the bucket's own limit
         return `File ${file.name} is too large to upload`;
       }
       if (file.type === 'video' && file.duration && file.duration > 30) {
         return `Video ${file.name} exceeds the 30 second limit`;
+      }
+      // The database needs a video's length (whole seconds, at least 1).
+      if (file.type === 'video' && !(Number.isInteger(file.duration) && (file.duration as number) > 0)) {
+        return `Couldn't read how long ${file.name} is. Remove it, or try an MP4.`;
       }
     }
   }
@@ -655,6 +727,9 @@ export async function submitSpot(
 
   if (!user) throw new Error('Must be logged in to submit a spot');
 
+  // A draft read back from local storage has lost its bytes; fetch them.
+  submission = await withDraftBlobs(submission);
+
   // Client-side validation
   const validationError = validateSubmission(submission);
   if (validationError) throw new Error(validationError);
@@ -677,12 +752,21 @@ export async function submitSpot(
     for (let i = 0; i < submission.files.length; i++) {
       const file = submission.files[i];
       const progress = uploadProgress[i];
-      const fileName = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.-]/g, '_')}`;
+      // Phones often name every photo "image.jpg", so the index keeps paths
+      // unique (upsert is off, so a clash would fail the whole submission).
+      // Photos are re-encoded to JPEG, so give them a matching extension.
+      const safeBase = file.name.replace(/\.[^.]+$/, '').replace(/[^a-zA-Z0-9-]/g, '_') || 'file';
+      const ext =
+        file.type === 'image'
+          ? 'jpg'
+          : (file.name.split('.').pop() || 'mp4').toLowerCase().replace(/[^a-z0-9]/g, '');
+      const fileName = `${Date.now()}-${i}-${safeBase}.${ext}`;
       const storagePath = `${user.id}/${submissionId}/${fileName}`;
 
       // Upload the real file: the resized JPEG for a photo, the original for a
       // video. `thumbnail` is a 200px preview and must never be what we store.
-      if (!file.blob) {
+      // Check for a real Blob: one restored from JSON is a truthy `{}`.
+      if (!(file.blob instanceof Blob)) {
         throw new Error(
           `${file.name} is missing its file data. Please re-add it and try again.`
         );
@@ -778,14 +862,15 @@ export async function submitSpot(
       updatedAt: now,
     };
 
-    submissions.push(submissionToSave);
+    submissions.push({ ...submissionToSave, files: stripBlobs(submissionToSave.files) });
     writeSubmissions(submissions);
 
     // Only now is it safe to drop the draft. Removing it earlier lost the
     // user's work whenever an upload failed part way through.
     writeDrafts(readDrafts().filter((d) => d.id !== submission.id));
+    await deleteDraftBlobs(submission.id);
 
-    return submissionToSave;
+    return { ...submissionToSave, files: stripBlobs(submissionToSave.files) };
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Submission failed';
     onError?.(message);
@@ -905,12 +990,14 @@ export async function getUserSubmissions(userId: string): Promise<SpotSubmission
 
 export async function getDraft(id: string): Promise<SpotSubmission | undefined> {
   const drafts = readDrafts();
-  return drafts.find((d) => d.id === id);
+  const draft = drafts.find((d) => d.id === id);
+  return draft ? withDraftBlobs(draft) : undefined;
 }
 
 export async function deleteDraft(id: string): Promise<void> {
   const drafts = readDrafts();
   writeDrafts(drafts.filter((d) => d.id !== id));
+  await deleteDraftBlobs(id);
 }
 export interface SpotSearchEntry {
   id: string;
@@ -941,4 +1028,109 @@ export function getSpotSearchIndex(): Promise<SpotSearchEntry[]> {
     })();
   }
   return searchIndexPromise;
+}
+
+export interface SessionProfile {
+  id: string;
+  name: string;
+  handle: string;
+  stance: User['stance'] | null;
+  level: User['level'] | null;
+  preferredObstacles: User['preferredObstacles'];
+  memberNumber: number | null;
+  joinedAt: string | null;
+  /** Null when the counters could not be loaded (migration 0024 not run yet). */
+  stats: ProfileStats | null;
+}
+
+/**
+ * The profile of someone skating in a live session with you.
+ *
+ * session_profile() (migration 0024) only answers while that skater is in a
+ * live session with their name showing and neither of you blocked the other,
+ * so anonymous joins stay anonymous. Returns null when it says no.
+ * Before the migration has run, falls back to the public profile row without
+ * the counters.
+ */
+export async function getSessionProfile(userId: string): Promise<SessionProfile | null> {
+  const supabase = getBrowserClient();
+
+  const { data, error } = await supabase.rpc('session_profile', { target: userId });
+
+  if (!error) {
+    const row = (Array.isArray(data) ? data[0] : data) as
+      | {
+          id: string;
+          name: string;
+          handle: string;
+          stance: string | null;
+          level: string | null;
+          preferred_obstacles: string[] | null;
+          member_number: number | null;
+          joined_at: string | null;
+          session_hours: number;
+          spots_visited: number;
+          spots_added: number;
+          sessions_joined: number;
+        }
+      | undefined;
+    if (!row) return null;
+    return {
+      id: row.id,
+      name: row.name,
+      handle: row.handle,
+      stance: (row.stance as User['stance']) ?? null,
+      level: (row.level as User['level']) ?? null,
+      preferredObstacles: (row.preferred_obstacles ?? []) as User['preferredObstacles'],
+      memberNumber: row.member_number,
+      joinedAt: row.joined_at,
+      stats: {
+        sessionHours: row.session_hours ?? 0,
+        spotsVisited: row.spots_visited ?? 0,
+        spotsAdded: row.spots_added ?? 0,
+        sessionsJoined: row.sessions_joined ?? 0,
+      },
+    };
+  }
+
+  // Function missing (PGRST202 / 42883): migration 0024 has not run yet.
+  if (error.code !== 'PGRST202' && error.code !== '42883') {
+    console.error(`Failed to load profile: ${error.message}`);
+    return null;
+  }
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('id, name, handle, stance, level, preferred_obstacles, member_number, created_at')
+    .eq('id', userId)
+    .maybeSingle();
+  if (!profile) return null;
+
+  return {
+    id: profile.id,
+    name: profile.name,
+    handle: profile.handle,
+    stance: (profile.stance as User['stance']) ?? null,
+    level: (profile.level as User['level']) ?? null,
+    preferredObstacles: (profile.preferred_obstacles ?? []) as User['preferredObstacles'],
+    memberNumber: profile.member_number ?? null,
+    joinedAt: profile.created_at ?? null,
+    stats: null,
+  };
+}
+
+/**
+ * Spots the signed-in user added that are not approved yet. Usually none,
+ * which costs one small query.
+ */
+export async function getOwnPendingSpots(userId: string): Promise<Spot[]> {
+  const supabase = getBrowserClient();
+  const { data, error } = await supabase
+    .from('spots')
+    .select('id')
+    .eq('created_by', userId)
+    .neq('status', 'approved');
+  if (error || !data?.length) return [];
+  const spots = await Promise.all(data.map((row) => getSpot(row.id as string)));
+  return spots.filter((s): s is Spot => !!s);
 }

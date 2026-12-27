@@ -6,7 +6,7 @@ export default function PrivacyPage() {
     <LegalPage
       title="Privacy Policy"
       intro={
-        'This explains what Sesh collects during the free web test, who else handles it, and how to have it deleted. Sesh is run by ' +
+        'Sesh collects personal data from you when you use it. This explains what we collect during the free web test, which third-party services handle it, how we use AI, and how to have your data deleted. Sesh is run by ' +
         OPERATOR +
         ' in Lagos, Nigeria ("we", "us"), and this policy covers the website at ' +
         SITE_URL +
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
           <strong>Security reports you add</strong> — to warn other skaters about a spot.
         </li>
         <li>
-          <strong>Your settings</strong> — ghost mode, auto-join, low-data mode, theme and whether
+          <strong>Your settings</strong> — ghost mode, auto-join, spot reminders, low-data mode, theme and whether
           you appear by name.
         </li>
       </UL>
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
       <H2>Location</H2>
       <p>
         Sesh never reads your location unless you turn it on, and your browser asks your permission
-        first. Two separate things can happen:
+        first. Three separate things can happen:
       </p>
       <UL>
         <li>
@@ -76,9 +76,15 @@ export default function PrivacyPage() {
           shortly after you leave. We store that you were at that spot, not a trail of where you
           have been.
         </li>
+        <li>
+          <strong>Spot reminders</strong> ask if you want to start a session when Sesh is open and
+          you are within 75 metres of a known spot. They only work once you have allowed location,
+          and never ask for it themselves. The check happens in your browser and is not sent to us;
+          you are only counted if you tap to start or join. You can turn them off in Settings.
+        </li>
       </UL>
       <p>
-        Ghost mode stops auto-join and hides you from live counts, and you can choose whether
+        Ghost mode stops auto-join and spot reminders and hides you from live counts, and you can choose whether
         sessions show your name. Switching location off in your browser or phone settings stops all
         of this at once.
       </p>
@@ -101,7 +107,8 @@ export default function PrivacyPage() {
         take it down while we look into it.
       </p>
 
-      <H2>Who else handles your data</H2>
+      <H2>Third parties who handle your data</H2>
+      <p>We use these third-party services to run Sesh, and each one handles some of your data:</p>
       <UL>
         <li>
           <strong>Supabase</strong> — holds your account, profile, spots, sessions and uploaded
@@ -118,13 +125,25 @@ export default function PrivacyPage() {
           <strong>OpenStreetMap</strong> — supplies the map images. Loading a map sends your network
           address to its servers, as visiting any website does.
         </li>
+        <li>
+          <strong>Open-Meteo</strong> — supplies the weather on spot pages. Loading it sends your
+          network address and the spot&apos;s location to its servers.
+        </li>
       </UL>
       <p>
         These run on servers outside Nigeria, so using Sesh means your data is transferred abroad.
         Nigerian law allows this where the receiving service protects data to a comparable standard,
-        which is why we chose established providers. Low-data mode reduces how many map images are
-        requested. We may also share data where the law requires it, such as a valid order from a
-        court or regulator, or to protect someone from serious harm.
+        which is why we chose established providers. We may also share data where the law requires it,
+        such as a valid order from a court or regulator, or to protect someone from serious harm.
+      </p>
+
+      <H2>How we use AI</H2>
+      <p>
+        We use artificial intelligence (AI) tools, including AI coding assistants, to help design,
+        write and test Sesh. These tools work on the app&apos;s code, not on your account. We do not
+        send your profile, uploads, location or sessions to any AI service, and no AI makes
+        decisions about you: spots and reports are reviewed by a person. If we add a feature that
+        uses AI on your data, we will update this policy and tell you before it starts.
       </p>
 
       <H2>Keeping your data, and deleting it</H2>

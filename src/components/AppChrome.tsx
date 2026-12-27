@@ -1,14 +1,16 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Search, WifiOff, X } from 'lucide-react';
 import { getSpotSearchIndex, type SpotSearchEntry } from '@/lib/api.client';
 import { useSearch } from '@/lib/search';
-import { useRef, useState, useEffect, useMemo } from 'react';
+import { useRef, useState, useEffect, useMemo, useCallback } from 'react';
+import UrlQuery from '@/components/UrlQuery';
 import AccountMenu from '@/components/AccountMenu';
 import MobileTabBar from '@/components/MobileTabBar';
 import GhostModeToggle from '@/components/GhostModeToggle';
+import WelcomeTour from '@/components/WelcomeTour';
 import ThemeQuickToggle from '@/components/ThemeQuickToggle';
 import { useAuth } from '@/components/AuthProvider';
 import { useSettings } from '@/lib/settings';
@@ -18,7 +20,6 @@ import { cn } from '@/lib/utils';
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const searchParams = useSearchParams();
   const { user } = useAuth();
   const { settings } = useSettings();
   const [searchOpen, setSearchOpen] = useState(false);
@@ -53,12 +54,15 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     }
   }, [user, pathname, router]);
 
-  // Initialize search query from URL params
-  useEffect(() => {
-    const q = searchParams.get('q');
-    if (q) setSharedQuery(q);
-    if (q) setSearchQuery(q);
-  }, [searchParams]);
+  // Initialize search query from URL params (see <UrlQuery> below)
+  const onUrlQuery = useCallback(
+    (q: string) => {
+      if (!q) return;
+      setSharedQuery(q);
+      setSearchQuery(q);
+    },
+    [setSharedQuery]
+  );
 
   // Suggestions come from a list fetched once, so typing filters locally with
   // no network and no delay.
@@ -156,6 +160,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-[100dvh]">
+      <UrlQuery onChange={onUrlQuery} />
       <div
         className={cn(
           'flex min-w-0 flex-1 flex-col transition-all duration-300',
@@ -265,6 +270,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
           {children}
         </main>
         <MobileTabBar />
+        <WelcomeTour />
       </div>
     </div>
   );

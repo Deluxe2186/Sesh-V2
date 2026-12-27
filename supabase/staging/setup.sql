@@ -5,8 +5,8 @@
 
 begin;
 
--- ======================================================== migrations/0001_init_fixed.sql
--- Sesh-V2 Supabase Migration 0001: Initial Schema (idempotent version)
+-- ======================================================== migrations/0001_init.sql
+-- Sesh-V2 Supabase Migration 0001: Initial Schema
 -- Run this in the Supabase SQL Editor
 
 -- Enable required extensions
@@ -16,7 +16,7 @@ create extension if not exists "pgcrypto";
 -- =============================================================================
 -- PROFILES (maps to auth.users)
 -- =============================================================================
-create table if not exists profiles (
+create table profiles (
   id uuid primary key references auth.users on delete cascade,
   name text not null,
   handle text not null unique,
@@ -50,56 +50,24 @@ create trigger on_auth_user_created
 -- RLS for profiles
 alter table profiles enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'profiles' and policyname = 'Anyone can read profiles') then
-    create policy "Anyone can read profiles"
-      on profiles for select using (true);
-  end if;
-end $$;
+create policy "Anyone can read profiles"
+  on profiles for select using (true);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'profiles' and policyname = 'Users can update own profile') then
-    create policy "Users can update own profile"
-      on profiles for update using (auth.uid() = id);
-  end if;
-end $$;
+create policy "Users can update own profile"
+  on profiles for update using (auth.uid() = id);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'profiles' and policyname = 'Users can insert own profile') then
-    create policy "Users can insert own profile"
-      on profiles for insert with check (auth.uid() = id);
-  end if;
-end $$;
+create policy "Users can insert own profile"
+  on profiles for insert with check (auth.uid() = id);
 
 -- =============================================================================
 -- SPOTS
 -- =============================================================================
--- Create enum types only if they don't exist
-do $$ begin
-  if not exists (select 1 from pg_type where typname = 'spot_status') then
-    create type spot_status as enum ('pending_review', 'approved', 'rejected');
-  end if;
-end $$;
+create type spot_status as enum ('pending_review', 'approved', 'rejected');
+create type surface_type as enum ('Smooth', 'Average', 'Rough');
+create type shelter_type as enum ('Open', 'Partly covered', 'Covered');
+create type security_level_type as enum ('Low', 'Medium', 'High');
 
-do $$ begin
-  if not exists (select 1 from pg_type where typname = 'surface_type') then
-    create type surface_type as enum ('Smooth', 'Average', 'Rough');
-  end if;
-end $$;
-
-do $$ begin
-  if not exists (select 1 from pg_type where typname = 'shelter_type') then
-    create type shelter_type as enum ('Open', 'Partly covered', 'Covered');
-  end if;
-end $$;
-
-do $$ begin
-  if not exists (select 1 from pg_type where typname = 'security_level_type') then
-    create type security_level_type as enum ('Low', 'Medium', 'High');
-  end if;
-end $$;
-
-create table if not exists spots (
+create table spots (
   id text primary key, -- using slug-style IDs like 'waf-skatepark'
   name text not null,
   area text not null,
@@ -125,51 +93,39 @@ create table if not exists spots (
 -- RLS for spots
 alter table spots enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spots' and policyname = 'Anyone can read approved spots') then
-    create policy "Anyone can read approved spots"
-      on spots for select
-      using (status = 'approved');
-  end if;
-end $$;
+-- Anyone can read approved spots
+create policy "Anyone can read approved spots"
+  on spots for select
+  using (status = 'approved');
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spots' and policyname = 'Users can read own spots') then
-    create policy "Users can read own spots"
-      on spots for select
-      using (auth.uid() = created_by);
-  end if;
-end $$;
+-- Users can read their own spots (any status)
+create policy "Users can read own spots"
+  on spots for select
+  using (auth.uid() = created_by);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spots' and policyname = 'Users can insert spots') then
-    create policy "Users can insert spots"
-      on spots for insert
-      with check (
-        auth.uid() = created_by
-        and status = 'pending_review'
-        and not verified
-      );
-  end if;
-end $$;
+-- Users can insert spots as pending_review
+create policy "Users can insert spots"
+  on spots for insert
+  with check (
+    auth.uid() = created_by
+    and status = 'pending_review'
+    and not verified -- client cannot set verified
+  );
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spots' and policyname = 'Users can update own pending spots') then
-    create policy "Users can update own pending spots"
-      on spots for update
-      using (auth.uid() = created_by and status = 'pending_review')
-      with check (
-        auth.uid() = created_by
-        and status = 'pending_review'
-        and not verified
-      );
-  end if;
-end $$;
+-- Users can update their own pending spots
+create policy "Users can update own pending spots"
+  on spots for update
+  using (auth.uid() = created_by and status = 'pending_review')
+  with check (
+    auth.uid() = created_by
+    and status = 'pending_review'
+    and not verified -- client cannot set verified
+  );
 
 -- =============================================================================
 -- SPOT MEDIA
 -- =============================================================================
-create table if not exists spot_media (
+create table spot_media (
   id uuid primary key default uuid_generate_v4(),
   spot_id text not null references spots(id) on delete cascade,
   kind text not null check (kind in ('image', 'video')),
@@ -181,46 +137,30 @@ create table if not exists spot_media (
 
 alter table spot_media enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spot_media' and policyname = 'Anyone can read media for approved spots') then
-    create policy "Anyone can read media for approved spots"
-      on spot_media for select
-      using (
-        exists (select 1 from spots where spots.id = spot_media.spot_id and spots.status = 'approved')
-      );
-  end if;
-end $$;
+create policy "Anyone can read media for approved spots"
+  on spot_media for select
+  using (
+    exists (select 1 from spots where spots.id = spot_media.spot_id and spots.status = 'approved')
+  );
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spot_media' and policyname = 'Users can insert media for own spots') then
-    create policy "Users can insert media for own spots"
-      on spot_media for insert
-      with check (
-        exists (select 1 from spots where spots.id = spot_media.spot_id and spots.created_by = auth.uid())
-      );
-  end if;
-end $$;
+create policy "Users can insert media for own spots"
+  on spot_media for insert
+  with check (
+    exists (select 1 from spots where spots.id = spot_media.spot_id and spots.created_by = auth.uid())
+  );
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'spot_media' and policyname = 'Users can delete own spot media') then
-    create policy "Users can delete own spot media"
-      on spot_media for delete
-      using (
-        exists (select 1 from spots where spots.id = spot_media.spot_id and spots.created_by = auth.uid())
-      );
-  end if;
-end $$;
+create policy "Users can delete own spot media"
+  on spot_media for delete
+  using (
+    exists (select 1 from spots where spots.id = spot_media.spot_id and spots.created_by = auth.uid())
+  );
 
 -- =============================================================================
 -- SECURITY REPORTS
 -- =============================================================================
-do $$ begin
-  if not exists (select 1 from pg_type where typname = 'security_report_type') then
-    create type security_report_type as enum ('Security came by', 'Asked to leave', 'All clear');
-  end if;
-end $$;
+create type security_report_type as enum ('Security came by', 'Asked to leave', 'All clear');
 
-create table if not exists security_reports (
+create table security_reports (
   id uuid primary key default uuid_generate_v4(),
   spot_id text not null references spots(id) on delete cascade,
   user_id uuid not null references profiles(id) on delete cascade,
@@ -230,44 +170,28 @@ create table if not exists security_reports (
 
 alter table security_reports enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'security_reports' and policyname = 'Anyone can read security reports for approved spots') then
-    create policy "Anyone can read security reports for approved spots"
-      on security_reports for select
-      using (
-        exists (select 1 from spots where spots.id = security_reports.spot_id and spots.status = 'approved')
-      );
-  end if;
-end $$;
+create policy "Anyone can read security reports for approved spots"
+  on security_reports for select
+  using (
+    exists (select 1 from spots where spots.id = security_reports.spot_id and spots.status = 'approved')
+  );
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'security_reports' and policyname = 'Users can insert own reports') then
-    create policy "Users can insert own reports"
-      on security_reports for insert
-      with check (auth.uid() = user_id);
-  end if;
-end $$;
+create policy "Users can insert own reports"
+  on security_reports for insert
+  with check (auth.uid() = user_id);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'security_reports' and policyname = 'Users can update own reports') then
-    create policy "Users can update own reports"
-      on security_reports for update
-      using (auth.uid() = user_id);
-  end if;
-end $$;
+create policy "Users can update own reports"
+  on security_reports for update
+  using (auth.uid() = user_id);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'security_reports' and policyname = 'Users can delete own reports') then
-    create policy "Users can delete own reports"
-      on security_reports for delete
-      using (auth.uid() = user_id);
-  end if;
-end $$;
+create policy "Users can delete own reports"
+  on security_reports for delete
+  using (auth.uid() = user_id);
 
 -- =============================================================================
 -- SESSIONS (live skate sessions)
 -- =============================================================================
-create table if not exists sessions (
+create table sessions (
   id uuid primary key default uuid_generate_v4(),
   spot_id text not null references spots(id) on delete cascade,
   user_id uuid not null references profiles(id) on delete cascade,
@@ -279,41 +203,25 @@ create table if not exists sessions (
 
 alter table sessions enable row level security;
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'sessions' and policyname = 'Anyone can read live sessions for approved spots') then
-    create policy "Anyone can read live sessions for approved spots"
-      on sessions for select
-      using (
-        ended_at is null
-        and not hidden
-        and exists (select 1 from spots where spots.id = sessions.spot_id and spots.status = 'approved')
-      );
-  end if;
-end $$;
+create policy "Anyone can read live sessions for approved spots"
+  on sessions for select
+  using (
+    ended_at is null
+    and not hidden
+    and exists (select 1 from spots where spots.id = sessions.spot_id and spots.status = 'approved')
+  );
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'sessions' and policyname = 'Users can read own sessions (including hidden/ended)') then
-    create policy "Users can read own sessions (including hidden/ended)"
-      on sessions for select
-      using (auth.uid() = user_id);
-  end if;
-end $$;
+create policy "Users can read own sessions (including hidden/ended)"
+  on sessions for select
+  using (auth.uid() = user_id);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'sessions' and policyname = 'Users can insert own sessions') then
-    create policy "Users can insert own sessions"
-      on sessions for insert
-      with check (auth.uid() = user_id);
-  end if;
-end $$;
+create policy "Users can insert own sessions"
+  on sessions for insert
+  with check (auth.uid() = user_id);
 
-do $$ begin
-  if not exists (select 1 from pg_policies where tablename = 'sessions' and policyname = 'Users can update own sessions (e.g., end them)') then
-    create policy "Users can update own sessions (e.g., end them)"
-      on sessions for update
-      using (auth.uid() = user_id);
-  end if;
-end $$;
+create policy "Users can update own sessions (e.g., end them)"
+  on sessions for update
+  using (auth.uid() = user_id);
 
 -- =============================================================================
 -- VIEW: spot_live_counts (live session counts per spot)
@@ -388,12 +296,10 @@ begin
   return new;
 end $$;
 
-drop trigger if exists set_profiles_updated_at on profiles;
 create trigger set_profiles_updated_at
   before update on profiles
   for each row execute function public.set_updated_at();
 
-drop trigger if exists set_spots_updated_at on spots;
 create trigger set_spots_updated_at
   before update on spots
   for each row execute function public.set_updated_at();
@@ -1609,6 +1515,1424 @@ alter table spots
     lat between 3.9 and 14.1
     and lng between 2.5 and 14.8
   );
+
+-- ======================================================== migrations/0018_edit_request_media.sql
+-- Sesh-V2 Migration 0018: photos and videos on edit suggestions.
+--
+-- A suggestion like "they repainted the ledge" or "there's a new rail" is far
+-- easier to review with a picture, and approved photos keep the spot page
+-- current. Files are uploaded to the requester's own folder in spot-media
+-- (the existing storage policy already allows that); the request keeps a list
+-- of them, and approving the request attaches them to the spot.
+--
+-- Run AFTER 0014_spot_edit_requests.sql.
+
+alter table spot_edit_requests
+  add column if not exists media jsonb not null default '[]'::jsonb;
+
+-- media is a list of {kind, path, size_bytes, duration_s?}
+alter table spot_edit_requests
+  drop constraint if exists edit_request_media_is_array;
+alter table spot_edit_requests
+  add constraint edit_request_media_is_array
+  check (jsonb_typeof(media) = 'array' and jsonb_array_length(media) <= 7);
+
+-- A suggestion can now be photos alone, with no field changed.
+alter table spot_edit_requests
+  drop constraint if exists changes_not_empty;
+alter table spot_edit_requests
+  add constraint changes_or_media_not_empty
+  check (changes <> '{}'::jsonb or jsonb_array_length(media) > 0);
+
+-- Every file must sit in the requester's own folder. Without this, someone
+-- could point a request at another user's upload and get it attached.
+create or replace function edit_request_media_paths_ok(p_media jsonb, p_owner uuid)
+returns boolean
+language sql
+immutable
+as $$
+  select coalesce(bool_and(
+    (m->>'kind') in ('image', 'video')
+    and (m->>'path') like p_owner::text || '/edits/%'
+    and (m->>'path') not like '%..%'
+  ), true)
+  from jsonb_array_elements(p_media) m;
+$$;
+
+alter table spot_edit_requests
+  drop constraint if exists edit_request_media_owned;
+alter table spot_edit_requests
+  add constraint edit_request_media_owned
+  check (edit_request_media_paths_ok(media, requester_id));
+
+-- Same as 0014, plus: attach the request's files to the spot.
+create or replace function apply_spot_edit_request(p_request_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  req spot_edit_requests%rowtype;
+  c jsonb;
+begin
+  if not is_sesh_admin() then
+    raise exception 'Only a reviewer can apply an edit request';
+  end if;
+
+  select * into req from spot_edit_requests where id = p_request_id for update;
+  if not found then
+    raise exception 'Edit request not found';
+  end if;
+  if req.status <> 'open' then
+    raise exception 'That request has already been handled';
+  end if;
+
+  c := req.changes;
+
+  if c <> '{}'::jsonb then
+    update spots set
+      name                 = coalesce(c->>'name', name),
+      area                 = coalesce(c->>'area', area),
+      best_time            = coalesce(c->>'best_time', best_time),
+      notes                = coalesce(c->>'notes', notes),
+      how_to_find          = coalesce(c->>'how_to_find', how_to_find),
+      security_note        = coalesce(c->>'security_note', security_note),
+      surface              = coalesce((c->>'surface')::surface_type, surface),
+      shelter              = coalesce((c->>'shelter')::shelter_type, shelter),
+      security_level       = coalesce((c->>'security_level')::security_level_type, security_level),
+      lat                  = coalesce((c->>'lat')::double precision, lat),
+      lng                  = coalesce((c->>'lng')::double precision, lng),
+      approximate_location = coalesce((c->>'approximate_location')::boolean, approximate_location),
+      obstacles            = coalesce(
+                               (select array_agg(value::text)
+                                from jsonb_array_elements_text(c->'obstacles')),
+                               obstacles
+                             ),
+      updated_at           = now()
+    where id = req.spot_id;
+  else
+    update spots set updated_at = now() where id = req.spot_id;
+  end if;
+
+  insert into spot_media (spot_id, kind, path, size_bytes, duration_s)
+  select
+    req.spot_id,
+    m->>'kind',
+    m->>'path',
+    (m->>'size_bytes')::bigint,
+    nullif(m->>'duration_s', '')::integer
+  from jsonb_array_elements(req.media) m;
+
+  update spot_edit_requests
+     set status = 'approved',
+         reviewed_by = auth.uid(),
+         reviewed_at = now()
+   where id = req.id;
+end;
+$$;
+
+revoke all on function apply_spot_edit_request(uuid) from public;
+grant execute on function apply_spot_edit_request(uuid) to authenticated;
+
+-- ======================================================== migrations/0019_media_crop.sql
+-- Admin-controlled crop for spot photos: a focal point (percent) and a zoom.
+alter table spot_media
+  add column if not exists focus_x numeric not null default 50 check (focus_x between 0 and 100),
+  add column if not exists focus_y numeric not null default 50 check (focus_y between 0 and 100),
+  add column if not exists zoom numeric not null default 1 check (zoom between 1 and 4);
+
+drop policy if exists "Admins can update spot media" on spot_media;
+create policy "Admins can update spot media"
+  on spot_media for update
+  using (is_sesh_admin())
+  with check (is_sesh_admin());
+
+-- ======================================================== migrations/0020_security_lockdown.sql
+-- Sesh-V2 Migration 0020: security lockdown (from the December 2026 audit).
+--
+-- Database only. Needs no app deploy: the live app keeps working before and
+-- after. Paste the whole file into the Supabase SQL Editor. Safe to re-run.
+--
+--   1. Nobody can make themselves an admin (or change their member number).
+--   2. Nobody can see who sent a security report.
+--   3. Spot owners can't add photos to a spot after it is approved.
+--   4. Strangers can't list everyone's uploaded files, and SVGs are refused.
+--   5. Sessions can't be backdated or moved to another spot after the fact.
+--   6. New tables are no longer readable and writable by everyone by default.
+
+
+-- =============================================================== 1. profiles
+-- 0012 granted UPDATE on the whole profiles table, and the RLS policy only
+-- checks that the row is yours. is_admin lives on that row, so any signed-in
+-- user could run update profiles set is_admin = true on themselves.
+-- Grant only the columns the app really edits.
+
+revoke insert, update on public.profiles from authenticated, anon;
+
+grant update (name, handle, stance, level, preferred_obstacles, share_location, onboarding_completed)
+  on public.profiles to authenticated;
+
+-- ensureProfile() in src/lib/sessions.tsx inserts these when the sign-up
+-- trigger did not create the row.
+grant insert (id, name, handle, share_location, onboarding_completed)
+  on public.profiles to authenticated;
+
+-- A second lock in case an old grants script is ever re-run: the app's roles
+-- can never set is_admin or member_number, whatever the grants say. Making
+-- someone an admin is done from the SQL Editor, which runs as postgres.
+create or replace function public.protect_profile_privileged_columns()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user in ('anon', 'authenticated') then
+    if tg_op = 'INSERT' then
+      if coalesce(new.is_admin, false) then
+        raise exception 'is_admin cannot be set from the app';
+      end if;
+      new.member_number := null; -- the numbering trigger fills it in
+    else
+      if new.is_admin is distinct from old.is_admin then
+        raise exception 'is_admin cannot be changed from the app';
+      end if;
+      if new.member_number is distinct from old.member_number then
+        raise exception 'member_number cannot be changed from the app';
+      end if;
+    end if;
+  end if;
+  return new;
+end $$;
+
+revoke execute on function public.protect_profile_privileged_columns() from public, anon, authenticated;
+
+-- Named to sort before profiles_assign_member_number, so the number is still
+-- assigned after this clears it.
+drop trigger if exists profiles_00_protect_privileged on public.profiles;
+create trigger profiles_00_protect_privileged
+  before insert or update on public.profiles
+  for each row execute function public.protect_profile_privileged_columns();
+
+
+-- ======================================================= 2. security_reports
+-- Reports are shown on spot pages, but each row carried user_id, so anyone
+-- could see exactly who reported security where and when. The app never reads
+-- user_id from this table except to check your own recent report, and the
+-- unique index from 0004 already enforces one report per hour.
+
+revoke select on public.security_reports from anon, authenticated;
+grant select (id, spot_id, type, created_at, created_hour)
+  on public.security_reports to anon, authenticated;
+
+
+-- ============================================================== 3. spot_media
+-- The owner policy from 0001 allowed adding media to your own spot at any
+-- time, so a photo could be added to an approved spot with no review. Owners
+-- may now only attach files while the spot is pending, and only files from
+-- their own folder. Admins keep their own policy from 0008.
+
+drop policy if exists "Users can insert media for own spots" on public.spot_media;
+create policy "Users can insert media for own spots"
+  on public.spot_media for insert
+  with check (
+    split_part(path, '/', 1) = auth.uid()::text
+    and path not like '%..%'
+    and exists (
+      select 1 from public.spots
+      where spots.id = spot_media.spot_id
+        and spots.created_by = auth.uid()
+        and spots.status = 'pending_review'
+    )
+  );
+
+
+-- ========================================================= 4. storage files
+-- The bucket is public, so files open by their URL without any policy. The
+-- "Public read access" policy only added the power to LIST the bucket, which
+-- showed every user's folder, including pending and rejected submissions.
+-- Keep listing to your own files (and admins, who remove other people's).
+
+drop policy if exists "Public read access for spot media" on storage.objects;
+drop policy if exists "Owners and admins can list spot media" on storage.objects;
+create policy "Owners and admins can list spot media"
+  on storage.objects for select
+  using (
+    bucket_id = 'spot-media'
+    and (
+      (storage.foldername(name))[1] = auth.uid()::text
+      or public.is_sesh_admin()
+    )
+  );
+
+-- image/* allowed SVG, which can carry scripts. List the real formats instead.
+-- The app turns photos into JPEG before upload; the rest cover admin uploads
+-- and phone videos.
+update storage.buckets
+   set allowed_mime_types = array[
+     'image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif',
+     'image/heic', 'image/heif',
+     'video/mp4', 'video/quicktime', 'video/webm', 'video/3gpp', 'video/3gpp2',
+     'video/x-m4v', 'video/x-matroska'
+   ]
+ where id = 'spot-media';
+
+
+-- ================================================================ 5. sessions
+-- Users could insert sessions with any start time, or later change one's
+-- spot or start time, which fakes the heatmap. The server now stamps the
+-- start time and keeps it fixed.
+
+create or replace function public.guard_session_times()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if current_user not in ('anon', 'authenticated') then
+    return new; -- dashboard, seed scripts, cleanup jobs
+  end if;
+
+  if tg_op = 'INSERT' then
+    new.started_at := now();
+    new.ended_at := null;
+  else
+    if new.user_id is distinct from old.user_id
+       or new.spot_id is distinct from old.spot_id
+       or new.started_at is distinct from old.started_at then
+      raise exception 'A session''s skater, spot and start time cannot be changed';
+    end if;
+    if old.ended_at is not null and new.ended_at is distinct from old.ended_at then
+      raise exception 'An ended session cannot be reopened';
+    end if;
+    if new.ended_at is not null and new.ended_at < new.started_at then
+      new.ended_at := now();
+    end if;
+  end if;
+  return new;
+end $$;
+
+revoke execute on function public.guard_session_times() from public, anon, authenticated;
+
+drop trigger if exists sessions_guard_times on public.sessions;
+create trigger sessions_guard_times
+  before insert or update on public.sessions
+  for each row execute function public.guard_session_times();
+
+
+-- ========================================================= 6. default grants
+-- 0012 made every FUTURE table fully readable and writable by every signed-in
+-- user. A new table that forgot "enable row level security" would have been
+-- open to everyone. New tables now need their grants written out, like 0014.
+
+alter default privileges in schema public
+  revoke select, insert, update, delete on tables from authenticated;
+alter default privileges in schema public
+  revoke select on tables from anon;
+
+
+-- ================================================================== check
+-- Should list only you. If anyone else shows up, they used the old hole:
+--   update profiles set is_admin = false where handle = 'their_handle';
+select handle, name, created_at from public.profiles where is_admin order by created_at;
+
+-- ======================================================== migrations/0021_private_live_sessions.sql
+-- Sesh-V2 Migration 0021: keep live sessions private.
+--
+-- !! RUN THIS ONLY AFTER the app update that calls live_sessions() is live
+-- !! on Netlify. The old app reads the sessions table directly and would show
+-- !! empty spots once this runs. (The new app works before and after it.)
+--
+-- Before: anyone, even signed out, could read every live session with its
+-- user_id. That turned "join anonymously" into "join with your profile
+-- attached", and a person you blocked could still watch where you skate,
+-- because blocking only filtered your own screen.
+--
+-- After:
+--   * The sessions table shows each person only their own rows.
+--   * Everyone else gets live sessions through live_sessions(), which
+--       - hides user_id for anonymous joins and from signed-out visitors,
+--       - drops sessions between people where either one blocked the other.
+--   * Counts and heatmap stats, which hold no names, still see every session.
+--   * Live updates come from a tiny "something changed" broadcast instead of
+--     the raw rows.
+
+
+-- ============================================================ live_sessions()
+create or replace function public.live_sessions()
+returns table (
+  id uuid,
+  spot_id text,
+  user_id uuid,
+  started_at timestamptz,
+  member_name text,
+  member_stance text,
+  member_level text
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    s.id,
+    s.spot_id,
+    -- Your own row, or someone who chose to show their name to signed-in
+    -- skaters (needed so you can block or report them). Nobody else.
+    case
+      when auth.uid() is not null
+       and (s.user_id = auth.uid() or s.member_name is not null)
+      then s.user_id
+    end,
+    s.started_at,
+    s.member_name,
+    s.member_stance,
+    s.member_level
+  from sessions s
+  join spots sp on sp.id = s.spot_id and sp.status = 'approved'
+  where s.ended_at is null
+    and not coalesce(s.hidden, false)
+    and s.started_at >= now() - interval '4 hours'
+    and not exists (
+      select 1 from user_blocks b
+      where (b.blocker_id = auth.uid() and b.blocked_id = s.user_id)
+         or (b.blocker_id = s.user_id and b.blocked_id = auth.uid())
+    );
+$$;
+
+revoke all on function public.live_sessions() from public;
+grant execute on function public.live_sessions() to anon, authenticated;
+
+
+-- ======================================================== sessions table RLS
+drop policy if exists "Anyone can read live sessions for approved spots" on public.sessions;
+-- "Users can read own sessions (including hidden/ended)" from 0003 stays.
+
+revoke select on public.sessions from anon;
+
+
+-- ================================================== counts and heatmap stats
+-- Both only return numbers, so they may count everyone's sessions. They now
+-- run with the owner's rights, because the caller can only see their own rows.
+
+alter view public.spot_live_counts set (security_invoker = off);
+
+alter function public.spot_stats(text) security definer;
+alter function public.spot_stats(text) set search_path = public;
+
+
+-- ============================================================ live updates
+-- Realtime only delivers rows the receiver may read, so other people's
+-- changes no longer arrive as table events. Instead each change sends an
+-- empty "changed" message on the public sessions-live channel, and the app
+-- reloads through live_sessions(). The message carries no data at all.
+-- If Realtime broadcast is not available, sessions still save; the app also
+-- refreshes every 15 seconds.
+
+create or replace function public.notify_sessions_changed()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  begin
+    perform realtime.send('{}'::jsonb, 'changed', 'sessions-live', false);
+  exception when others then
+    null;
+  end;
+  return null;
+end $$;
+
+revoke execute on function public.notify_sessions_changed() from public, anon, authenticated;
+
+drop trigger if exists sessions_notify_changed on public.sessions;
+create trigger sessions_notify_changed
+  after insert or update or delete on public.sessions
+  for each statement execute function public.notify_sessions_changed();
+
+
+-- ================================================================== check
+-- Signed in as nobody, this should return rows with user_id all null:
+--   set local role anon; select * from live_sessions(); reset role;
+
+-- ======================================================== migrations/0022_planned_sessions.sql
+-- Sesh-V2 Migration 0022: plan a session, RSVPs and email reminders.
+--
+-- Run this BEFORE deploying the app update that adds "Plan a session".
+-- It only adds new tables and functions, so the current live app keeps
+-- working before and after it. Paste the whole file into the Supabase SQL
+-- Editor. Safe to re-run.
+--
+--   * planned_sessions: a skater says "Ogba, Sat 4pm". Max 3 upcoming plans
+--     each, no plans in the past, none more than 30 days ahead.
+--   * planned_session_rsvps: "I'm in" / "Not going".
+--   * Privacy works like live sessions (0021): the tables show each person
+--     only their own rows. Everyone else gets upcoming_plans(), which returns
+--     counts, and a name only for people who chose to show it. Names are
+--     read from profiles, so nobody can type in someone else's name.
+--   * notification_prefs: the "Session reminders by email" switch and the
+--     secret token behind every email's unsubscribe link.
+--   * planned_session_reminders: one row per email sent, so the reminder job
+--     can never send the same reminder to the same person twice.
+
+
+-- ========================================================= planned_sessions
+create table if not exists public.planned_sessions (
+  id uuid primary key default gen_random_uuid(),
+  spot_id text not null references public.spots(id) on delete cascade,
+  created_by uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  starts_at timestamptz not null,
+  note text,
+  show_name boolean not null default false,
+  cancelled_at timestamptz,
+  created_at timestamptz not null default now(),
+  constraint planned_sessions_note_length check (note is null or char_length(note) between 1 and 140),
+  constraint planned_sessions_note_single_line check (note is null or note !~ '[\r\n]'),
+  -- Plans are made in Lagos time to the minute; seconds only add noise.
+  constraint planned_sessions_whole_minute check (date_trunc('minute', starts_at) = starts_at)
+);
+
+create index if not exists idx_planned_sessions_starts_at
+  on public.planned_sessions (starts_at) where cancelled_at is null;
+create index if not exists idx_planned_sessions_spot
+  on public.planned_sessions (spot_id, starts_at) where cancelled_at is null;
+create index if not exists idx_planned_sessions_created_by
+  on public.planned_sessions (created_by);
+
+alter table public.planned_sessions enable row level security;
+
+drop policy if exists "Users read own plans" on public.planned_sessions;
+create policy "Users read own plans"
+  on public.planned_sessions for select to authenticated
+  using (created_by = auth.uid());
+
+drop policy if exists "Users create own plans at approved spots" on public.planned_sessions;
+create policy "Users create own plans at approved spots"
+  on public.planned_sessions for insert to authenticated
+  with check (
+    created_by = auth.uid()
+    and exists (select 1 from public.spots s where s.id = spot_id and s.status = 'approved')
+  );
+
+drop policy if exists "Users cancel own plans" on public.planned_sessions;
+create policy "Users cancel own plans"
+  on public.planned_sessions for update to authenticated
+  using (created_by = auth.uid())
+  with check (created_by = auth.uid());
+
+drop policy if exists "Users delete own plans" on public.planned_sessions;
+create policy "Users delete own plans"
+  on public.planned_sessions for delete to authenticated
+  using (created_by = auth.uid());
+
+revoke all on public.planned_sessions from anon, authenticated;
+grant select, delete on public.planned_sessions to authenticated;
+grant insert (spot_id, starts_at, note, show_name) on public.planned_sessions to authenticated;
+grant update (cancelled_at) on public.planned_sessions to authenticated;
+grant all on public.planned_sessions to service_role;
+
+-- Time window, rate limit and the creator's own "I'm in".
+create or replace function public.guard_planned_session()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  active_count integer;
+begin
+  if tg_op = 'INSERT' then
+    if new.starts_at <= now() then
+      raise exception 'plan_in_past' using hint = 'Pick a time that has not happened yet.';
+    end if;
+    if new.starts_at > now() + interval '30 days' then
+      raise exception 'plan_too_far' using hint = 'Plans can be up to 30 days ahead.';
+    end if;
+
+    -- One at a time per user, so two taps can't both squeeze under the limit.
+    perform pg_advisory_xact_lock(hashtext('planned_sessions:' || new.created_by::text));
+    select count(*) into active_count
+      from planned_sessions
+     where created_by = new.created_by
+       and cancelled_at is null
+       and starts_at > now();
+    if active_count >= 3 then
+      raise exception 'plan_limit' using hint = 'You can have 3 upcoming plans at once.';
+    end if;
+  else
+    -- Only cancelling is allowed after creation, and it can't be undone.
+    if new.spot_id is distinct from old.spot_id
+       or new.starts_at is distinct from old.starts_at
+       or new.created_by is distinct from old.created_by then
+      raise exception 'plan_locked';
+    end if;
+    if old.cancelled_at is not null and new.cancelled_at is null then
+      raise exception 'plan_cancelled';
+    end if;
+    if new.cancelled_at is not null and old.cancelled_at is null then
+      new.cancelled_at := now();
+    end if;
+  end if;
+  return new;
+end $$;
+
+revoke execute on function public.guard_planned_session() from public, anon, authenticated;
+
+drop trigger if exists planned_sessions_guard on public.planned_sessions;
+create trigger planned_sessions_guard
+  before insert or update on public.planned_sessions
+  for each row execute function public.guard_planned_session();
+
+
+-- ===================================================== planned_session_rsvps
+create table if not exists public.planned_session_rsvps (
+  plan_id uuid not null references public.planned_sessions(id) on delete cascade,
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  status text not null,
+  show_name boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  primary key (plan_id, user_id),
+  constraint planned_session_rsvps_status check (status in ('going', 'not_going'))
+);
+
+create index if not exists idx_planned_session_rsvps_user
+  on public.planned_session_rsvps (user_id);
+
+alter table public.planned_session_rsvps enable row level security;
+
+drop policy if exists "Users read own rsvps" on public.planned_session_rsvps;
+create policy "Users read own rsvps"
+  on public.planned_session_rsvps for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "Users add own rsvps" on public.planned_session_rsvps;
+create policy "Users add own rsvps"
+  on public.planned_session_rsvps for insert to authenticated
+  with check (user_id = auth.uid());
+
+drop policy if exists "Users change own rsvps" on public.planned_session_rsvps;
+create policy "Users change own rsvps"
+  on public.planned_session_rsvps for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+drop policy if exists "Users remove own rsvps" on public.planned_session_rsvps;
+create policy "Users remove own rsvps"
+  on public.planned_session_rsvps for delete to authenticated
+  using (user_id = auth.uid());
+
+revoke all on public.planned_session_rsvps from anon, authenticated;
+grant select, delete on public.planned_session_rsvps to authenticated;
+grant insert (plan_id, status, show_name) on public.planned_session_rsvps to authenticated;
+-- plan_id is listed because the app saves RSVPs with an upsert, which names
+-- every column it sends. RLS and the guard below still check the row.
+grant update (plan_id, status, show_name) on public.planned_session_rsvps to authenticated;
+grant all on public.planned_session_rsvps to service_role;
+
+-- The RSVP guard runs with the caller's rights (so it can tell the app from
+-- the creator trigger below), but has to look at someone else's plan. This
+-- answers only yes/no questions about the caller, never who made the plan.
+create or replace function public.rsvp_plan_check(p_plan_id uuid)
+returns table (
+  plan_exists boolean,
+  starts_at timestamptz,
+  cancelled boolean,
+  is_creator boolean,
+  blocked boolean
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    true,
+    p.starts_at,
+    p.cancelled_at is not null,
+    p.created_by = auth.uid(),
+    exists (
+      select 1 from user_blocks b
+       where (b.blocker_id = auth.uid() and b.blocked_id = p.created_by)
+          or (b.blocker_id = p.created_by and b.blocked_id = auth.uid())
+    )
+    from planned_sessions p
+    join spots sp on sp.id = p.spot_id and sp.status = 'approved'
+   where p.id = p_plan_id;
+$$;
+
+revoke all on function public.rsvp_plan_check(uuid) from public, anon;
+grant execute on function public.rsvp_plan_check(uuid) to authenticated, service_role;
+drop function if exists public.rsvp_plan_info(uuid);
+drop function if exists public.blocked_between(uuid, uuid);
+
+create or replace function public.guard_planned_session_rsvp()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+declare
+  plan record;
+begin
+  -- The creator's own "going" row comes from the trigger further down,
+  -- which runs as the table owner. Everything from the app is checked.
+  if current_user not in ('anon', 'authenticated') then
+    new.updated_at := now();
+    return new;
+  end if;
+
+  select * into plan from rsvp_plan_check(new.plan_id);
+
+  if plan.plan_exists is null or plan.blocked then
+    raise exception 'plan_not_found';
+  end if;
+  if plan.cancelled then
+    raise exception 'plan_cancelled' using hint = 'This plan was called off.';
+  end if;
+  if plan.starts_at < now() - interval '30 minutes' then
+    raise exception 'plan_over' using hint = 'This session already happened.';
+  end if;
+  if plan.is_creator then
+    raise exception 'plan_own' using hint = 'Cancel the plan instead.';
+  end if;
+
+  new.updated_at := now();
+  return new;
+end $$;
+
+revoke execute on function public.guard_planned_session_rsvp() from public, anon;
+
+drop trigger if exists planned_session_rsvps_guard on public.planned_session_rsvps;
+create trigger planned_session_rsvps_guard
+  before insert or update on public.planned_session_rsvps
+  for each row execute function public.guard_planned_session_rsvp();
+
+-- Whoever makes the plan is going, and is counted.
+create or replace function public.planned_session_creator_rsvp()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into planned_session_rsvps (plan_id, user_id, status, show_name)
+  values (new.id, new.created_by, 'going', new.show_name)
+  on conflict (plan_id, user_id) do nothing;
+  return null;
+end $$;
+
+revoke execute on function public.planned_session_creator_rsvp() from public, anon, authenticated;
+
+drop trigger if exists planned_sessions_creator_rsvp on public.planned_sessions;
+create trigger planned_sessions_creator_rsvp
+  after insert on public.planned_sessions
+  for each row execute function public.planned_session_creator_rsvp();
+
+
+-- ============================================================ upcoming_plans()
+-- What everyone else sees: counts, plus names only of people who opted in.
+-- Signed-in only. Plans stay listed until 30 minutes after they start.
+create or replace function public.upcoming_plans(p_spot_id text default null)
+returns table (
+  id uuid,
+  spot_id text,
+  spot_name text,
+  spot_area text,
+  starts_at timestamptz,
+  note text,
+  creator_name text,
+  is_mine boolean,
+  my_status text,
+  going_count integer,
+  going_names text[]
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    p.id,
+    p.spot_id,
+    sp.name,
+    sp.area,
+    p.starts_at,
+    p.note,
+    case when p.show_name then cp.name end,
+    p.created_by = auth.uid(),
+    mine.status,
+    (select count(*)::int from planned_session_rsvps r
+      where r.plan_id = p.id and r.status = 'going'),
+    coalesce((
+      select array_agg(rp.name order by r.created_at)
+        from planned_session_rsvps r
+        join profiles rp on rp.id = r.user_id
+       where r.plan_id = p.id
+         and r.status = 'going'
+         and r.show_name
+         and rp.name is not null
+         and not exists (
+           select 1 from user_blocks b
+            where (b.blocker_id = auth.uid() and b.blocked_id = r.user_id)
+               or (b.blocker_id = r.user_id and b.blocked_id = auth.uid())
+         )
+    ), '{}')
+  from planned_sessions p
+  join spots sp on sp.id = p.spot_id and sp.status = 'approved'
+  join profiles cp on cp.id = p.created_by
+  left join planned_session_rsvps mine
+    on mine.plan_id = p.id and mine.user_id = auth.uid()
+  where auth.uid() is not null
+    and p.cancelled_at is null
+    and p.starts_at >= now() - interval '30 minutes'
+    and (p_spot_id is null or p.spot_id = p_spot_id)
+    and not exists (
+      select 1 from user_blocks b
+       where (b.blocker_id = auth.uid() and b.blocked_id = p.created_by)
+          or (b.blocker_id = p.created_by and b.blocked_id = auth.uid())
+    )
+  order by p.starts_at
+  limit 50;
+$$;
+
+revoke all on function public.upcoming_plans(text) from public, anon;
+grant execute on function public.upcoming_plans(text) to authenticated;
+
+
+-- ======================================================== notification_prefs
+create table if not exists public.notification_prefs (
+  user_id uuid primary key default auth.uid() references public.profiles(id) on delete cascade,
+  email_reminders boolean not null default true,
+  unsubscribe_token uuid not null unique default gen_random_uuid(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.notification_prefs enable row level security;
+
+drop policy if exists "Users read own prefs" on public.notification_prefs;
+create policy "Users read own prefs"
+  on public.notification_prefs for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "Users add own prefs" on public.notification_prefs;
+create policy "Users add own prefs"
+  on public.notification_prefs for insert to authenticated
+  with check (user_id = auth.uid());
+
+drop policy if exists "Users change own prefs" on public.notification_prefs;
+create policy "Users change own prefs"
+  on public.notification_prefs for update to authenticated
+  using (user_id = auth.uid())
+  with check (user_id = auth.uid());
+
+revoke all on public.notification_prefs from anon, authenticated;
+-- The token stays server-side: the app never needs to read it.
+grant select (user_id, email_reminders, updated_at) on public.notification_prefs to authenticated;
+grant insert (user_id, email_reminders, updated_at) on public.notification_prefs to authenticated;
+-- user_id is listed for the app's upsert; RLS keeps it pinned to auth.uid().
+grant update (user_id, email_reminders, updated_at) on public.notification_prefs to authenticated;
+grant all on public.notification_prefs to service_role;
+
+-- The unsubscribe link in every email. The token is the only key needed,
+-- so it works from any mail app without signing in.
+create or replace function public.unsubscribe_email_reminders(p_token uuid)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update notification_prefs
+     set email_reminders = false, updated_at = now()
+   where unsubscribe_token = p_token;
+  return found;
+end $$;
+
+revoke all on function public.unsubscribe_email_reminders(uuid) from public;
+grant execute on function public.unsubscribe_email_reminders(uuid) to anon, authenticated;
+
+
+-- ================================================ planned_session_reminders
+create table if not exists public.planned_session_reminders (
+  plan_id uuid not null references public.planned_sessions(id) on delete cascade,
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  kind text not null,
+  sent_at timestamptz not null default now(),
+  primary key (plan_id, user_id, kind),
+  constraint planned_session_reminders_kind check (kind in ('before', 'start'))
+);
+
+alter table public.planned_session_reminders enable row level security;
+-- No policies: only the reminder job (service role) touches this table.
+revoke all on public.planned_session_reminders from anon, authenticated;
+grant all on public.planned_session_reminders to service_role;
+
+-- Called by the reminder job every 15 minutes. Marks each reminder as sent
+-- BEFORE it goes out (the primary key makes a second claim impossible), and
+-- returns what to send. A failed send is released so the next run retries.
+--   'before': from 2 hours to 20 minutes before the start
+--   'start' : from 10 minutes before to 30 minutes after the start
+create or replace function public.claim_plan_reminders()
+returns table (
+  plan_id uuid,
+  user_id uuid,
+  kind text,
+  email text,
+  unsubscribe_token uuid,
+  spot_id text,
+  spot_name text,
+  spot_area text,
+  starts_at timestamptz,
+  going_count integer
+)
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+#variable_conflict use_column
+begin
+  -- Everyone due a reminder gets a prefs row (on by default) so their email
+  -- can carry an unsubscribe token.
+  insert into notification_prefs (user_id)
+  select distinct r.user_id
+    from planned_session_rsvps r
+    join planned_sessions p on p.id = r.plan_id
+   where r.status = 'going'
+     and p.cancelled_at is null
+     and p.starts_at between now() - interval '30 minutes' and now() + interval '2 hours'
+  on conflict (user_id) do nothing;
+
+  return query
+  with due as (
+    select p.id as plan_id, r.user_id, k.kind
+      from planned_sessions p
+      join spots sp on sp.id = p.spot_id and sp.status = 'approved'
+      join planned_session_rsvps r on r.plan_id = p.id and r.status = 'going'
+      join notification_prefs np on np.user_id = r.user_id and np.email_reminders
+      join auth.users u on u.id = r.user_id
+                       and u.email is not null
+                       and u.email_confirmed_at is not null
+      cross join lateral (
+        select 'before'::text as kind
+         where now() >= p.starts_at - interval '2 hours'
+           and now() <  p.starts_at - interval '20 minutes'
+        union all
+        select 'start'::text
+         where now() >= p.starts_at - interval '10 minutes'
+           and now() <  p.starts_at + interval '30 minutes'
+      ) k
+     where p.cancelled_at is null
+  ),
+  claimed as (
+    insert into planned_session_reminders as psr (plan_id, user_id, kind)
+    select d.plan_id, d.user_id, d.kind from due d
+    on conflict do nothing
+    returning psr.plan_id, psr.user_id, psr.kind
+  )
+  select c.plan_id, c.user_id, c.kind,
+         u.email::text, np.unsubscribe_token,
+         p.spot_id, sp.name, sp.area, p.starts_at,
+         (select count(*)::int from planned_session_rsvps g
+           where g.plan_id = c.plan_id and g.status = 'going')
+    from claimed c
+    join planned_sessions p on p.id = c.plan_id
+    join spots sp on sp.id = p.spot_id
+    join notification_prefs np on np.user_id = c.user_id
+    join auth.users u on u.id = c.user_id;
+end $$;
+
+revoke all on function public.claim_plan_reminders() from public, anon, authenticated;
+grant execute on function public.claim_plan_reminders() to service_role;
+
+
+-- ================================================================== checks
+-- As a signed-in user (from the app), these should work:
+--   select * from upcoming_plans();            -- counts, no user ids
+-- Signed out, this should fail with "permission denied":
+--   set local role anon; select * from upcoming_plans(); reset role;
+
+-- ======================================================== migrations/0023_push_notifications.sql
+-- Sesh-V2 Migration 0023: follow spots and get a push when a session starts.
+--
+-- Run this BEFORE deploying the app update that adds "Follow". It only adds
+-- new tables, functions and a trigger that can never block a session from
+-- saving, so the current live app keeps working before and after it. Paste
+-- the whole file into the Supabase SQL Editor. Safe to re-run.
+--
+-- Then, once the app update is live, store two secrets in Vault so the
+-- database can tell Netlify when a session starts (see the end of the file).
+-- Until those exist the trigger quietly does nothing.
+--
+--   * spot_follows: spots a skater follows. Own rows only.
+--   * push_subscriptions: one row per phone/browser that allowed
+--     notifications. Own rows only; saved through save_push_subscription().
+--   * notification_prefs.push_live_sessions: the settings switch.
+--   * push_notification_log: at most one push per spot per follower per
+--     3 hours. Server only.
+--   * When a session row is inserted, the database calls the Netlify
+--     function live-session-push with the session id and nothing else. The
+--     function asks claim_live_session_push() who to notify. Pushes never
+--     carry the skater's name and never go to the person who started it.
+
+
+-- ============================================================= spot_follows
+create table if not exists public.spot_follows (
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  spot_id text not null references public.spots(id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (user_id, spot_id)
+);
+
+create index if not exists idx_spot_follows_spot on public.spot_follows (spot_id);
+
+alter table public.spot_follows enable row level security;
+
+drop policy if exists "Users read own follows" on public.spot_follows;
+create policy "Users read own follows"
+  on public.spot_follows for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "Users follow approved spots" on public.spot_follows;
+create policy "Users follow approved spots"
+  on public.spot_follows for insert to authenticated
+  with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.spots s where s.id = spot_id and s.status = 'approved')
+  );
+
+drop policy if exists "Users unfollow" on public.spot_follows;
+create policy "Users unfollow"
+  on public.spot_follows for delete to authenticated
+  using (user_id = auth.uid());
+
+revoke all on public.spot_follows from anon, authenticated;
+grant select, delete on public.spot_follows to authenticated;
+grant insert (spot_id) on public.spot_follows to authenticated;
+grant all on public.spot_follows to service_role;
+
+create or replace function public.guard_spot_follow()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if (select count(*) from spot_follows where user_id = new.user_id) >= 100 then
+    raise exception 'follow_limit' using hint = 'You can follow up to 100 spots.';
+  end if;
+  return new;
+end $$;
+
+revoke execute on function public.guard_spot_follow() from public, anon, authenticated;
+
+drop trigger if exists spot_follows_guard on public.spot_follows;
+create trigger spot_follows_guard
+  before insert on public.spot_follows
+  for each row execute function public.guard_spot_follow();
+
+
+-- ======================================================= push_subscriptions
+create table if not exists public.push_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null default auth.uid() references public.profiles(id) on delete cascade,
+  endpoint text not null unique,
+  p256dh text not null,
+  auth text not null,
+  user_agent text,
+  created_at timestamptz not null default now(),
+  last_success_at timestamptz,
+  constraint push_subscriptions_endpoint_https check (endpoint ~ '^https://' and char_length(endpoint) <= 1000),
+  constraint push_subscriptions_p256dh_length check (char_length(p256dh) between 20 and 200),
+  constraint push_subscriptions_auth_length check (char_length(auth) between 8 and 100),
+  constraint push_subscriptions_user_agent_length check (user_agent is null or char_length(user_agent) <= 300)
+);
+
+create index if not exists idx_push_subscriptions_user on public.push_subscriptions (user_id);
+
+alter table public.push_subscriptions enable row level security;
+
+drop policy if exists "Users read own push subscriptions" on public.push_subscriptions;
+create policy "Users read own push subscriptions"
+  on public.push_subscriptions for select to authenticated
+  using (user_id = auth.uid());
+
+drop policy if exists "Users remove own push subscriptions" on public.push_subscriptions;
+create policy "Users remove own push subscriptions"
+  on public.push_subscriptions for delete to authenticated
+  using (user_id = auth.uid());
+
+revoke all on public.push_subscriptions from anon, authenticated;
+-- The keys stay server-side: the app only needs to know a device exists.
+grant select (id, user_id, endpoint, created_at) on public.push_subscriptions to authenticated;
+grant delete on public.push_subscriptions to authenticated;
+grant all on public.push_subscriptions to service_role;
+
+-- Saves this browser's subscription for the signed-in user. A browser has one
+-- endpoint; if someone else was signed in on it before, it moves to you, so
+-- their notifications stop arriving on a phone that is now yours.
+create or replace function public.save_push_subscription(
+  p_endpoint text,
+  p_p256dh text,
+  p_auth text,
+  p_user_agent text default null
+)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  me uuid := auth.uid();
+begin
+  if me is null then
+    raise exception 'not_signed_in';
+  end if;
+
+  delete from push_subscriptions where endpoint = p_endpoint and user_id <> me;
+
+  insert into push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
+  values (me, p_endpoint, p_p256dh, p_auth, left(p_user_agent, 300))
+  on conflict (endpoint) do update
+    set p256dh = excluded.p256dh,
+        auth = excluded.auth,
+        user_agent = excluded.user_agent;
+
+  -- Keep the 10 newest devices per person.
+  delete from push_subscriptions
+   where user_id = me
+     and id not in (
+       select id from push_subscriptions where user_id = me
+        order by created_at desc limit 10
+     );
+end $$;
+
+revoke all on function public.save_push_subscription(text, text, text, text) from public, anon;
+grant execute on function public.save_push_subscription(text, text, text, text) to authenticated;
+
+
+-- ======================================================= notification_prefs
+alter table public.notification_prefs
+  add column if not exists push_live_sessions boolean not null default true;
+
+grant insert (push_live_sessions) on public.notification_prefs to authenticated;
+grant update (push_live_sessions) on public.notification_prefs to authenticated;
+grant select (push_live_sessions) on public.notification_prefs to authenticated;
+
+
+-- ==================================================== push_notification_log
+create table if not exists public.push_notification_log (
+  user_id uuid not null references public.profiles(id) on delete cascade,
+  spot_id text not null references public.spots(id) on delete cascade,
+  last_sent_at timestamptz not null default now(),
+  primary key (user_id, spot_id)
+);
+
+alter table public.push_notification_log enable row level security;
+-- No policies: only the push function (service role) touches it.
+revoke all on public.push_notification_log from anon, authenticated;
+grant all on public.push_notification_log to service_role;
+
+
+-- ================================================ claim_live_session_push()
+-- Who to notify about this session, as claimed rows: the 3-hour limit is
+-- recorded here, before anything is sent, so two calls can't double-send.
+-- Skips the skater who started it, anyone either of them blocked, anyone
+-- already skating at that spot, and anyone with the switch off or no device.
+create or replace function public.claim_live_session_push(p_session_id uuid)
+returns table (
+  user_id uuid,
+  spot_id text,
+  spot_name text,
+  live_count integer,
+  subscription_id uuid,
+  endpoint text,
+  p256dh text,
+  auth text
+)
+language plpgsql
+security definer
+set search_path = public
+as $$
+#variable_conflict use_column
+declare
+  s record;
+  n integer;
+begin
+  select ss.id, ss.spot_id, ss.user_id, sp.name
+    into s
+    from sessions ss
+    join spots sp on sp.id = ss.spot_id and sp.status = 'approved'
+   where ss.id = p_session_id
+     and ss.ended_at is null
+     and not coalesce(ss.hidden, false)
+     and ss.started_at >= now() - interval '15 minutes';
+  if not found then
+    return;
+  end if;
+
+  select count(distinct x.user_id)::int into n
+    from sessions x
+   where x.spot_id = s.spot_id
+     and x.ended_at is null
+     and not coalesce(x.hidden, false)
+     and x.started_at >= now() - interval '4 hours';
+
+  return query
+  with eligible as (
+    select f.user_id
+      from spot_follows f
+      left join notification_prefs np on np.user_id = f.user_id
+     where f.spot_id = s.spot_id
+       and f.user_id <> s.user_id
+       and coalesce(np.push_live_sessions, true)
+       and exists (select 1 from push_subscriptions ps where ps.user_id = f.user_id)
+       and not exists (
+         select 1 from user_blocks b
+          where (b.blocker_id = f.user_id and b.blocked_id = s.user_id)
+             or (b.blocker_id = s.user_id and b.blocked_id = f.user_id)
+       )
+       and not exists (
+         select 1 from sessions mine
+          where mine.user_id = f.user_id
+            and mine.spot_id = s.spot_id
+            and mine.ended_at is null
+            and mine.started_at >= now() - interval '4 hours'
+       )
+  ),
+  claimed as (
+    insert into push_notification_log as l (user_id, spot_id, last_sent_at)
+    select e.user_id, s.spot_id, now() from eligible e
+    on conflict (user_id, spot_id) do update
+      set last_sent_at = excluded.last_sent_at
+      where l.last_sent_at < now() - interval '3 hours'
+    returning l.user_id
+  )
+  select c.user_id, s.spot_id, s.name, n, ps.id, ps.endpoint, ps.p256dh, ps.auth
+    from claimed c
+    join push_subscriptions ps on ps.user_id = c.user_id;
+end $$;
+
+revoke all on function public.claim_live_session_push(uuid) from public, anon, authenticated;
+grant execute on function public.claim_live_session_push(uuid) to service_role;
+
+
+-- ========================================== tell Netlify a session started
+create extension if not exists pg_net with schema extensions;
+
+create or replace function public.notify_live_session_push()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  hook_url text;
+  hook_secret text;
+begin
+  if coalesce(new.hidden, false) or new.ended_at is not null then
+    return null;
+  end if;
+
+  -- Never let a notification problem stop a session from saving.
+  begin
+    select decrypted_secret into hook_url
+      from vault.decrypted_secrets where name = 'push_webhook_url' limit 1;
+    select decrypted_secret into hook_secret
+      from vault.decrypted_secrets where name = 'push_webhook_secret' limit 1;
+    if hook_url is null or hook_secret is null then
+      return null;
+    end if;
+
+    perform net.http_post(
+      url := hook_url,
+      body := jsonb_build_object('session_id', new.id),
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'x-sesh-webhook-secret', hook_secret
+      ),
+      timeout_milliseconds := 5000
+    );
+  exception when others then
+    null;
+  end;
+  return null;
+end $$;
+
+revoke execute on function public.notify_live_session_push() from public, anon, authenticated;
+
+drop trigger if exists sessions_live_push on public.sessions;
+create trigger sessions_live_push
+  after insert on public.sessions
+  for each row execute function public.notify_live_session_push();
+
+
+-- ================================================================ setup
+-- After the app update is live on Netlify, run these two lines once, with
+-- your site address and the same random secret you put in Netlify as
+-- PUSH_WEBHOOK_SECRET:
+--
+--   select vault.create_secret('https://YOUR-SITE.netlify.app/.netlify/functions/live-session-push', 'push_webhook_url');
+--   select vault.create_secret('PASTE-THE-SAME-SECRET-AS-NETLIFY', 'push_webhook_secret');
+--
+-- To change one later: select vault.update_secret(
+--   (select id from vault.secrets where name = 'push_webhook_secret'), 'NEW-VALUE');
+
+-- ======================================================== migrations/0024_session_profiles.sql
+-- Sesh-V2 Migration 0024: see the profile of someone you're skating with.
+--
+-- Tapping a name in a spot's "Who's here" list opens that skater's profile.
+-- The basic profile row (name, handle, stance, level, obstacles) was already
+-- readable, but their counters come from the sessions table, which since 0021
+-- only shows each person their own rows. This function hands back the profile
+-- plus those counters, and only when it is fair to:
+--
+--   * the viewer is signed in,
+--   * neither of them has blocked the other, and
+--   * the skater is in a live session right now AND chose to show their name
+--     (anonymous joins stay anonymous), or it is the viewer's own profile.
+--
+-- Anything else returns no rows. Safe to run before or after the app update:
+-- the app falls back to the plain profile row while this is missing.
+
+create or replace function public.session_profile(target uuid)
+returns table (
+  id uuid,
+  name text,
+  handle text,
+  stance text,
+  level text,
+  preferred_obstacles text[],
+  member_number integer,
+  joined_at timestamptz,
+  session_hours integer,
+  spots_visited integer,
+  spots_added integer,
+  sessions_joined integer
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    p.id,
+    p.name,
+    p.handle,
+    p.stance,
+    p.level,
+    coalesce(p.preferred_obstacles, '{}'),
+    p.member_number,
+    p.created_at,
+    coalesce((
+      select round(extract(epoch from sum(s.ended_at - s.started_at)) / 3600)::int
+      from sessions s
+      where s.user_id = p.id
+        and s.ended_at is not null
+        and s.ended_at > s.started_at
+    ), 0),
+    (select count(distinct s.spot_id)::int from sessions s where s.user_id = p.id),
+    (select count(*)::int from spots sp where sp.created_by = p.id and sp.status = 'approved'),
+    (select count(*)::int from sessions s where s.user_id = p.id)
+  from profiles p
+  where p.id = target
+    and auth.uid() is not null
+    and not exists (
+      select 1 from user_blocks b
+      where (b.blocker_id = auth.uid() and b.blocked_id = p.id)
+         or (b.blocker_id = p.id and b.blocked_id = auth.uid())
+    )
+    and (
+      p.id = auth.uid()
+      or exists (
+        select 1
+        from sessions s
+        join spots sp on sp.id = s.spot_id and sp.status = 'approved'
+        where s.user_id = p.id
+          and s.member_name is not null
+          and s.ended_at is null
+          and not coalesce(s.hidden, false)
+          and s.started_at >= now() - interval '4 hours'
+      )
+    );
+$$;
+
+revoke all on function public.session_profile(uuid) from public;
+grant execute on function public.session_profile(uuid) to authenticated;
+
+
+-- ================================================================== check
+-- As a signed-in user, for someone skating with their name showing:
+--   select * from session_profile('<their user id>');
+
+-- ======================================================== migrations/0025_public_spot_reads.sql
+-- Sesh-V2 Migration 0025: let signed-out visitors (and cached pages) read spots.
+--
+-- !! RUN THIS BEFORE (or right as) the "faster navigation" app update deploys.
+-- !! The new app builds Explore, Heatmap and spot pages once with the public
+-- !! key and serves them from cache. Without this they are built empty.
+-- !! (The app falls back to loading spots in the browser for signed-in users,
+-- !! but signed-out visitors would still see none, as they do today.)
+--
+-- The problem: the "admins can read everything" policies from 0008 apply to
+-- every role, so Postgres calls is_sesh_admin() for signed-out requests too.
+-- Only `authenticated` may run it, so every signed-out read of spots,
+-- spot_media and friends failed with "permission denied for function
+-- is_sesh_admin", and the live Explore page showed "No spots" to anyone not
+-- signed in.
+--
+-- is_sesh_admin() only ever reports on the caller's own row and returns false
+-- when nobody is signed in, so letting anon call it reveals nothing.
+
+grant execute on function public.is_sesh_admin() to anon;
+
+
+-- ================================================================== check
+-- Signed out, this should now list approved spots instead of failing:
+--   set local role anon; select id, name from spots limit 5; reset role;
+
+-- ======================================================== migrations/0026_owner_can_withdraw_pending_spot.sql
+-- Sesh-V2 Migration 0026: let a submitter remove their own pending spot.
+--
+-- submitSpot() creates the spot row, then attaches its photos. If attaching
+-- the photos fails it deletes the spot again, but owners had no DELETE policy
+-- on spots, so that delete matched 0 rows without an error. The photos were
+-- removed and an empty spot was left in the review queue. A draft sent again
+-- then failed for good with "duplicate key", because it reuses its id.
+--
+-- Owners may delete only their own spots, and only while pending review;
+-- approved and rejected spots stay with the reviewers. spot_media rows go
+-- with the spot (on delete cascade).
+
+drop policy if exists "Users can delete own pending spots" on public.spots;
+create policy "Users can delete own pending spots"
+  on public.spots for delete
+  using (
+    auth.uid() = created_by
+    and status = 'pending_review'
+  );
+
+-- ======================================================== migrations/0027_media_position.sql
+-- Admins choose the order of a spot's photos and videos. The first file is
+-- the cover on the spot page; the first photo is the list thumbnail and the
+-- share image. Files with no position (new uploads) go after the rest, oldest
+-- first. Admins can already update spot_media (0019).
+alter table spot_media
+  add column if not exists position integer;
+
+-- Keep upload order for files already there. Files sent in one submission
+-- share a created_at; their paths carry the order they were picked in.
+update spot_media m
+set position = ranked.rn
+from (
+  select id, row_number() over (partition by spot_id order by created_at, path, id) - 1 as rn
+  from spot_media
+) ranked
+where m.id = ranked.id
+  and m.position is null;
+
+create index if not exists spot_media_spot_position_idx
+  on spot_media (spot_id, position);
 
 -- ======================================================== staging/test_accounts.sql
 -- Sesh-V2 staging: test accounts.

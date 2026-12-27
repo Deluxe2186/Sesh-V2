@@ -2,7 +2,6 @@
 
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import MarketingNav from '@/components/MarketingNav';
 import DobField from '@/components/DobField';
@@ -25,7 +24,6 @@ interface Errors {
 }
 
 export default function SignupPage() {
-  const router = useRouter();
   const { signUp } = useAuth();
   const [name, setName] = useState('');
   const [handle, setHandle] = useState('');
@@ -85,7 +83,9 @@ export default function SignupPage() {
         termsAcceptedAt: new Date().toISOString(),
       });
       if (user) {
-        router.push('/onboarding');
+        // A full page load, so nothing fetched while logged out is reused
+        // (see the login page).
+        window.location.assign('/onboarding');
       } else {
         // Email confirmation needed - show success message but don't redirect
         setErrors({ form: 'Account created! Please check your email and confirm your address before signing in.' });

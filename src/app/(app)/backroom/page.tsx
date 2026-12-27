@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, ImagePlus, MapPin, Pencil, ShieldAlert, Trash2, X } from 'lucide-react';
+import { notFound } from 'next/navigation';
+import { Check, ChevronLeft, ChevronRight, Crop, ImagePlus, MapPin, Pencil, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
+import SeshLoader from '@/components/SeshLoader';
 import {
   addSpotMedia,
   getSubmissions,
   isAdmin as checkAdmin,
   removeSpotMedia,
+  reorderSpotMedia,
   setSpotStatus,
   updateSpotDetails,
   type ReviewMedia,
@@ -19,6 +22,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
+import CropEditor from '@/components/spot/CropEditor';
+import { cropStyle } from '@/lib/media-crop';
 import SpotMapPicker from '@/components/SpotMapPicker';
 import {
   approveEditRequest,
@@ -302,6 +307,32 @@ function MediaStrip({
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [cropping, setCropping] = useState<ReviewMedia | null>(null);
+  // Shown order, so a move shows at once; reset whenever the spot reloads.
+  const [order, setOrder] = useState<ReviewMedia[]>(spot.media);
+  useEffect(() => setOrder(spot.media), [spot.media]);
+  const thumbnailId = order.find((m) => m.kind === 'image')?.id;
+
+  async function handleMove(index: number, step: -1 | 1) {
+    const target = index + step;
+    if (target < 0 || target >= order.length) return;
+    const previous = order;
+    const next = [...order];
+    [next[index], next[target]] = [next[target], next[index]];
+    setOrder(next);
+    setBusy(true);
+    try {
+      await reorderSpotMedia(
+        spot.id,
+        next.map((m) => m.id)
+      );
+    } catch (error) {
+      setOrder(previous);
+      toast.error(error instanceof Error ? error.message : 'Could not save the order');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function handleRemove(media: ReviewMedia) {
     setBusy(true);
@@ -363,72 +394,125 @@ function MediaStrip({
         />
       </div>
 
-      {spot.media.length === 0 ? (
+      {order.length > 1 && (
+        <p className="mt-1 text-xs text-muted">
+          Use the arrows to set the order. The first file is the cover on the spot page; the
+          first photo is the thumbnail in lists and link previews.
+        </p>
+      )}
+
+      {order.length === 0 ? (
         <p className="mt-3 rounded-[12px] border border-dashed p-4 text-sm text-muted">
           No files on this spot yet.
         </p>
       ) : (
         <ul className="mt-3 flex flex-wrap gap-3">
-          {spot.media.map((media) => (
-            <li key={media.id} className="relative">
-              <div className="h-24 w-24 overflow-hidden rounded-[12px] border bg-secondary">
-                {media.kind === 'video' ? (
-                  <video
-                    src={media.url}
-                    className="h-full w-full object-cover"
-                    muted
-                    playsInline
-                    preload="metadata"
-                  />
+          {order.map((media, index) => (
+            <li key={media.id} className="flex w-24 flex-col gap-1">
+              <div className="relative">
+                <div className="h-24 w-24 overflow-hidden rounded-[12px] border bg-secondary">
+                  {media.kind === 'video' ? (
+                    <video
+                      src={media.url}
+                      className="h-full w-full object-cover"
+                      muted
+                      playsInline
+                      preload="metadata"
+                    />
+                  ) : (
+                    /* eslint-disable-next-line @next/next/no-img-element */
+                    <img
+                      src={media.url}
+                      alt={`${spot.name} submission`}
+                      className="h-full w-full object-cover"
+                      style={cropStyle(media)}
+                      loading="lazy"
+                    />
+                  )}
+                </div>
+                {media.kind === 'image' && (
+                  <button
+                    type="button"
+                    onClick={() => setCropping(media)}
+                    disabled={busy}
+                    aria-label="Crop this photo"
+                    className="absolute -left-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted shadow-sm transition-colors hover:text-foreground"
+                  >
+                    <Crop className="h-4 w-4" />
+                  </button>
+                )}
+                {confirmRemoveId === media.id ? (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[12px] bg-background/95 p-1 text-center">
+                    <span className="text-[11px] font-medium leading-tight">Remove?</span>
+                    <button
+                      type="button"
+                      onClick={() => handleRemove(media)}
+                      disabled={busy}
+                      className="rounded-full bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground"
+                    >
+                      Remove
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmRemoveId(null)}
+                      disabled={busy}
+                      className="text-[11px] text-muted underline"
+                    >
+                      Keep
+                    </button>
+                  </div>
                 ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={media.url}
-                    alt={`${spot.name} submission`}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                  />
+                  <button
+                    type="button"
+                    onClick={() => setConfirmRemoveId(media.id)}
+                    disabled={busy}
+                    aria-label="Remove this file"
+                    className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted shadow-sm transition-colors hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                )}
+                {media.kind === 'video' && (
+                  <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                    Video
+                  </span>
                 )}
               </div>
-              {confirmRemoveId === media.id ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 rounded-[12px] bg-background/95 p-1 text-center">
-                  <span className="text-[11px] font-medium leading-tight">Remove?</span>
-                  <button
-                    type="button"
-                    onClick={() => handleRemove(media)}
-                    disabled={busy}
-                    className="rounded-full bg-destructive px-2 py-1 text-[11px] font-semibold text-destructive-foreground"
-                  >
-                    Remove
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmRemoveId(null)}
-                    disabled={busy}
-                    className="text-[11px] text-muted underline"
-                  >
-                    Keep
-                  </button>
-                </div>
-              ) : (
+              <span className="h-3 text-center text-[10px] font-medium leading-3 text-accent">
+                {[index === 0 && 'Cover', media.id === thumbnailId && 'Thumbnail']
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <div className="flex items-center justify-between gap-1">
                 <button
                   type="button"
-                  onClick={() => setConfirmRemoveId(media.id)}
-                  disabled={busy}
-                  aria-label="Remove this file"
-                  className="absolute -right-2 -top-2 flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted shadow-sm transition-colors hover:text-destructive"
+                  onClick={() => handleMove(index, -1)}
+                  disabled={busy || index === 0}
+                  aria-label="Move earlier"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted transition-colors hover:text-foreground disabled:opacity-30"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <ChevronLeft className="h-4 w-4" />
                 </button>
-              )}
-              {media.kind === 'video' && (
-                <span className="absolute bottom-1 left-1 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                  Video
-                </span>
-              )}
+                <button
+                  type="button"
+                  onClick={() => handleMove(index, 1)}
+                  disabled={busy || index === order.length - 1}
+                  aria-label="Move later"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border bg-surface text-muted transition-colors hover:text-foreground disabled:opacity-30"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
             </li>
           ))}
         </ul>
+      )}
+      {cropping && (
+        <CropEditor
+          media={cropping}
+          onClose={() => setCropping(null)}
+          onSaved={onChanged}
+        />
       )}
     </div>
   );
@@ -635,7 +719,7 @@ function EditRequestCard({
         await approveEditRequest(request.id);
         toast.success('Edit applied to the spot');
       } else {
-        await rejectEditRequest(request.id);
+        await rejectEditRequest(request.id, request.media);
         toast.success('Suggestion rejected');
       }
       onChanged();
@@ -707,6 +791,45 @@ function EditRequestCard({
             );
           })}
       </ul>
+
+      {request.media.length > 0 && (
+        <div className="mt-4">
+          <p className="text-sm text-muted">
+            {request.media.length} file{request.media.length === 1 ? '' : 's'}
+            {request.status === 'open' ? ', added to the spot if you apply this' : ''}
+          </p>
+          <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {request.media.map((m) =>
+              m.kind === 'video' ? (
+                <video
+                  key={m.path}
+                  src={m.url}
+                  controls
+                  playsInline
+                  preload="metadata"
+                  className="aspect-square w-full rounded-[10px] border bg-black object-cover"
+                />
+              ) : (
+                <a
+                  key={m.path}
+                  href={m.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block aspect-square overflow-hidden rounded-[10px] border bg-secondary"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={m.url}
+                    alt={`Photo for ${request.spotName}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </a>
+              )
+            )}
+          </div>
+        </div>
+      )}
 
       {request.status === 'open' && (
         <footer className="mt-5 flex flex-wrap items-center gap-2 border-t pt-4">
@@ -807,29 +930,12 @@ export default function BackroomPage() {
   const openEdits = editRequests.filter((r) => r.status === 'open').length;
 
   if (!ready || allowed === null) {
-    return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-10">
-        <p className="text-sm text-muted">Loading…</p>
-      </div>
-    );
+    return <SeshLoader />;
   }
 
-  if (!allowed) {
-    return (
-      <div className="mx-auto w-full max-w-md px-4 py-16 text-center animate-fade-in-up">
-        <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full border">
-          <ShieldAlert className="h-6 w-6 text-muted" />
-        </div>
-        <h1 className="text-xl font-bold font-display">Nothing here</h1>
-        <p className="mt-2 text-sm text-muted">
-          This page is for reviewing spot submissions and your account cannot do that.
-        </p>
-        <Link href="/explore" className="mt-6 inline-block">
-          <Button className="rounded-full press-scale">Back to the map</Button>
-        </Link>
-      </div>
-    );
-  }
+  // The layout already turned non-admins away on the server. If the browser
+  // disagrees (signed out in another tab), show the same not-found page.
+  if (!allowed) notFound();
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-6 space-y-6">

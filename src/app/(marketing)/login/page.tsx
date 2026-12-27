@@ -1,8 +1,9 @@
 'use client';
 
+import { safeRedirect } from '@/lib/safe-redirect';
 import { MapPin } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import GoogleButton from '@/components/GoogleButton';
 import MarketingNav from '@/components/MarketingNav';
@@ -17,7 +18,6 @@ interface Errors {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const { logIn } = useAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -58,8 +58,10 @@ export default function LoginPage() {
       // Send people back where they came from (e.g. the spot they tried to join).
       // Only same-site paths are allowed.
       const wanted = new URLSearchParams(window.location.search).get('redirect');
-      const safe = wanted && wanted.startsWith('/') && !wanted.startsWith('//');
-      router.push(safe ? wanted : '/explore');
+      // A full page load, not router.push: Next keeps pages it prefetched while
+      // logged out, and /add-spot was saved as a redirect to /login, so the
+      // app sent people straight back here. A fresh load forgets all of that.
+      window.location.assign(safeRedirect(wanted));
     } catch (err) {
       setErrors({ form: err instanceof Error ? err.message : 'Could not log in.' });
     } finally {

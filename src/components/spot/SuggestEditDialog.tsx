@@ -17,6 +17,7 @@ import { submitEditRequest, type ProposedChanges } from '@/lib/edit-requests';
 import type { Spot } from '@/types';
 import { cn } from '@/lib/utils';
 import SpotMapPicker from '@/components/SpotMapPicker';
+import EditMediaPicker, { type EditMediaItem } from '@/components/spot/EditMediaPicker';
 
 const OBSTACLES = [
   'Stairs',
@@ -65,7 +66,9 @@ export default function SuggestEditDialog({
   const [lat, setLat] = useState(spot.lat);
   const [lng, setLng] = useState(spot.lng);
   const [why, setWhy] = useState('');
+  const [media, setMedia] = useState<EditMediaItem[]>([]);
   const [sending, setSending] = useState(false);
+  const [progress, setProgress] = useState<{ done: number; total: number } | null>(null);
 
   // Only what the skater actually changed travels to the reviewer.
   const changes: ProposedChanges = {};
@@ -87,6 +90,17 @@ export default function SuggestEditDialog({
   }
 
   const changeCount = Object.keys(changes).length;
+  const readyMedia = media.filter((m) => m.status === 'done' && m.result);
+  const mediaBusy = media.some((m) => m.status === 'processing');
+  const mediaErrors = media.some((m) => m.status === 'error');
+  const canSend = (changeCount > 0 || readyMedia.length > 0) && !mediaBusy && !mediaErrors;
+
+  const summary = [
+    changeCount > 0 ? `${changeCount} change${changeCount === 1 ? '' : 's'}` : '',
+    readyMedia.length > 0 ? `${readyMedia.length} file${readyMedia.length === 1 ? '' : 's'}` : '',
+  ]
+    .filter(Boolean)
+    .join(' + ');
 
   function toggleObstacle(obstacle: string) {
     setObstacles((current) =>
@@ -99,14 +113,28 @@ export default function SuggestEditDialog({
   async function handleSubmit() {
     setSending(true);
     try {
-      await submitEditRequest(spot.id, changes, why);
+      await submitEditRequest(
+        spot.id,
+        changes,
+        why,
+        readyMedia.map((m) => ({
+          name: m.name,
+          kind: m.kind,
+          blob: m.result!.blob,
+          mimeType: m.result!.mimeType,
+          duration: m.result!.duration,
+        })),
+        (done, total) => setProgress(total > 0 ? { done, total } : null)
+      );
       toast.success('Suggestion sent. A reviewer will take a look.');
       onOpenChange(false);
       setWhy('');
+      setMedia([]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not send that');
     } finally {
       setSending(false);
+      setProgress(null);
     }
   }
 
@@ -245,6 +273,21 @@ export default function SuggestEditDialog({
           </div>
 
           <div>
+            <span className="text-sm font-medium">
+              Photos &amp; video <span className="font-normal text-muted">Optional</span>
+            </span>
+            <p className="mb-2 text-xs text-muted">
+              Show what changed: a new obstacle, a capped rail, a fresh surface.
+            </p>
+            <EditMediaPicker items={media} onChange={setMedia} disabled={sending} />
+            {mediaErrors && (
+              <p className="mt-2 text-xs text-destructive">
+                Remove the files marked in red to send.
+              </p>
+            )}
+          </div>
+
+          <div>
             <Label htmlFor="suggest-why" className="text-sm font-medium">
               Why? <span className="font-normal text-muted">Optional</span>
             </Label>
@@ -262,9 +305,7 @@ export default function SuggestEditDialog({
 
         <DialogFooter className="mt-2 gap-2 sm:gap-2">
           <span className="mr-auto self-center text-xs text-muted">
-            {changeCount === 0
-              ? 'No changes yet'
-              : `${changeCount} change${changeCount === 1 ? '' : 's'}`}
+            {summary || 'No changes yet'}
           </span>
           <Button
             variant="ghost"
@@ -277,9 +318,13 @@ export default function SuggestEditDialog({
           <Button
             className="min-h-[44px] rounded-full press-scale"
             onClick={handleSubmit}
-            disabled={changeCount === 0 || sending}
+            disabled={!canSend || sending}
           >
-            {sending ? 'Sending…' : 'Send suggestion'}
+            {sending
+              ? progress && progress.done < progress.total
+                ? `Uploading ${progress.done + 1}/${progress.total}…`
+                : 'Sending…'
+              : 'Send suggestion'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1,8 +1,9 @@
 'use client';
 
 import { Ghost, LogOut, User, Users, MoreVertical } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/components/AuthProvider';
@@ -11,6 +12,9 @@ import { useSettings } from '@/lib/settings';
 import { checkSpotProximity } from '@/lib/proximity';
 import { blockUser } from '@/lib/moderation';
 import ReportDialog from '@/components/ReportDialog';
+import SkaterProfileSheet, { type SessionSkater } from '@/components/spot/SkaterProfileSheet';
+import ShareButton from '@/components/ShareButton';
+import { quickShare, spotShare } from '@/lib/share';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -53,6 +57,10 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
   const ghost = settings.ghostMode;
   const [checking, setChecking] = useState(false);
   const [reportTarget, setReportTarget] = useState<{ id: string; name: string } | null>(null);
+  const [profileTarget, setProfileTarget] = useState<SessionSkater | null>(null);
+  // Read at tap time so the share text has the count as it is then.
+  const countRef = useRef(count);
+  countRef.current = count;
 
   async function handleBlock(memberId: string, name: string) {
     try {
@@ -61,6 +69,17 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Could not block them');
     }
+  }
+
+  // Named members carry their user id once you're signed in (live_sessions()
+  // hides it from signed-out visitors, who get an anon- key instead).
+  function openProfile(m: AvatarRow) {
+    if (!m.named || !m.name || m.id === SELF_ID) return;
+    if (!user || m.id.startsWith('anon-')) {
+      toast('Sign in to see skater profiles');
+      return;
+    }
+    setProfileTarget({ id: m.id, name: m.name, stance: m.stance, level: m.level });
   }
 
   function buildMember() {
@@ -91,13 +110,23 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
       return;
     }
 
-    if (session) {
-      joinSession(spotId, buildMember());
-      toast.success("You joined the session");
-    } else {
-      startSession(spotId, buildMember());
-      toast.success("Session started");
+    try {
+      if (session) {
+        await joinSession(spotId, buildMember());
+      } else {
+        await startSession(spotId, buildMember());
+      }
+    } catch {
+      toast.error('Could not start the session. Try again.');
+      return;
     }
+    toast.success(session ? 'You joined the session' : 'Session started', {
+      description: "Tell your crew you're here",
+      action: {
+        label: 'Share',
+        onClick: () => quickShare(spotShare(spot, countRef.current, true)),
+      },
+    });
   }
 
   function handleLeave() {
@@ -138,9 +167,13 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
       {count > 0 && (
         <div className="mt-4 flex flex-wrap gap-2 animate-stagger-fade-in">
           {avatars.map((a, index) => (
-            <div
+            <button
+              type="button"
               key={a.id}
-              className={`flex h-10 w-10 items-center justify-center rounded-full text-xs font-bold transition-all duration-fast hover:scale-110 hover:shadow-lg press-scale stagger-1 animate-fade-in-up ${
+              onClick={() => (a.id === SELF_ID ? router.push('/profile') : openProfile(a))}
+              disabled={!a.named}
+              aria-label={a.named ? (a.id === SELF_ID ? 'Your profile' : `View ${a.name}'s profile`) : 'Anonymous skater'}
+              className={`flex h-10 w-10 disabled:cursor-default items-center justify-center rounded-full text-xs font-bold transition-all duration-fast hover:scale-110 hover:shadow-lg press-scale stagger-1 animate-fade-in-up ${
                 a.named
                   ? 'bg-accent text-accent-foreground'
                   : 'border bg-background text-muted'
@@ -149,7 +182,7 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
               style={{ animationDelay: `${index * 50}ms` }}
             >
               {a.named ? a.initials : <User className="h-4 w-4 transition-transform duration-fast hover:rotate-12" />}
-            </div>
+            </button>
           ))}
         </div>
       )}
@@ -164,15 +197,23 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
             <ul className="mt-2 flex flex-col gap-2">
               {namedMembers.map((m, index) => (
                 <li key={m.id} className="flex items-center gap-2 text-sm stagger-1 animate-fade-in-up hover-lift-sm press-scale transition-all duration-fast" style={{ animationDelay: `${index * 60}ms` }}>
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground transition-transform duration-fast hover:scale-110">
-                    {m.initials}
-                  </span>
-                  <span className="font-medium">{m.name}</span>
-                  {m.stance && (
-                    <span className="text-muted">{m.stance}</span>
-                  )}
-                  {m.level && (
-                    <span className="text-muted">· {m.level}</span>
+                  {m.id === SELF_ID ? (
+                    <Link
+                      href="/profile"
+                      className="-mx-1 flex min-w-0 items-center gap-2 rounded-full px-1 py-0.5 transition-colors hover:bg-secondary"
+                      aria-label="Your profile"
+                    >
+                      <MemberSummary m={m} you />
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openProfile(m)}
+                      className="-mx-1 flex min-w-0 items-center gap-2 rounded-full px-1 py-0.5 text-left transition-colors hover:bg-secondary"
+                      aria-label={`View ${m.name}'s profile`}
+                    >
+                      <MemberSummary m={m} />
+                    </button>
                   )}
                   {m.id !== SELF_ID && m.name && (
                     <DropdownMenu>
@@ -235,6 +276,12 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
               <Users className="h-4 w-4 shrink-0 transition-transform duration-fast hover:scale-110" />
               You&apos;re in this session
             </div>
+            <ShareButton
+              payload={() => spotShare(spot, countRef.current, true)}
+              label="Tell your crew you're here"
+              variant="default"
+              className="w-full stagger-2 animate-fade-in-up"
+            />
             <Button
               variant="outline"
               className="w-full rounded-full press-scale stagger-2 animate-fade-in-up"
@@ -263,11 +310,35 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
         )}
       </div>
 
+      {!isJoined && (
+        <ShareButton
+          payload={() => spotShare(spot, countRef.current)}
+          label={count > 0 ? 'Share this session' : 'Share this spot'}
+          variant="ghost"
+          className="mt-2 w-full text-muted hover:text-foreground"
+        />
+      )}
+
       {/* Footnote */}
       <p className="mt-4 text-xs leading-[150%] text-muted stagger-2 animate-fade-in-up">
         Anyone near this spot is counted automatically while Sesh is open. Turn
         on ghost mode to stay hidden.
       </p>
+
+      <SkaterProfileSheet
+        skater={profileTarget}
+        onOpenChange={(next) => {
+          if (!next) setProfileTarget(null);
+        }}
+        onReport={(sk) => {
+          setProfileTarget(null);
+          setReportTarget({ id: sk.id, name: sk.name });
+        }}
+        onBlock={(sk) => {
+          setProfileTarget(null);
+          void handleBlock(sk.id, sk.name);
+        }}
+      />
 
       <ReportDialog
         open={reportTarget !== null}
@@ -279,5 +350,21 @@ export default function LiveSessionCard({ spot }: { spot: Spot }) {
         spotId={spotId}
       />
     </div>
+  );
+}
+
+function MemberSummary({ m, you = false }: { m: AvatarRow; you?: boolean }) {
+  return (
+    <>
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[10px] font-bold text-accent-foreground transition-transform duration-fast hover:scale-110">
+        {m.initials}
+      </span>
+      <span className="truncate font-medium">
+        {m.name}
+        {you && <span className="font-normal text-muted"> (you)</span>}
+      </span>
+      {m.stance && <span className="shrink-0 text-muted">{m.stance}</span>}
+      {m.level && <span className="shrink-0 text-muted">· {m.level}</span>}
+    </>
   );
 }

@@ -13,7 +13,7 @@ out=staging/setup.sql
   echo "-- It runs as one transaction: if anything fails, nothing is kept."
   echo
   echo "begin;"
-  for f in migrations/0001_init_fixed.sql $(ls migrations/0*.sql | grep -v '^migrations/0001_'); do
+  for f in migrations/0*.sql; do
     printf '\n-- ======================================================== %s\n' "$f"
     cat "$f"
   done

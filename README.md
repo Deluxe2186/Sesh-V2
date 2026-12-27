@@ -35,7 +35,17 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-anon-key
 
 ### 2. Run Migrations (in order)
 
-Open the Supabase Dashboard → SQL Editor and run each migration:
+For a new, empty project, link it and push every file in `supabase/migrations/`:
+
+```bash
+npx supabase link --project-ref YOUR-PROJECT-REF
+npx supabase db push
+```
+
+Do not paste migrations into the SQL Editor. Supabase does not record those runs, so its
+history stops matching this folder and the Supabase Preview check fails.
+
+The first few migrations, then the seed data (run `seed.sql` yourself, on a new project only):
 
 1. **`supabase/migrations/0001_init.sql`** — Core tables, RLS, views, functions
    - Tables: `profiles`, `spots`, `spot_media`, `security_reports`, `sessions`
@@ -186,7 +196,7 @@ supabase/
 ## Architecture Notes
 
 - **Offline-first**: LocalStorage caches spots (5min TTL), sessions, drafts
-- **Low-data mode**: Toggle in settings reduces map tile requests
+- **Low-data mode**: Toggle in settings stops weather loading until asked for, and stops heatmap animations. It does not reduce map tile requests
 - **Mobile responsive**: 5/8 map + 3/8 list split on mobile Explore
 - **No service role key client-side**: All DB access uses RLS + publishable key
 - **Realtime**: Live session counts update instantly via Supabase Realtime
