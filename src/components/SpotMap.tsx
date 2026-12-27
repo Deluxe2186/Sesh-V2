@@ -156,9 +156,12 @@ export default function SpotMap({
       .filter(Boolean)
       .join(' ');
 
+    // The dot is rebuilt when its spot is hovered or selected. If that happens
+    // mid-tap, Firefox drops the tap because the dot it began on is gone, so the
+    // dot lets taps through to the marker around it, which stays.
     return L.divIcon({
       className: 'sesh-marker',
-      html: `<span class="${classes}" style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-weight:700;line-height:1;width:${size}px;height:${size}px;background:${bg};color:${color};border:${border};box-shadow:0 1px 3px rgba(0,0,0,0.25);">${spot.liveCount}</span>`,
+      html: `<span class="${classes}" style="pointer-events:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-weight:700;line-height:1;width:${size}px;height:${size}px;background:${bg};color:${color};border:${border};box-shadow:0 1px 3px rgba(0,0,0,0.25);">${spot.liveCount}</span>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
