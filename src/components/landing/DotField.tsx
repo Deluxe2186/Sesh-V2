@@ -162,11 +162,16 @@ export default function DotField() {
     resize();
     draw();
 
-    const ro = new ResizeObserver(() => {
-      resize();
-      draw();
-    });
-    ro.observe(section);
+    // Older iPhones have neither observer. This is decoration, so go without
+    // rather than crash the landing page.
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            resize();
+            draw();
+          })
+        : null;
+    ro?.observe(section);
 
     const themeObserver = new MutationObserver(() => {
       readColors();
@@ -174,11 +179,14 @@ export default function DotField() {
     });
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
-    const io = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      if (visible) start();
-    });
-    io.observe(section);
+    const io =
+      typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(([entry]) => {
+            visible = entry.isIntersecting;
+            if (visible) start();
+          })
+        : null;
+    io?.observe(section);
 
     if (!reduce) {
       section.addEventListener('pointermove', onPointerMove);
@@ -189,8 +197,8 @@ export default function DotField() {
 
     return () => {
       if (raf) cancelAnimationFrame(raf);
-      ro.disconnect();
-      io.disconnect();
+      ro?.disconnect();
+      io?.disconnect();
       themeObserver.disconnect();
       section.removeEventListener('pointermove', onPointerMove);
       section.removeEventListener('pointerleave', onLeave);
