@@ -1,15 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { MapLoading } from '@/components/MapStatus';
+import { retryImport } from '@/lib/retryImport';
 import type { Spot } from '@/types';
 
-const SpotMap = dynamic(() => import('@/components/SpotMap'), {
+const SpotMap = dynamic(() => retryImport(() => import('@/components/SpotMap')), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center rounded-[12px] border bg-surface text-sm text-muted">
-      Loading map…
-    </div>
-  ),
+  loading: () => <MapLoading />,
 });
 
 export default function SpotMapClient(props: {

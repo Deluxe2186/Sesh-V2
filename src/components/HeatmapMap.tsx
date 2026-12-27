@@ -5,10 +5,11 @@ import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import { useCallback, useEffect, useRef, useMemo, useState } from 'react';
 import MapLocationControl from '@/components/MapLocationControl';
+import { addBaseTiles, whenSized } from '@/lib/mapBase';
+import { MapTilesNotice } from '@/components/MapStatus';
 import type { Spot, BusyByTime } from '@/types';
 import { cn } from '@/lib/utils';
 import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
-import { MAP_TILE_OPTIONS, MAP_TILE_URL } from '@/lib/mapTiles';
 import { useSettings } from '@/lib/settings';
 import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import {
@@ -57,6 +58,8 @@ export default function HeatmapMap({
   const onSpotClickRef = useRef(onSpotClick);
   const onViewRef = useRef(onView);
   const [mapReady, setMapReady] = useState(false);
+  const [tilesFailed, setTilesFailed] = useState(false);
+  const retryTilesRef = useRef<() => void>(() => {});
   const { settings } = useSettings();
   const lowDataMode = settings.lowDataMode;
 
@@ -101,9 +104,16 @@ export default function HeatmapMap({
     return () => container.removeEventListener('click', handleClick);
   }, []);
 
+  // Start the map once its container has a size (see whenSized).
+  const [sized, setSized] = useState(false);
+  useEffect(() => {
+    if (!containerRef.current) return;
+    return whenSized(containerRef.current, () => setSized(true));
+  }, []);
+
   // Initialize map
   useEffect(() => {
-    if (mapRef.current || !containerRef.current) return;
+    if (!sized || mapRef.current || !containerRef.current) return;
 
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
@@ -118,7 +128,8 @@ export default function HeatmapMap({
       preferCanvas: true,
     });
 
-    L.tileLayer(MAP_TILE_URL, MAP_TILE_OPTIONS).addTo(map);
+    const tiles = addBaseTiles(map, setTilesFailed);
+    retryTilesRef.current = tiles.retry;
 
     mapRef.current = map;
     setMapReady(true);
@@ -134,6 +145,7 @@ export default function HeatmapMap({
 
     return () => {
       resizeObserver?.disconnect();
+      tiles.stop();
       // Stop running animations first. A zoom animation that finishes after
       // remove() would otherwise crash with "_leaflet_pos of undefined".
       map.stop();
@@ -142,7 +154,7 @@ export default function HeatmapMap({
       mapRef.current = null;
       markersRef.current = {};
     };
-  }, []);
+  }, [sized]);
 
   // Reset map to show all spots
   const resetToAllSpots = () => {
@@ -426,6 +438,7 @@ export default function HeatmapMap({
       )}
     >
       <div ref={containerRef} className="h-full w-full" />
+      {tilesFailed && <MapTilesNotice onRetry={() => retryTilesRef.current()} />}
       <MapLocationControl map={mapRef.current} />
       {showCompass && mapReady && spots.length > 0 && (
         <button

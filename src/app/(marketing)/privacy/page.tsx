@@ -123,7 +123,8 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>OpenStreetMap</strong> — supplies the map images. Loading a map sends your network
-          address to its servers, as visiting any website does.
+          address to its servers, as visiting any website does. If they do not answer, the images
+          come from OpenStreetMap France instead.
         </li>
         <li>
           <strong>Open-Meteo</strong> — supplies the weather on spot pages. Loading it sends your

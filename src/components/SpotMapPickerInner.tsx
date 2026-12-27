@@ -3,16 +3,17 @@
 import React from 'react';
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
+import { addBaseTiles, whenSized } from '@/lib/mapBase';
+import { MapTilesNotice } from '@/components/MapStatus';
 // Without this the tiles have no positioning rules and the map renders in
 // staggered strips. The other two maps import it; this one never did, so it
 // only looked right after visiting a page that had already pulled it in.
 import 'leaflet/dist/leaflet.css';
 import { cn } from '@/lib/utils';
 import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
-import { MAP_TILE_OPTIONS, MAP_TILE_URL } from '@/lib/mapTiles';
 import MapLocationControl from '@/components/MapLocationControl';
 
-interface SpotMapPickerInnerProps {
+export interface SpotMapPickerInnerProps {
   lat: number | null;
   lng: number | null;
   onChange: (lat: number, lng: number) => void;
@@ -46,6 +47,8 @@ export default function SpotMapPickerInner({
   const hasCenteredRef = useRef(false);
   const onChangeRef = useRef(onChange);
   const [mapReady, setMapReady] = useState(false);
+  const [tilesFailed, setTilesFailed] = useState(false);
+  const retryTilesRef = useRef<() => void>(() => {});
 
   // Keep onChangeRef current
   useEffect(() => {
@@ -58,17 +61,8 @@ export default function SpotMapPickerInner({
   const [containerHasSize, setContainerHasSize] = useState(false);
 
   useEffect(() => {
-    const container = containerRef.current;
-    if (!container || typeof ResizeObserver === 'undefined') return;
-    if (container.offsetHeight > 0) {
-      setContainerHasSize(true);
-      return;
-    }
-    const watcher = new ResizeObserver(() => {
-      if (container.offsetHeight > 0) setContainerHasSize(true);
-    });
-    watcher.observe(container);
-    return () => watcher.disconnect();
+    if (!containerRef.current) return;
+    return whenSized(containerRef.current, () => setContainerHasSize(true));
   }, []);
 
   // Creates the pin, or moves it if it already exists. Used both by a click
@@ -103,7 +97,7 @@ export default function SpotMapPickerInner({
   // Initialize map once when container is ready
   useEffect(() => {
     const container = containerRef.current;
-    if (!container || container.offsetHeight === 0) return;
+    if (!container || !containerHasSize) return;
 
     const map = L.map(container, {
       center: LAGOS_CENTER,
@@ -117,7 +111,8 @@ export default function SpotMapPickerInner({
       zoomControl: true, // Keep default zoom buttons
     });
 
-    L.tileLayer(MAP_TILE_URL, MAP_TILE_OPTIONS).addTo(map);
+    const tiles = addBaseTiles(map, setTilesFailed);
+    retryTilesRef.current = tiles.retry;
 
     mapRef.current = map;
 
@@ -151,6 +146,7 @@ export default function SpotMapPickerInner({
 
     return () => {
       observer?.disconnect();
+      tiles.stop();
       window.clearTimeout(settle);
       if (mapRef.current) {
         mapRef.current.remove();
@@ -197,6 +193,7 @@ export default function SpotMapPickerInner({
         style={{ height, width: '100%' }}
         className="h-full w-full"
       />
+      {tilesFailed && <MapTilesNotice onRetry={() => retryTilesRef.current()} />}
       {showLocateMe && mapReady && <MapLocationControl map={mapRef.current} onLocateMe={onLocateMe} />}
       {showCompass && mapReady && (
         <button

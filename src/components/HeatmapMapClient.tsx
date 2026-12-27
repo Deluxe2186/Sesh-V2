@@ -1,15 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { MapLoading } from '@/components/MapStatus';
+import { retryImport } from '@/lib/retryImport';
 import type { Spot } from '@/types';
 
-const HeatmapMap = dynamic(() => import('@/components/HeatmapMap'), {
+const HeatmapMap = dynamic(() => retryImport(() => import('@/components/HeatmapMap')), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center rounded-[12px] border bg-surface text-sm text-muted">
-      Loading heatmap…
-    </div>
-  ),
+  loading: () => <MapLoading label="Loading heatmap…" />,
 });
 
 export default function HeatmapMapClient(props: {
