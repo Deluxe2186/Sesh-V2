@@ -78,7 +78,11 @@ function readSettings(): SeshSettings {
 
 function writeSettings(s: SeshSettings) {
   if (typeof window === 'undefined') return;
-  window.localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(s));
+  } catch {
+    // Storage full or blocked: the setting still applies until the page closes.
+  }
 }
 
 // Helper to show "Saved" toast

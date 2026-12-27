@@ -26,7 +26,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    getUser().then((u) => {
+    // A failed check means browsing as a guest, not waiting forever.
+    getUser().catch(() => null).then((u) => {
       if (!active) return;
       // Not urgent, so it never forces React to drop server HTML it is still
       // hydrating (see SettingsProvider).

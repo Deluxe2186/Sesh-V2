@@ -1,11 +1,12 @@
 import 'leaflet/dist/leaflet.css';
 import { NIGERIA_LEAFLET_BOUNDS, NIGERIA_MIN_ZOOM } from '@/lib/location';
-import { MAP_TILE_OPTIONS, MAP_TILE_URL } from '@/lib/mapTiles';
 
 import L from 'leaflet';
 import { useEffect, useRef, useState } from 'react';
 import { SPOT_POPUP_CLASS, bindHoverPopup, spotPopupHtml } from '@/lib/spotPopup';
 import MapLocationControl from '@/components/MapLocationControl';
+import { addBaseTiles, whenSized } from '@/lib/mapBase';
+import { MapTilesNotice } from '@/components/MapStatus';
 import type { Spot } from '@/types';
 
 interface SpotMapProps {
@@ -54,6 +55,8 @@ export default function SpotMap({
   const onHoverRef = useRef(onHover);
   const onViewRef = useRef(onView);
   const [containerReady, setContainerReady] = useState(false);
+  const [tilesFailed, setTilesFailed] = useState(false);
+  const retryTilesRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     onSelectRef.current = onSelect;
@@ -61,17 +64,16 @@ export default function SpotMap({
     onViewRef.current = onView;
   });
 
+  // Start the map once its container has a size (see whenSized).
+  const [sized, setSized] = useState(false);
+  useEffect(() => {
+    if (!containerRef.current) return;
+    return whenSized(containerRef.current, () => setSized(true));
+  }, []);
+
   // Initialize map once when container is ready
   useEffect(() => {
-    if (mapRef.current || !containerRef.current) return;
-
-    // Ensure container has dimensions before initializing
-    const container = containerRef.current;
-    if (container.offsetHeight === 0 || container.offsetWidth === 0) return;
-
-    // Check if container is visible in viewport
-    const rect = container.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
+    if (!sized || mapRef.current || !containerRef.current) return;
 
     const map = L.map(containerRef.current, {
       center: LAGOS_CENTER,
@@ -85,7 +87,8 @@ export default function SpotMap({
       zoomControl: true, // Keep default zoom buttons
     });
 
-    L.tileLayer(MAP_TILE_URL, MAP_TILE_OPTIONS).addTo(map);
+    const tiles = addBaseTiles(map, setTilesFailed);
+    retryTilesRef.current = tiles.retry;
 
     mapRef.current = map;
     setContainerReady(true);
@@ -103,6 +106,7 @@ export default function SpotMap({
 
     return () => {
       observer?.disconnect();
+      tiles.stop();
       if (mapRef.current) {
         mapRef.current.remove();
       }
@@ -110,7 +114,7 @@ export default function SpotMap({
       markersRef.current = {};
       popupsRef.current = {};
     };
-  }, []);
+  }, [sized]);
 
   // Function to reset map to show all spots
   const resetToAllSpots = () => {
@@ -152,9 +156,12 @@ export default function SpotMap({
       .filter(Boolean)
       .join(' ');
 
+    // The dot is rebuilt when its spot is hovered or selected. If that happens
+    // mid-tap, Firefox drops the tap because the dot it began on is gone, so the
+    // dot lets taps through to the marker around it, which stays.
     return L.divIcon({
       className: 'sesh-marker',
-      html: `<span class="${classes}" style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-weight:700;line-height:1;width:${size}px;height:${size}px;background:${bg};color:${color};border:${border};box-shadow:0 1px 3px rgba(0,0,0,0.25);">${spot.liveCount}</span>`,
+      html: `<span class="${classes}" style="pointer-events:none;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;border-radius:50%;font-weight:700;line-height:1;width:${size}px;height:${size}px;background:${bg};color:${color};border:${border};box-shadow:0 1px 3px rgba(0,0,0,0.25);">${spot.liveCount}</span>`,
       iconSize: [size, size],
       iconAnchor: [size / 2, size / 2],
     });
@@ -216,7 +223,8 @@ export default function SpotMap({
       });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spots]);
+    // containerReady: the map may start after the spots have arrived.
+  }, [spots, containerReady]);
 
   // Handle popup link clicks via event delegation on the map container.
   useEffect(() => {
@@ -244,6 +252,7 @@ export default function SpotMap({
       className={`relative z-0 isolate overflow-hidden ${fullBleed ? '' : 'rounded-[12px] border'}`}
     >
       <div ref={containerRef} className="h-full w-full" />
+      {tilesFailed && <MapTilesNotice onRetry={() => retryTilesRef.current()} />}
       {showLocateMe && <MapLocationControl map={mapRef.current} onLocateMe={onLocateMe} />}
       {showCompass && containerReady && spots.length > 0 && (
         <button

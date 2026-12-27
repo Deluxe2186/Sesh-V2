@@ -38,11 +38,17 @@ function getSupabase() {
 
 // Clean up legacy localStorage keys on first run
 if (typeof window !== 'undefined') {
-  const MIGRATION_FLAG = 'sesh-auth-migrated';
-  if (!window.localStorage.getItem(MIGRATION_FLAG)) {
-    window.localStorage.removeItem('sesh-users');
-    window.localStorage.removeItem('sesh-session');
-    window.localStorage.setItem(MIGRATION_FLAG, '1');
+  // This runs while the app is starting, so an error here (storage blocked or
+  // full) would stop every page from loading.
+  try {
+    const MIGRATION_FLAG = 'sesh-auth-migrated';
+    if (!window.localStorage.getItem(MIGRATION_FLAG)) {
+      window.localStorage.removeItem('sesh-users');
+      window.localStorage.removeItem('sesh-session');
+      window.localStorage.setItem(MIGRATION_FLAG, '1');
+    }
+  } catch {
+    // Nothing to clean up that matters.
   }
 }
 

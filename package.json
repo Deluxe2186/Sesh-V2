@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/app-start.test.mjs tests/map.test.mjs tests/offline.test.mjs tests/service-worker.test.mjs",
+    "check-build": "node tests/check-build.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",

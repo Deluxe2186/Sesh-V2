@@ -1,20 +1,24 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { MapFailed, MapLoading } from '@/components/MapStatus';
+import { retryImport } from '@/lib/retryImport';
+import type { SpotMapPickerInnerProps } from '@/components/SpotMapPickerInner';
 import { useId, useState } from 'react';
 import { MapPin } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
-const SpotMap = dynamic(() => import('@/components/SpotMapPickerInner'), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center rounded-[12px] border bg-surface text-sm text-muted">
-      Loading map…
-    </div>
-  ),
-});
+// Never lets a failed download through as an error: that would replace the
+// whole form with an error screen and lose what was typed.
+const SpotMap = dynamic<SpotMapPickerInnerProps>(
+  () =>
+    retryImport(() => import('@/components/SpotMapPickerInner'), { reload: false })
+      .then((mod) => mod.default)
+      .catch(() => MapFailed),
+  { ssr: false, loading: () => <MapLoading inForm /> }
+);
 
 interface SpotMapPickerProps {
   lat: number | null;

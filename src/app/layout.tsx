@@ -4,12 +4,14 @@ import { AuthProvider } from '@/components/AuthProvider';
 import InstallBanner from '@/components/InstallBanner';
 import ServiceWorkerRegister from '@/components/ServiceWorkerRegister';
 import SplashScreen from '@/components/SplashScreen';
+import BootReady from '@/components/BootReady';
 import PushSync from '@/components/push/PushSync';
 import { SeshToaster } from '@/components/SeshToaster';
 import { SettingsProvider } from '@/lib/settings';
 import { SessionProvider } from '@/lib/sessions';
 import { MAP_TILE_ORIGIN } from '@/lib/mapTiles';
 import { StagingBadge } from '@/components/StagingBadge';
+import { bootScript } from '@/lib/bootScript';
 import './globals.css';
 
 const inter = Inter({
@@ -133,10 +135,13 @@ export default function RootLayout({
           </>
         )}
         <link rel="preconnect" href={MAP_TILE_ORIGIN} />
+        {/* First: the theme script below reads the storage this one repairs. */}
+        <script dangerouslySetInnerHTML={{ __html: bootScript }} />
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="antialiased">
         <SplashScreen />
+        <BootReady />
         <AuthProvider>
           <SettingsProvider>
             <SessionProvider>
