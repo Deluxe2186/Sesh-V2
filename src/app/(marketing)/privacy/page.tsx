@@ -90,6 +90,24 @@ export default function PrivacyPage() {
         any unfinished drafts on that device will be gone.
       </p>
 
+      <H2>Push notifications</H2>
+      <p>
+        You can follow a spot and get a notification when someone starts a session there. Sesh only
+        sends these if you turn them on, and your browser asks for your permission first.
+      </p>
+      <p>
+        To reach your phone or computer, we save the spots you follow, a notification address your
+        browser gives us for that device, and the type of browser and device it is. We also note when
+        a notification last got through. Each one goes through the company that runs notifications for
+        your browser, such as Google, Apple or Mozilla. It names the spot and may say how many skaters
+        are there, but never who.
+      </p>
+      <p>
+        You can turn these alerts off in Settings, or unfollow a spot. Turning them off stops the
+        alerts but keeps the notification address on your account. Logging out deletes the address for
+        that device, and we also delete it if we find it no longer works.
+      </p>
+
       <H2>Location</H2>
       <p>
         Sesh never reads your location unless you turn it on, and your browser asks your permission
