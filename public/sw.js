@@ -13,11 +13,30 @@ const SHELL_URLS = [
   '/icons/apple-touch-icon.png',
 ];
 
+/** The scripts, styles and fonts a page's HTML asks for. */
+function filesIn(html) {
+  const found = html.match(/static\/(?:chunks|css|media)\/[^"'\\\s<>]+\.(?:js|css|woff2)/g) || [];
+  return Array.from(new Set(found)).map((file) => `/_next/${file}`);
+}
+
+// The offline page needs its own scripts and styles saved with it. Without
+// them it breaks instead of saying there is no signal.
+async function saveOfflineFiles() {
+  const page = await caches.match('/offline');
+  if (!page) return;
+  const files = filesIn(await page.text());
+  const cache = await caches.open(STATIC_CACHE);
+  await Promise.all(
+    files.map((file) => cache.add(file).catch(() => {}))
+  );
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL_CACHE)
       .then((cache) => cache.addAll(SHELL_URLS))
+      .then(() => saveOfflineFiles().catch(() => {}))
       .then(() => self.skipWaiting())
   );
 });
@@ -45,6 +64,76 @@ function isStaticAsset(url) {
   );
 }
 
+// On a weak signal a request can hang for minutes without failing, which left
+// the app on a blank launch screen even though a saved copy was right here.
+// After this long, show the saved copy if there is one; if not, keep waiting.
+const PAGE_WAIT_MS = 6000;
+// Someone reloading wants the newest page, so hold out for it much longer.
+const RELOAD_WAIT_MS = 20000;
+// The server decides who sees these, so a slow answer is never replaced.
+const SERVER_CHECKED = /^\/(login|signup|add-spot|backroom|auth)(\/|$)/;
+
+async function loadPage(event) {
+  const { request } = event;
+  const network = fetch(request);
+  // Keeps the worker alive until the page is saved, even if a saved copy was
+  // shown first. Failures are dealt with below.
+  event.waitUntil(
+    network
+      .then(async (response) => {
+        if (!response.ok) return;
+        const copy = response.clone();
+        const cache = await caches.open(SHELL_CACHE);
+        await cache.put(request, copy);
+      })
+      .catch(() => {})
+  );
+
+  try {
+    if (SERVER_CHECKED.test(new URL(request.url).pathname)) return await network;
+    const wait = request.cache === 'default' ? PAGE_WAIT_MS : RELOAD_WAIT_MS;
+    const slow = new Promise((resolve) => setTimeout(resolve, wait));
+    const first = await Promise.race([network, slow]);
+    if (first) return first;
+    return (await caches.match(request)) || (await network);
+  } catch {
+    return (
+      (await caches.match(request)) ||
+      (await caches.match('/offline')) ||
+      Response.error()
+    );
+  }
+}
+
+// A map page sends this once its map is up (see saveForOffline.ts). The files
+// go first, and the page only if all of them were saved: a page without its
+// scripts would open broken, which is worse than the offline page.
+async function savePage(page, files) {
+  const shell = await caches.open(SHELL_CACHE);
+  if (await shell.match(page)) return;
+  const response = await fetch(page);
+  if (!response.ok) return;
+  const wanted = filesIn(await response.clone().text());
+  // If a new version went live while the app was open, this page is the new one
+  // but `files` are the old one's. The webpack file's name changes whenever a
+  // file that loads later does, such as the map, so it must be the same one.
+  const version = wanted.find((file) => file.includes('/chunks/webpack-'));
+  if (!version || !files.includes(version)) return;
+  const statics = await caches.open(STATIC_CACHE);
+  await Promise.all(
+    Array.from(new Set(files.concat(wanted))).map(async (file) => {
+      if (!(await statics.match(file))) await statics.add(file);
+    })
+  );
+  await shell.put(page, response);
+}
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type !== 'save-page') return;
+  event.waitUntil(savePage(data.page, data.files).catch(() => {}));
+});
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -56,21 +145,7 @@ self.addEventListener('fetch', (event) => {
 
   // Pages: network first, fall back to a cached copy, then the offline page
   if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          if (response.ok) {
-            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
-        .catch(() =>
-          caches
-            .match(request)
-            .then((cached) => cached || caches.match('/offline'))
-        )
-    );
+    event.respondWith(loadPage(event));
     return;
   }
 
