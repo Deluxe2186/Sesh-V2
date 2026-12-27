@@ -12,43 +12,34 @@ real skaters or the live site.
 Test builds show a yellow **TEST BUILD · TEST DATA** badge at the top, so
 you always know which one you are on.
 
-## One-time setup
+## How it is wired up
 
-### 1. Create the test database
+- **Test database:** the Supabase project `sesh-staging`
+  (`izqvjhzubatwlkjsamuv`), built from
+  [`supabase/staging/setup.sql`](supabase/staging/setup.sql).
+- **Test builds:** `netlify.toml` points deploy previews and branch deploys
+  at `sesh-staging`, shows the badge and turns on the DevTools buttons for
+  adding mock skaters to a session. Production is untouched and keeps the
+  live project from Netlify's dashboard settings.
 
-1. On [supabase.com](https://supabase.com), create a **new** project, e.g.
-   `sesh-staging`. Free tier is fine.
-2. Open **SQL Editor**, paste the whole of
-   [`supabase/staging/setup.sql`](supabase/staging/setup.sql) and press
-   **Run**. It creates every table, the 8 Lagos spots, heatmap history, three
-   test accounts and a review queue. If anything fails, nothing is kept.
-3. **Authentication → URL Configuration**: set *Site URL* to your Netlify
-   site, and add these to *Redirect URLs* (replace `YOUR-SITE`) so sign-up
-   and password-reset links work on test builds:
-   ```
-   https://deploy-preview-*--YOUR-SITE.netlify.app/**
-   https://*--YOUR-SITE.netlify.app/**
-   ```
-4. **Realtime**: confirm it is on for the `sessions` table (the script adds
-   it to the publication).
-5. Note the project URL and publishable (anon) key from **Project Settings →
-   API**.
+Still to do in the Supabase dashboard, only if you want sign-up emails and
+password-reset links to work on test builds (the test accounts below sign in
+without them): in `sesh-staging`, **Authentication → URL Configuration**, add
+these to *Redirect URLs*:
 
-### 2. Point test builds at it on Netlify
+```
+https://deploy-preview-*--seshng.netlify.app/**
+https://*--seshng.netlify.app/**
+```
 
-1. Netlify → your site → **Site configuration → Environment variables**.
-2. Edit `NEXT_PUBLIC_SUPABASE_URL`, choose **Different value for each deploy
-   context**, and set:
-   - *Production*: the live project URL (unchanged)
-   - *Deploy Previews* and *Branch deploys*: the **test** project URL
-3. Do the same for `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
-4. **Site configuration → Build & deploy → Branches and deploy contexts**:
-   make sure *Deploy Previews* is on for pull requests.
+### Rebuilding the test database
 
-`netlify.toml` already marks previews and branch deploys as test builds
-(the badge, plus the DevTools buttons for adding mock skaters to a session).
+To start again from scratch, create an empty Supabase project, paste the whole
+of `setup.sql` into its **SQL Editor** and press **Run** (it runs as one
+transaction, so a failure keeps nothing). Then put the new project's URL and
+publishable key in the two staging blocks of `netlify.toml`.
 
-### 3. (Optional) Stop unreviewed changes going live
+### Optional: stop unreviewed changes going live
 
 GitHub → repository **Settings → Branches → Add rule** for `main`: tick
 *Require a pull request before merging* and *Require status checks to pass*
