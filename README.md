@@ -192,6 +192,8 @@ supabase/
 - `npm run build` — Production build
 - `npm run typecheck` — TypeScript check
 - `npm run lint` — ESLint
+- `npm test` — Tests for starting up, the map and the service worker
+- `npm run check-build` — After a build, checks older phones can read every script
 
 ## Architecture Notes
 

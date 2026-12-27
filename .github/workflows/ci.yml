@@ -25,5 +25,9 @@ jobs:
         run: npm run typecheck
       - name: Lint
         run: npm run lint
+      - name: Test
+        run: npm test
       - name: Build
         run: npm run build
+      - name: Check the build runs on older phones
+        run: npm run check-build
