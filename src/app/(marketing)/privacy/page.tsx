@@ -90,6 +90,24 @@ export default function PrivacyPage() {
         any unfinished drafts on that device will be gone.
       </p>
 
+      <H2>Planned sessions and reminder emails</H2>
+      <p>
+        When you plan a session, we save the spot, the time and any note you add. If you answer
+        someone else&apos;s plan, we save whether you are going. Anyone logged in can see upcoming
+        plans, their notes and how many people are going. Your name only shows if you choose to show
+        it.
+      </p>
+      <p>
+        If you planned a session or said you are in, we email you about two hours before and again
+        when it starts. The emails name the spot and say how many skaters are going, but never who.
+        They are on by default. You can turn them off in Settings or with the link at the bottom of
+        any reminder.
+      </p>
+      <p>
+        We keep past plans and answers, and a record of which reminders we sent you, until your
+        account or the spot is deleted.
+      </p>
+
       <H2>Push notifications</H2>
       <p>
         You can follow a spot and get a notification when someone starts a session there. Sesh only
@@ -168,6 +186,10 @@ export default function PrivacyPage() {
         <li>
           <strong>Google</strong> — only if you choose to sign in with a Google account, which tells
           us your name and email address.
+        </li>
+        <li>
+          <strong>Resend</strong> — sends our session reminder emails. It gets your email address and
+          what the email says, including the spot and time.
         </li>
         <li>
           <strong>OpenStreetMap</strong> — supplies the map images. Loading a map sends your network
