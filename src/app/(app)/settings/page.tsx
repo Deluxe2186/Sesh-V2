@@ -437,7 +437,7 @@ export default function SettingsPage() {
             <div className="min-w-0 flex-1">
               <p className="font-medium">Auto-join sessions near a spot</p>
               <p className="text-sm text-muted">
-                Counts you automatically when you are near a spot. Works only while Sesh is open.
+                Counts you automatically when you are near a spot. Works only while Sesh is open. Sessions always end once Sesh sees you have left.
               </p>
             </div>
             <Switch

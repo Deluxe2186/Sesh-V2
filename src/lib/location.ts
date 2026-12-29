@@ -28,11 +28,10 @@ export function haversineMeters(
 }
 
 export const JOIN_RADIUS_M = 75;
-const LEAVE_RADIUS_M = 150;
+/** Further than the 150m allowed for starting, so GPS drift cannot flip you out. */
+export const LEAVE_RADIUS_M = 200;
 /** Readings vaguer than this never auto-join you anywhere. */
 export const MAX_JOIN_ACCURACY_M = 100;
-/** How long you must be away before auto-join takes you out. */
-const LEAVE_AFTER_MS = 120000;
 
 export function useAutoJoin(spots: Spot[]): void {
   const { settings } = useSettings();
@@ -42,7 +41,6 @@ export function useAutoJoin(spots: Spot[]): void {
 
   const watchIdRef = useRef<number | null>(null);
   const joinedSpotRef = useRef<string | null>(null);
-  const farSinceRef = useRef<number | null>(null);
 
   useEffect(() => {
     if (!settings.autoJoin || settings.ghostMode) {
@@ -88,7 +86,6 @@ export function useAutoJoin(spots: Spot[]): void {
       // A rough reading (cell towers, wifi) can be off by hundreds of metres.
       // Only let a reading sharp enough to tell spots apart join you.
       if (nearest && nearestDist <= JOIN_RADIUS_M && accuracy <= MAX_JOIN_ACCURACY_M) {
-        farSinceRef.current = null;
         if (joinedSpotRef.current !== nearest.id) {
           // Moved straight on to another spot: stop counting you at the last one.
           if (joinedSpotRef.current) {
@@ -113,21 +110,10 @@ export function useAutoJoin(spots: Spot[]): void {
       const joined = spots.find((spot) => spot.id === joinedId);
       if (!joined) return;
 
-      // Measure from the spot you joined, not whichever spot is nearest, and
-      // only count you as gone when even the reading's margin of error cannot
-      // put you back there.
+      // AutoLeave ends the session. Here we only forget the spot, so coming
+      // back counts you again.
       const joinedDist = haversineMeters(latitude, longitude, joined.lat, joined.lng);
-      if (joinedDist - Math.min(accuracy, 200) <= LEAVE_RADIUS_M) {
-        farSinceRef.current = null;
-        return;
-      }
-      if (farSinceRef.current === null) {
-        farSinceRef.current = Date.now();
-      } else if (Date.now() - farSinceRef.current >= LEAVE_AFTER_MS) {
-        leaveSession(joinedId, 'self');
-        joinedSpotRef.current = null;
-        farSinceRef.current = null;
-      }
+      if (joinedDist - accuracy > LEAVE_RADIUS_M) joinedSpotRef.current = null;
     }
 
     function handleError(err: GeolocationPositionError) {

@@ -9,7 +9,7 @@ export const SESSION_RADIUS_M = 150;
  * Phone GPS in Lagos is often tens of metres out, so a poor fix gets some
  * slack. Capped, so a very bad reading cannot wave someone through from home.
  */
-const MAX_ACCURACY_SLACK_M = 100;
+export const MAX_ACCURACY_SLACK_M = 100;
 
 /** How long to wait for a fix before giving up. */
 const FIX_TIMEOUT_MS = 12000;

@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
+import { takeAutoLeft } from '@/lib/deviceSession';
 import { findSpotHere, isSnoozed, snooze } from '@/lib/nearbyNudge';
 import { checkSpotProximity } from '@/lib/proximity';
 import { SELF_ID, useSessions } from '@/lib/sessions';
@@ -118,7 +119,7 @@ export default function NearbyNudge() {
     const joined = Object.keys(sessions).filter((id) =>
       sessions[id].members.some((m) => m.id === SELF_ID)
     );
-    const left = joinedRef.current.filter((id) => !joined.includes(id));
+    const left = joinedRef.current.filter((id) => !joined.includes(id) && !takeAutoLeft(id));
     joinedRef.current = joined;
     // Moving on to another spot is not "leave me alone", and nor is logging out.
     if (user && left.length > 0 && joined.length === 0) {
