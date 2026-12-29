@@ -13,6 +13,7 @@ import {
 import { createClient } from '@/lib/supabase/client';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import { clearDeviceSpot, noteAutoLeft, setDeviceSpot } from '@/lib/deviceSession';
 import type { LiveSession, SessionMember } from '@/types';
 
 const SESSION_MAX_AGE_MS = 4 * 60 * 60 * 1000; // 4 hours
@@ -30,6 +31,10 @@ interface SessionContextValue {
     member: SessionMember
   ) => Promise<LiveSession>;
   leaveSession: (spotId: string, memberId: string) => Promise<void>;
+  /** Saves that you were just confirmed at the spot. */
+  markAtSpot: (spotId: string) => Promise<void>;
+  /** Ends your session at the last time you were confirmed there. False if it could not. */
+  endLeftSession: (spotId: string) => Promise<boolean>;
   getSessionForSpot: (spotId: string) => LiveSession | null;
   getLiveCount: (spotId: string) => number;
   // Dev tools (only available when NEXT_PUBLIC_DEV_TOOLS=true)
@@ -445,6 +450,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         row = created as SessionRow;
       }
 
+      setDeviceSpot(spotId);
+
       // Reload from the database so this device immediately sees everyone else too
       const latest = await refreshSessions();
       return (
@@ -462,6 +469,23 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     [startSession]
   );
 
+  // Remove only THIS user from the spot right away; everyone else stays
+  const removeSelf = useCallback((spotId: string) => {
+    clearDeviceSpot(spotId);
+    setRemoteSessions((prev) => {
+      const current = prev[spotId];
+      if (!current) return prev;
+      const members = current.members.filter((m) => m.id !== SELF_ID);
+      const next = { ...prev };
+      if (members.length === 0) {
+        delete next[spotId];
+      } else {
+        next[spotId] = { ...current, members };
+      }
+      return next;
+    });
+  }, []);
+
   const leaveSession = useCallback(
     async (spotId: string, memberId: string): Promise<void> => {
       if (memberId !== SELF_ID) return; // Only support leaving self for now
@@ -478,23 +502,32 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
       if (error) console.error('Failed to leave session:', error);
 
-      // Remove only THIS user from the spot right away; everyone else stays
-      setRemoteSessions((prev) => {
-        const current = prev[spotId];
-        if (!current) return prev;
-        const members = current.members.filter((m) => m.id !== SELF_ID);
-        const next = { ...prev };
-        if (members.length === 0) {
-          delete next[spotId];
-        } else {
-          next[spotId] = { ...current, members };
-        }
-        return next;
-      });
-
+      removeSelf(spotId);
       await refreshSessions();
     },
-    [user, refreshSessions]
+    [user, refreshSessions, removeSelf]
+  );
+
+  const markAtSpot = useCallback(async (spotId: string): Promise<void> => {
+    // A missed save only makes the end time a little early.
+    await getSupabase().rpc('mark_at_spot', { p_spot_id: spotId });
+  }, []);
+
+  const endLeftSession = useCallback(
+    async (spotId: string): Promise<boolean> => {
+      const { error } = await getSupabase().rpc('end_left_session', { p_spot_id: spotId });
+      // PGRST202: migration 0028 has not run yet, so end it the ordinary way.
+      if (error && error.code !== 'PGRST202') return false;
+      noteAutoLeft(spotId);
+      if (error) {
+        await leaveSession(spotId, SELF_ID);
+      } else {
+        removeSelf(spotId);
+        await refreshSessions();
+      }
+      return true;
+    },
+    [leaveSession, refreshSessions, removeSelf]
   );
 
   const getSessionForSpot = useCallback(
@@ -555,6 +588,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       startSession,
       joinSession,
       leaveSession,
+      markAtSpot,
+      endLeftSession,
       getSessionForSpot,
       getLiveCount,
       addMockMember: process.env.NEXT_PUBLIC_DEV_TOOLS === 'true' ? addMockMember : undefined,
@@ -566,6 +601,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       startSession,
       joinSession,
       leaveSession,
+      markAtSpot,
+      endLeftSession,
       getSessionForSpot,
       getLiveCount,
       addMockMember,

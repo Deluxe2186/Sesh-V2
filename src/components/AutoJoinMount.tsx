@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import AutoLeave from '@/components/AutoLeave';
 import { useAutoJoin } from '@/lib/location';
 import { SELF_ID, useSessions } from '@/lib/sessions';
 import { useSettings } from '@/lib/settings';
@@ -34,5 +35,5 @@ export default function AutoJoinMount() {
   }, [settings.ghostMode, sessions, leaveSession]);
 
   useAutoJoin(spots);
-  return null;
+  return <AutoLeave spots={spots} />;
 }

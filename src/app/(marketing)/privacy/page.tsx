@@ -73,6 +73,7 @@ export default function PrivacyPage() {
           Recent spots and pages you have opened, so Sesh can still load when your signal is bad or
           gone.
         </li>
+        <li>The spot you are in a session at, so this device can tell when you have left.</li>
         <li>
           Small notes, like which messages you have closed, whether you accepted the terms, and
           whether an under-18 date was entered at sign-up.
@@ -128,8 +129,8 @@ export default function PrivacyPage() {
 
       <H2>Location</H2>
       <p>
-        Sesh never reads your location unless you turn it on, and your browser asks your permission
-        first. Three separate things can happen:
+        Sesh never reads your location until you allow it, and your browser asks your permission
+        first. Four separate things can happen:
       </p>
       <UL>
         <li>
@@ -138,9 +139,16 @@ export default function PrivacyPage() {
         </li>
         <li>
           <strong>Auto-join</strong> is off unless you switch it on in Settings. When on, the app
-          counts you into a session within 75 metres of a known spot and takes you out again
-          shortly after you leave. We store that you were at that spot, not a trail of where you
-          have been.
+          counts you into a session within 75 metres of a known spot. We store that you were at
+          that spot, not a trail of where you have been.
+        </li>
+        <li>
+          <strong>Ending your session when you leave</strong> is always on. While you are in a
+          session and Sesh is open, the app checks about every 30 seconds whether you are still at
+          the spot, and ends your session once you have gone. If you left with Sesh closed, it ends
+          the next time you open it. The check happens in your browser. We store the last time you
+          were confirmed at the spot, never your position. It only works once you have allowed
+          location, and never asks for it itself.
         </li>
         <li>
           <strong>Spot reminders</strong> ask if you want to start a session when Sesh is open and
@@ -220,7 +228,7 @@ export default function PrivacyPage() {
       <H2>Keeping your data, and deleting it</H2>
       <p>
         We keep your account and profile while your account is open. Live sessions end automatically
-        four hours after they start, and ended ones stay as the history behind the heatmap and
+        when Sesh sees you have left the spot, or about four hours after they start, and ended ones stay as the history behind the heatmap and
         activity charts. Spots and their photos stay as long as the spot is on the map. Because this
         is a test release, data may also be reset or lost while we are still building.
       </p>
